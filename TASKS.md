@@ -1,0 +1,751 @@
+# artEngine — Jira-style backlog
+
+Baseline date: 2026-10-13. This file is an issue register for import/refinement, not a claim that Jira issues have been created. Assignee: Unassigned for every issue; owner is a module/role. ARC-004 scaffolding is complete; engine system implementations remain pending. Documentation Done statuses refer to the delivered documentation baseline.
+
+## Workflow and priorities
+
+Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
+
+## Milestones and exit gates
+
+| Milestone | Name | Exit gate | Status |
+|---|---|---|---|
+| M0 | Architecture foundation | ARC-001–003 contracts captured; ADR uncertainties assigned; ARC-004 build skeleton and independent core targets verified. | In Progress (documentation and scaffolding complete; core/test foundation pending) |
+| M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Planned |
+| M2 | RHI and QHWI validation | Backend-neutral RHI and recorded QHWI gate pass; resource, submission, presentation and retirement evidence exists. Failed gate requires replacement ADR. | Planned |
+| M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | Planned |
+| M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | Planned |
+| M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
+| M6 | Animation extension | Known-pose CPU clips/blending/morph tests and optional GPU skinning match reference; previous-frame data is correct. | Planned |
+| M7 | Large-world streaming extension | Cell residency, LOD, budgets and camera-relative/double-precision coordinates demonstrated under constrained memory. | Planned |
+| M8 | Neural runtime and measured integration | Standalone CPU inference and optional provider/interop lifecycle work; end-to-end transfer-inclusive timings justify any renderer integration. | Planned |
+
+MCP and minimal editor are M5 integration work; DEMO-001 defines the core MVP proof without requiring a full editor. M5 overall exits after its P0/P1 issues, including MCP parity, pass. P2 work may be deferred with recorded rationale. QHWI failure blocks MEM-001/RG-002 and downstream GPU issues; record a superseding ADR and substitute validated backend gate, never waive the gate. ASSET-001/SCENE-001 and generic task work may proceed independently.
+
+## Definition of Ready
+
+Contract and owner role are clear; dependencies have acceptance evidence; fixtures/platform needs are known; API scope and error/thread/lifetime behavior are specified. Ready does not mean someone is assigned.
+
+## Definition of Done
+
+Implementation builds in the supported configuration; focused behavioral and architecture checks pass; public contracts/READMEs and affected ADRs are current; runtime errors and cleanup are tested; dependency provenance is recorded; evidence is attached to the issue. GPU acceptance records actual hardware/backend/driver and no skipped check counts as a pass. Performance claims include repeatable measurement. Documentation issues instead require coverage and link validation. Acceptance requiring stakeholder/adoption decisions remains pending until recorded.
+
+## Issue index
+
+| ID | Milestone | Priority | Status | Dependencies | Owner | Summary |
+|---|---|---|---|---|---|---|
+| [ARC-001](#arc-001) | M0 | P0 | Done | None | docs | Capture vision and MVP |
+| [ARC-002](#arc-002) | M0 | P0 | Done | ARC-001 | docs | Capture module boundaries |
+| [ARC-003](#arc-003) | M0 | P0 | Done | ARC-002 | docs | Record eight initial ADRs |
+| [DOC-001](#doc-001) | M0 | P1 | Done | ARC-003 | docs | Publish documentation package |
+| [ARC-004](#arc-004) | M0 | P0 | Done | ARC-003 | build | Create repository/CMake skeleton |
+| [CORE-001](#core-001) | M0 | P0 | Ready | ARC-004 | core | Implement handles, errors and results |
+| [CORE-002](#core-002) | M0 | P1 | Backlog | CORE-001 | diagnostics | Add diagnostics interfaces |
+| [DEP-001](#dep-001) | M0 | P0 | Ready | ARC-004 | build | Establish pinned dependency manifest |
+| [TEST-001](#test-001) | M0 | P0 | Backlog | ARC-004, DEP-001 | tests | Select and wire test framework |
+| [TEST-002](#test-002) | M0 | P0 | Backlog | TEST-001 | build | Enforce architectural boundaries in CI |
+| [TG-001](#tg-001) | M1 | P0 | Backlog | CORE-001, CORE-002, TEST-001 | task-core | Implement standalone task graph |
+| [TG-002](#tg-002) | M1 | P0 | Backlog | TG-001 | task-executors | Execute sequential task lifecycle |
+| [TG-003](#tg-003) | M1 | P1 | Backlog | TG-002 | task-executors | Add thread-pool executor and cancellation |
+| [TG-004](#tg-004) | M1 | P1 | Backlog | TG-003 | diagnostics | Instrument and benchmark generic tasks |
+| [RHI-001](#rhi-001) | M2 | P0 | Backlog | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
+| [QHWI-001](#qhwi-001) | M2 | P0 | Backlog | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
+| [QHWI-002](#qhwi-002) | M2 | P0 | Backlog | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
+| [MEM-001](#mem-001) | M3 | P0 | Backlog | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
+| [RG-001](#rg-001) | M3 | P0 | Backlog | TG-001, RHI-001 | render-graph | Compile logical render resources |
+| [RG-002](#rg-002) | M3 | P0 | Backlog | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
+| [RG-003](#rg-003) | M3 | P1 | Backlog | RG-002 | render-graph | Add transient reuse and graph diagnostics |
+| [ASSET-001](#asset-001) | M4 | P0 | Backlog | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
+| [IMPORT-001](#import-001) | M4 | P0 | Backlog | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
+| [SCENE-001](#scene-001) | M4 | P0 | Backlog | ASSET-001 | scene-core | Implement authoritative scene |
+| [REN-001](#ren-001) | M4 | P0 | Backlog | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
+| [REN-002](#ren-002) | M4 | P0 | Backlog | REN-001 | renderer | Add lights and basic shadows |
+| [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
+| [CMD-001](#cmd-001) | M5 | P0 | Backlog | SCENE-001 | engine-command | Implement validated command layer |
+| [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
+| [CLI-001](#cli-001) | M5 | P0 | Backlog | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
+| [APP-001](#app-001) | M5 | P0 | Backlog | RUNTIME-001 | viewer | Deliver minimal viewer |
+| [MCP-001](#mcp-001) | M5 | P1 | Backlog | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
+| [APP-002](#app-002) | M5 | P2 | Backlog | APP-001, CMD-001 | editor | Add minimal editor shell |
+| [DEMO-001](#demo-001) | M5 | P0 | Backlog | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
+| [PERF-001](#perf-001) | M5 | P1 | Backlog | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
+| [ANIM-001](#anim-001) | M6 | P1 | Backlog | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
+| [ANIM-002](#anim-002) | M6 | P1 | Backlog | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
+| [STREAM-001](#stream-001) | M7 | P1 | Backlog | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
+| [STREAM-002](#stream-002) | M7 | P1 | Backlog | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
+| [NEURAL-001](#neural-001) | M8 | P1 | Backlog | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
+| [NEURAL-002](#neural-002) | M8 | P2 | Backlog | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
+| [NEURAL-003](#neural-003) | M8 | P2 | Backlog | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |
+
+## Issue details
+
+### ARC-001
+
+**Capture vision and MVP**
+
+Milestone: M0 · Priority: P0 · Status: Done · Owner: docs · Assignee: Unassigned.
+
+Dependencies: None.
+
+Acceptance criteria:
+
+- Architecture contract includes modularity proofs, glTF/material-matrix scenario and explicit MVP non-goals.
+
+Evidence: Delivered Markdown in this documentation package; DOC-001 validation recorded in docs/package-validation.md.
+
+### ARC-002
+
+**Capture module boundaries**
+
+Milestone: M0 · Priority: P0 · Status: Done · Owner: docs · Assignee: Unassigned.
+
+Dependencies: ARC-001.
+
+Acceptance criteria:
+
+- All planned modules have responsibility, allowed/forbidden edges, ownership and thread rules
+- reconstructed closing text is labeled.
+
+Evidence: Delivered Markdown in this documentation package; DOC-001 validation recorded in docs/package-validation.md.
+
+### ARC-003
+
+**Record eight initial ADRs**
+
+Milestone: M0 · Priority: P0 · Status: Done · Owner: docs · Assignee: Unassigned.
+
+Dependencies: ARC-002.
+
+Acceptance criteria:
+
+- All eight ADRs are linked with context, decision, alternatives, consequences and acceptance evidence
+- provisional/proposed statuses remain visible.
+
+Evidence: Delivered Markdown in this documentation package; DOC-001 validation recorded in docs/package-validation.md.
+
+### DOC-001
+
+**Publish documentation package**
+
+Milestone: M0 · Priority: P1 · Status: Done · Owner: docs · Assignee: Unassigned.
+
+Dependencies: ARC-003.
+
+Acceptance criteria:
+
+- Root/module READMEs, milestone issues and coherent download archive exist
+- local links resolve.
+
+Evidence: Delivered Markdown in this documentation package; DOC-001 validation recorded in docs/package-validation.md.
+
+### ARC-004
+
+**Create repository/CMake skeleton**
+
+Milestone: M0 · Priority: P0 · Status: Done · Owner: build · Assignee: Unassigned.
+
+Dependencies: ARC-003.
+
+Acceptance criteria:
+
+- Choose compiler/CMake minimums
+- target-oriented C++20 task-only build configures without graphics downloads
+- presets and CTest configure
+- public/private header layout exists.
+
+Evidence: See docs/build-validation.md: MSVC 19.37 task-only and full configure/build/CTest pass; no third-party downloads.
+
+### CORE-001
+
+**Implement handles, errors and results**
+
+Milestone: M0 · Priority: P0 · Status: Ready · Owner: core · Assignee: Unassigned.
+
+Dependencies: ARC-004.
+
+Acceptance criteria:
+
+- Value/void Result propagation and nodiscard are verified
+- stale/foreign handles reject
+- generation overflow, domain identity and owner destruction are specified/tested.
+
+Evidence: Pending implementation and recorded verification.
+
+### CORE-002
+
+**Add diagnostics interfaces**
+
+Milestone: M0 · Priority: P1 · Status: Backlog · Owner: diagnostics · Assignee: Unassigned.
+
+Dependencies: CORE-001.
+
+Acceptance criteria:
+
+- Headless sink collects structured events
+- registration/unregistration lifetime and threading are explicit
+- assertions remain programmer-error checks.
+
+Evidence: Pending implementation and recorded verification.
+
+### DEP-001
+
+**Establish pinned dependency manifest**
+
+Milestone: M0 · Priority: P0 · Status: Ready · Owner: build · Assignee: Unassigned.
+
+Dependencies: ARC-004.
+
+Acceptance criteria:
+
+- Every chosen dependency has immutable version/source/hash, owner, license and update policy
+- disabled features fetch nothing
+- clean cached reproduction is documented.
+
+Evidence: Pending implementation and recorded verification.
+
+### TEST-001
+
+**Select and wire test framework**
+
+Milestone: M0 · Priority: P0 · Status: Backlog · Owner: tests · Assignee: Unassigned.
+
+Dependencies: ARC-004, DEP-001.
+
+Acceptance criteria:
+
+- Resolve ADR-007 proposal
+- record release/license
+- passing and failing tests are discovered via CTest
+- headless and GPU labels are separate.
+
+Evidence: Pending implementation and recorded verification.
+
+### TEST-002
+
+**Enforce architectural boundaries in CI**
+
+Milestone: M0 · Priority: P0 · Status: Backlog · Owner: build · Assignee: Unassigned.
+
+Dependencies: TEST-001.
+
+Acceptance criteria:
+
+- CI rejects forbidden direct/transitive links and another module's private headers
+- task-only configuration builds independently.
+
+Evidence: Pending implementation and recorded verification.
+
+### TG-001
+
+**Implement standalone task graph**
+
+Milestone: M1 · Priority: P0 · Status: Backlog · Owner: task-core · Assignee: Unassigned.
+
+Dependencies: CORE-001, CORE-002, TEST-001.
+
+Acceptance criteria:
+
+- Nodes/edges/states validate empty, chain and diamond DAGs
+- missing IDs/cycles fail with context
+- stable topological order contains no graphics dependency.
+
+Evidence: Pending implementation and recorded verification.
+
+### TG-002
+
+**Execute sequential task lifecycle**
+
+Milestone: M1 · Priority: P0 · Status: Backlog · Owner: task-executors · Assignee: Unassigned.
+
+Dependencies: TG-001.
+
+Acceptance criteria:
+
+- Initialize/execute/cleanup semantics are specified
+- prerequisites precede execution
+- failures block dependents
+- successfully initialized nodes clean up once
+- basic standalone example passes.
+
+Evidence: Pending implementation and recorded verification.
+
+### TG-003
+
+**Add thread-pool executor and cancellation**
+
+Milestone: M1 · Priority: P1 · Status: Backlog · Owner: task-executors · Assignee: Unassigned.
+
+Dependencies: TG-002.
+
+Acceptance criteria:
+
+- Controlled concurrency proves independent progress and prerequisite ordering
+- cooperative cancellation has explicit states
+- shutdown joins workers
+- parallel standalone example passes.
+
+Evidence: Pending implementation and recorded verification.
+
+### TG-004
+
+**Instrument and benchmark generic tasks**
+
+Milestone: M1 · Priority: P1 · Status: Backlog · Owner: diagnostics · Assignee: Unassigned.
+
+Dependencies: TG-003.
+
+Acceptance criteria:
+
+- Events correlate task IDs, transitions and failures
+- repeatable scheduler workloads report overhead and throughput without graphics.
+
+Evidence: Pending implementation and recorded verification.
+
+### RHI-001
+
+**Define backend-neutral RHI contract**
+
+Milestone: M2 · Priority: P0 · Status: Backlog · Owner: rhi · Assignee: Unassigned.
+
+Dependencies: CORE-001, CORE-002, TEST-002.
+
+Acceptance criteria:
+
+- Public device/resource/command/fence/capability APIs compile without QHWI
+- lifetime/thread rules and Unsupported/DeviceLost errors are explicit.
+
+Evidence: Pending implementation and recorded verification.
+
+### QHWI-001
+
+**Identify and assess QHWI source**
+
+Milestone: M2 · Priority: P0 · Status: Backlog · Owner: qhwi-adapter · Assignee: Unassigned.
+
+Dependencies: RHI-001, DEP-001.
+
+Acceptance criteria:
+
+- Authoritative source/revision/license and toolchain/backend matrix are recorded
+- required versus optional capabilities have an assessment plan.
+
+Evidence: Pending implementation and recorded verification.
+
+### QHWI-002
+
+**Implement adapter and adoption gate**
+
+Milestone: M2 · Priority: P0 · Status: Backlog · Owner: qhwi-adapter · Assignee: Unassigned.
+
+Dependencies: QHWI-001.
+
+Acceptance criteria:
+
+- Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
+- capability matrix and permanent-adoption or replacement ADR are published.
+
+Evidence: Pending implementation and recorded verification.
+
+### MEM-001
+
+**Implement GPU memory lifecycle**
+
+Milestone: M3 · Priority: P0 · Status: Backlog · Owner: gpu-memory · Assignee: Unassigned.
+
+Dependencies: QHWI-002.
+
+Acceptance criteria:
+
+- Allocation/upload/readback/budget behavior is tested
+- no physical allocation is reclaimed before completion
+- statistics and out-of-memory results are observable.
+
+Evidence: Pending implementation and recorded verification.
+
+### RG-001
+
+**Compile logical render resources**
+
+Milestone: M3 · Priority: P0 · Status: Backlog · Owner: render-graph · Assignee: Unassigned.
+
+Dependencies: TG-001, RHI-001.
+
+Acceptance criteria:
+
+- Versions/access declarations derive dependencies and lifetimes
+- cycles/undefined reads reject
+- imported resource ownership is explicit
+- compiler tests work headlessly.
+
+Evidence: Pending implementation and recorded verification.
+
+### RG-002
+
+**Execute graph on one graphics queue**
+
+Milestone: M3 · Priority: P0 · Status: Backlog · Owner: render-graph · Assignee: Unassigned.
+
+Dependencies: RG-001, MEM-001.
+
+Acceptance criteria:
+
+- Producer/consumer example renders correctly with validated transitions/fences
+- logical outputs map to physical allocations
+- no hand-coded feature synchronization bypasses graph.
+
+Evidence: Pending implementation and recorded verification.
+
+### RG-003
+
+**Add transient reuse and graph diagnostics**
+
+Milestone: M3 · Priority: P1 · Status: Backlog · Owner: render-graph · Assignee: Unassigned.
+
+Dependencies: RG-002.
+
+Acceptance criteria:
+
+- Disjoint lifetimes reuse resources safely
+- overlapping lifetimes cannot alias
+- unsupported placed aliasing falls back safely
+- dump explains barriers, allocation and lifetimes.
+
+Evidence: Pending implementation and recorded verification.
+
+### ASSET-001
+
+**Implement CPU asset registry**
+
+Milestone: M4 · Priority: P0 · Status: Backlog · Owner: asset-core · Assignee: Unassigned.
+
+Dependencies: CORE-001, TEST-001.
+
+Acceptance criteria:
+
+- Asset dependency/loading state and missing/cyclic dependency errors are tested
+- headless inspection works without RHI.
+
+Evidence: Pending implementation and recorded verification.
+
+### IMPORT-001
+
+**Import glTF assets**
+
+Milestone: M4 · Priority: P0 · Status: Backlog · Owner: asset-importers · Assignee: Unassigned.
+
+Dependencies: ASSET-001, DEP-001.
+
+Acceptance criteria:
+
+- Licensed fixtures preserve geometry, material parameters and references
+- malformed/missing inputs fail structurally
+- importer types do not escape public APIs.
+
+Evidence: Pending implementation and recorded verification.
+
+### SCENE-001
+
+**Implement authoritative scene**
+
+Milestone: M4 · Priority: P0 · Status: Backlog · Owner: scene-core · Assignee: Unassigned.
+
+Dependencies: ASSET-001.
+
+Acceptance criteria:
+
+- Headless entity/hierarchy/camera/light operations work
+- transform propagation and deletion are tested
+- incremental changes can feed render-scene extraction.
+
+Evidence: Pending implementation and recorded verification.
+
+### REN-001
+
+**Build render scene and PBR baseline**
+
+Milestone: M4 · Priority: P0 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+
+Dependencies: SCENE-001, IMPORT-001, RG-002.
+
+Acceptance criteria:
+
+- Incremental caches avoid mandatory full scene traversal each frame
+- metallic/roughness/base-color/normal/occlusion/emissive/alpha data renders using documented Cook-Torrance/GGX/Smith/Schlick baseline
+- tone mapping and presentation work.
+
+Evidence: Pending implementation and recorded verification.
+
+### REN-002
+
+**Add lights and basic shadows**
+
+Milestone: M4 · Priority: P0 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+
+Dependencies: REN-001.
+
+Acceptance criteria:
+
+- Directional, point and spot lights render
+- cascaded directional shadows are capability-driven graph features
+- supported image-based lighting has reference fixtures.
+
+Evidence: Pending implementation and recorded verification.
+
+### REN-003
+
+**Add selectable AO implementations**
+
+Milestone: M4 · Priority: P0 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+
+Dependencies: REN-001.
+
+Acceptance criteria:
+
+- Off, SSAO and GTAO expose one logical AO output
+- graph recompilation/temporal invalidation is safe
+- unsupported choices fail or use documented fallback.
+
+Evidence: Pending implementation and recorded verification.
+
+### CMD-001
+
+**Implement validated command layer**
+
+Milestone: M5 · Priority: P0 · Status: Backlog · Owner: engine-command · Assignee: Unassigned.
+
+Dependencies: SCENE-001.
+
+Acceptance criteria:
+
+- Schemas support import/entity/material-grid/camera/features/capture
+- invalid commands have no partial mutations
+- transaction, undo and replay rules are tested
+- schemas never link runtime.
+
+Evidence: Pending implementation and recorded verification.
+
+### RUNTIME-001
+
+**Compose runtime and command safe points**
+
+Milestone: M5 · Priority: P0 · Status: Backlog · Owner: engine-runtime · Assignee: Unassigned.
+
+Dependencies: TG-003, REN-002, REN-003, CMD-001.
+
+Acceptance criteria:
+
+- Injected infrastructure initializes/unwinds/shuts down safely
+- queued commands mutate only at safe points
+- frame and cancellation lifetimes are documented
+- headless mode omits GPU.
+
+Evidence: Pending implementation and recorded verification.
+
+### CLI-001
+
+**Expose CLI commands and inspection**
+
+Milestone: M5 · Priority: P0 · Status: Backlog · Owner: cli · Assignee: Unassigned.
+
+Dependencies: RUNTIME-001, IMPORT-001.
+
+Acceptance criteria:
+
+- No MCP dependency
+- structured command output and nonzero failure exits work
+- replay can create the material grid and configure features.
+
+Evidence: Pending implementation and recorded verification.
+
+### APP-001
+
+**Deliver minimal viewer**
+
+Milestone: M5 · Priority: P0 · Status: Backlog · Owner: viewer · Assignee: Unassigned.
+
+Dependencies: RUNTIME-001.
+
+Acceptance criteria:
+
+- Launch/import/camera/capture controls operate through public interfaces
+- resize and close safely
+- selected backend factory is owned at composition root.
+
+Evidence: Pending implementation and recorded verification.
+
+### MCP-001
+
+**Expose commands through MCP adapter**
+
+Milestone: M5 · Priority: P1 · Status: Backlog · Owner: mcp-server · Assignee: Unassigned.
+
+Dependencies: CMD-001, RUNTIME-001.
+
+Acceptance criteria:
+
+- Chosen transport/schema version is documented
+- permissions/path restrictions and capability discovery work
+- requests enqueue
+- disconnects/errors correlate IDs
+- parity with CLI is tested.
+
+Evidence: Pending implementation and recorded verification.
+
+### APP-002
+
+**Add minimal editor shell**
+
+Milestone: M5 · Priority: P2 · Status: Backlog · Owner: editor · Assignee: Unassigned.
+
+Dependencies: APP-001, CMD-001.
+
+Acceptance criteria:
+
+- Hierarchy/inspector and feature selector use commands and snapshots
+- undo works
+- no private renderer access. A complete editor remains deferred.
+
+Evidence: Pending implementation and recorded verification.
+
+### DEMO-001
+
+**Prove command-driven MVP**
+
+Milestone: M5 · Priority: P0 · Status: Backlog · Owner: examples · Assignee: Unassigned.
+
+Dependencies: CLI-001, APP-001, REN-002, REN-003.
+
+Acceptance criteria:
+
+- Licensed glTF fixture imports
+- command creates 25 cubes with metallic 0–1 vertically and roughness 0–1 horizontally
+- cascaded shadows/GTAO enable and AO switches without restart
+- capture and structured IDs/diagnostics are saved.
+
+Evidence: Pending implementation and recorded verification.
+
+### PERF-001
+
+**Establish reproducible benchmark baseline**
+
+Milestone: M5 · Priority: P1 · Status: Backlog · Owner: benchmark · Assignee: Unassigned.
+
+Dependencies: DEMO-001, TG-004.
+
+Acceptance criteria:
+
+- Fixed configurations export revision/hardware/backend, warmup/sample counts, CPU/GPU timing percentiles and memory
+- captures are reproducible with documented tolerances.
+
+Evidence: Pending implementation and recorded verification.
+
+### ANIM-001
+
+**Implement CPU animation evaluation**
+
+Milestone: M6 · Priority: P1 · Status: Backlog · Owner: animation · Assignee: Unassigned.
+
+Dependencies: SCENE-001, TG-003, DEMO-001.
+
+Acceptance criteria:
+
+- Transform/skeletal clips, blending and morph weights match known poses
+- scene updates are synchronized
+- playback cancellation and previous transforms are correct.
+
+Evidence: Pending implementation and recorded verification.
+
+### ANIM-002
+
+**Add optional GPU skinning bridge**
+
+Milestone: M6 · Priority: P1 · Status: Backlog · Owner: animation · Assignee: Unassigned.
+
+Dependencies: ANIM-001, RG-002.
+
+Acceptance criteria:
+
+- Separate animation-render target keeps CPU library graphics-free
+- skinning matches CPU reference
+- graph accesses and prior-frame data are validated.
+
+Evidence: Pending implementation and recorded verification.
+
+### STREAM-001
+
+**Implement world-cell streaming policy**
+
+Milestone: M7 · Priority: P1 · Status: Backlog · Owner: world-streaming · Assignee: Unassigned.
+
+Dependencies: ASSET-001, SCENE-001, TG-003, DEMO-001.
+
+Acceptance criteria:
+
+- Cells/LOD/priorities generate load/evict requests under constrained CPU/GPU budgets
+- cancellation/missing data works
+- memory owners remain separate.
+
+Evidence: Pending implementation and recorded verification.
+
+### STREAM-002
+
+**Demonstrate large coordinates and residency**
+
+Milestone: M7 · Priority: P1 · Status: Backlog · Owner: world-streaming · Assignee: Unassigned.
+
+Dependencies: STREAM-001, MEM-001.
+
+Acceptance criteria:
+
+- Double-precision world positions and camera-relative render coordinates avoid visible precision loss in a recorded large scene
+- residency respects in-flight fences
+- metrics explain load/evict churn.
+
+Evidence: Pending implementation and recorded verification.
+
+### NEURAL-001
+
+**Implement standalone neural runtime**
+
+Milestone: M8 · Priority: P1 · Status: Backlog · Owner: neural-runtime · Assignee: Unassigned.
+
+Dependencies: CORE-001, TG-003, DEP-001, DEMO-001.
+
+Acceptance criteria:
+
+- Choose/pin licensed CPU provider and model fixture
+- tensor shape/type validation, inference/failure/cancellation and provider capabilities work without graphics.
+
+Evidence: Pending implementation and recorded verification.
+
+### NEURAL-002
+
+**Evaluate optional hardware and RHI interop**
+
+Milestone: M8 · Priority: P2 · Status: Backlog · Owner: neural-runtime · Assignee: Unassigned.
+
+Dependencies: NEURAL-001, RG-002.
+
+Acceptance criteria:
+
+- Separate optional interop target has explicit buffers/fences
+- unsupported providers fall back
+- recorded timings include copies, transfers and synchronization.
+
+Evidence: Pending implementation and recorded verification.
+
+### NEURAL-003
+
+**Validate measured renderer integration**
+
+Milestone: M8 · Priority: P2 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+
+Dependencies: NEURAL-002, PERF-001.
+
+Acceptance criteria:
+
+- One justified inference feature exposes a stable logical output
+- capability fallback works
+- quality and total latency are compared against baseline before enabling by default.
+
+Evidence: Pending implementation and recorded verification.

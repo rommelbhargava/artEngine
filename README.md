@@ -1,0 +1,87 @@
+# artEngine
+
+A modular real-time rendering engine built around reusable task descriptions, explicit resource ownership and capability-driven rendering features.
+
+**Current state:** C++20/CMake repository scaffolding and documentation. Task-only and full scaffold configurations build and pass CTest smoke checks on MSVC 19.37. Runtime systems and applications are still pending.
+
+## Start here
+
+1. [Vision and MVP contract](docs/architecture/ARC-001-vision-and-mvp.md)
+2. [Module boundaries](docs/architecture/ARC-002-module-boundaries.md)
+3. [ARC-003 and eight ADRs](docs/architecture/ARC-003-decisions.md)
+4. [Milestones and Jira-style backlog](TASKS.md)
+5. [Dependency clarifications](docs/architecture/dependency-contract.md)
+
+## MVP
+
+Import a glTF scene, render physically based materials, create a configurable 5 × 5 material cube matrix through validated commands, and change supported rendering techniques without restarting. Include depth, opaque shading, directional/point/spot lights, basic shadows, ambient occlusion, tone mapping and presentation. Demonstrate AO Off → SSAO → GTAO behind a stable logical output.
+
+Full animation, massive worlds, neural rendering, ray tracing, multi-queue optimization and a complete editor are later roadmap work, not initial MVP requirements.
+
+## Repository map
+
+| Directory | Role |
+|---|---|
+| libs/ | Independently reusable infrastructure |
+| engine/ | Features and runtime composition |
+| integrations/ | Replaceable external adapters |
+| apps/ | Human and automated clients |
+| [examples/](examples/README.md) | Executable architecture proofs, planned |
+| [tests/](tests/README.md) | Unit, integration and architectural checks, planned |
+| [docs/](docs/README.md) | Contracts and decision records |
+
+- [core](libs/core/README.md)
+- [diagnostics](libs/diagnostics/README.md)
+- [task-core](libs/task-core/README.md)
+- [task-executors](libs/task-executors/README.md)
+- [asset-core](libs/asset-core/README.md)
+- [scene-core](libs/scene-core/README.md)
+- [rhi](libs/rhi/README.md)
+- [gpu-memory](libs/gpu-memory/README.md)
+- [render-graph](libs/render-graph/README.md)
+- [engine-command](libs/engine-command/README.md)
+- [renderer](engine/renderer/README.md)
+- [animation](engine/animation/README.md)
+- [world-streaming](engine/world-streaming/README.md)
+- [neural-runtime](engine/neural-runtime/README.md)
+- [engine-runtime](engine/engine-runtime/README.md)
+- [qhwi-adapter](integrations/qhwi/README.md)
+- [mcp-server](integrations/mcp-server/README.md)
+- [asset-importers](integrations/asset-importers/README.md)
+- [editor](apps/editor/README.md)
+- [viewer](apps/viewer/README.md)
+- [benchmark](apps/benchmark/README.md)
+- [cli](apps/cli/README.md)
+
+## Permanent architecture rules
+
+- task-core describes generic work and does not create threads or know graphics exists.
+- Lower modules never depend on higher modules; runtime composes infrastructure.
+- QHWI remains private to its adapter and provisional until its validation gate passes.
+- Assets and authoritative scene state remain separate from GPU resources and render-scene caches.
+- Render-graph compiles declared resource accesses; features consume logical outputs.
+- Editor, CLI and MCP share engine commands. Networking threads enqueue work at safe points.
+- Neural runtime remains independent of graphics; optional interop is a separate target.
+- Every object has one owner; asynchronous work extends required lifetimes explicitly.
+
+## Development sequence
+
+ARC-004 is implemented. Next: CORE-001 (handles and results), then CORE-002 and TG-001/TG-002. CMake 3.24+ and C++20 are required; external dependency pins remain future work. Module targets are INTERFACE scaffolds, not system implementations.
+
+No dependency license or project license is asserted by this documentation. Establish redistribution policy before distributing third-party code.
+
+## Provenance
+
+[Rendering Engine Plan](https://chatgpt.com/c/6acf046c-4060-83e8-95ff-3ba8f70ce1c4) supplied ARC-001, ARC-002 and ADR defaults. ARC-003, detailed module guides and M0–M8 scheduling are editorial elaborations of that contract, not completed implementation.
+
+## Build the scaffold
+
+With Visual Studio 2022 C++ tools installed, run from the repository root:
+
+```powershell
+cmake --preset windows-task-only
+cmake --build --preset windows-task-only
+ctest --preset windows-task-only
+```
+
+Use windows-full to configure all planned library scaffolds. Ninja presets are also provided but have not been tested locally. No external dependency is fetched. See [ARC-004](docs/architecture/ARC-004-repository-scaffolding.md) and [build validation](docs/build-validation.md).

@@ -1,0 +1,21 @@
+# Documentation
+
+Status: Initial architecture package. Documentation owns contracts and rationale; executable behavior is established by implementation tests.
+
+## Reading order
+
+- [ARC-001: vision and MVP](architecture/ARC-001-vision-and-mvp.md)
+- [ARC-002: module boundaries](architecture/ARC-002-module-boundaries.md)
+- [Dependency clarifications](architecture/dependency-contract.md)
+- [ARC-003: ADR register](architecture/ARC-003-decisions.md)
+- [M0–M8 backlog and Definition of Done](../TASKS.md)
+
+Each ADR is in adr/. Each planned module has its own README. ARC-001 is transcribed from the conversation. ARC-002 sections 1–32 are transcribed; its incomplete retrieved closing criteria are explicitly reconstructed. New ADR detail, named test framework proposal and milestone scheduling are documented elaborations.
+
+## Maintenance
+
+Update module guides and affected tickets when changing an interface. Supersede ADRs rather than silently changing accepted decisions. Record owners, lifetimes, errors and thread affinity in public API documentation. Mark evidence and implementation status independently from documentation completion.
+
+[Root overview](../README.md)
+
+[ARC-004 scaffolding](architecture/ARC-004-repository-scaffolding.md) and [build validation](build-validation.md) record the initial implementation delivery.

@@ -1,0 +1,10 @@
+art_add_module(art_renderer
+    art_core
+    art_diagnostics
+    art_asset_core
+    art_scene_core
+    art_rhi
+    art_gpu_memory
+    art_render_graph
+    art_engine_command
+)

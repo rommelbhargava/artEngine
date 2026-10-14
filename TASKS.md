@@ -1,6 +1,6 @@
 # artEngine — Jira-style backlog
 
-Baseline date: 2026-10-13. This file is an issue register for import/refinement, not a claim that Jira issues have been created. Assignee: Unassigned for every issue; owner is a module/role. ARC-004 scaffolding is complete; engine system implementations remain pending. Documentation Done statuses refer to the delivered documentation baseline.
+Baseline date: 2026-10-13. This file is an issue register for import/refinement, not a claim that Jira issues have been created. Assignee: Unassigned for every issue; owner is a module/role. ARC-004 scaffolding and CORE-001 are complete; other engine system implementations remain pending. Documentation Done statuses refer to the delivered documentation baseline.
 
 ## Workflow and priorities
 
@@ -39,8 +39,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [ARC-003](#arc-003) | M0 | P0 | Done | ARC-002 | docs | Record eight initial ADRs |
 | [DOC-001](#doc-001) | M0 | P1 | Done | ARC-003 | docs | Publish documentation package |
 | [ARC-004](#arc-004) | M0 | P0 | Done | ARC-003 | build | Create repository/CMake skeleton |
-| [CORE-001](#core-001) | M0 | P0 | Ready | ARC-004 | core | Implement handles, errors and results |
-| [CORE-002](#core-002) | M0 | P1 | Backlog | CORE-001 | diagnostics | Add diagnostics interfaces |
+| [CORE-001](#core-001) | M0 | P0 | Done | ARC-004 | core | Implement handles, errors and results |
+| [CORE-002](#core-002) | M0 | P1 | Ready | CORE-001 | diagnostics | Add diagnostics interfaces |
 | [DEP-001](#dep-001) | M0 | P0 | Ready | ARC-004 | build | Establish pinned dependency manifest |
 | [TEST-001](#test-001) | M0 | P0 | Backlog | ARC-004, DEP-001 | tests | Select and wire test framework |
 | [TEST-002](#test-002) | M0 | P0 | Backlog | TEST-001 | build | Enforce architectural boundaries in CI |
@@ -159,7 +159,7 @@ Evidence: See docs/build-validation.md: MSVC 19.37 task-only and full configure/
 
 **Implement handles, errors and results**
 
-Milestone: M0 · Priority: P0 · Status: Ready · Owner: core · Assignee: Unassigned.
+Milestone: M0 · Priority: P0 · Status: Done · Owner: core · Assignee: Unassigned.
 
 Dependencies: ARC-004.
 
@@ -169,13 +169,13 @@ Acceptance criteria:
 - stale/foreign handles reject
 - generation overflow, domain identity and owner destruction are specified/tested.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/core-validation.md: task-only Debug and full Debug/Release builds and behavioral tests pass; core headers compile independently.
 
 ### CORE-002
 
 **Add diagnostics interfaces**
 
-Milestone: M0 · Priority: P1 · Status: Backlog · Owner: diagnostics · Assignee: Unassigned.
+Milestone: M0 · Priority: P1 · Status: Ready · Owner: diagnostics · Assignee: Unassigned.
 
 Dependencies: CORE-001.
 

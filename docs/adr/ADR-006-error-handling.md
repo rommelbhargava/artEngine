@@ -27,3 +27,7 @@ CORE-001 proves value/void propagation; task and adapter tests translate failure
 A change requires a superseding ADR, impact on module contracts and backlog dependencies, and recorded validation. Documentation status is not implementation completion.
 
 [Decision register](../architecture/ARC-003-decisions.md) · [Backlog](../../TASKS.md)
+
+## CORE-001 implementation
+
+Result supports value/void completion, move-only non-throwing-move values and owned Error codes/messages/context. Access to the inactive alternative is a programmer error. Building error strings may allocate; complete exhaustion cannot be promised recoverable. Pool allocation failures translate bad_alloc, while non-allocation exceptions from user constructors propagate. See [validation](../core-validation.md).

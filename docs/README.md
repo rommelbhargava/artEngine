@@ -19,3 +19,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [Root overview](../README.md)
 
 [ARC-004 scaffolding](architecture/ARC-004-repository-scaffolding.md) and [build validation](build-validation.md) record the initial implementation delivery.
+
+[CORE-001 validation](core-validation.md) records the first compiled module and its behavioral checks.

@@ -11,3 +11,18 @@ if(ART_ENABLE_ENGINE)
     add_test(NAME art.engine_build_smoke COMMAND art_engine_build_smoke)
     set_tests_properties(art.engine_build_smoke PROPERTIES LABELS "headless;build")
 endif()
+
+add_executable(art_core_tests core_tests.cpp)
+target_link_libraries(art_core_tests PRIVATE art_core)
+add_test(NAME art.core COMMAND art_core_tests)
+set_tests_properties(art.core PROPERTIES LABELS "headless;core")
+
+# Compile each public core header without a preceding/transitive include.
+set(core_header_sources)
+foreach(header IN ITEMS BuildInfo Error Result Handle HandlePool)
+    set(source "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp")
+    file(WRITE "${source}" "#include <art/core/${header}.hpp>\n")
+    list(APPEND core_header_sources "${source}")
+endforeach()
+add_library(art_core_header_checks OBJECT ${core_header_sources})
+target_link_libraries(art_core_header_checks PRIVATE art_core)

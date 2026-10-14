@@ -12,3 +12,5 @@ The task-only configuration contains core, diagnostics, task-core and task-execu
 The commands are in ARC-004. Ninja/Clang/GCC configurations are provided or permitted by the baseline but have not been exercised locally. Tests verify build wiring and C++20 compiler support, not task execution, graphics, memory management or command functionality. Catch2 setup and full automated architecture checks remain TEST-001/TEST-002 work.
 
 Deployment validation in the requested D:\git\artEngine directory is performed after copying the source scaffold; build outputs are not copied.
+
+Historical note: the INTERFACE-only state above describes ARC-004. CORE-001 subsequently replaces art_core with a compiled library and adds behavioral/header checks; see [core validation](core-validation.md).

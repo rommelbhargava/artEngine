@@ -27,3 +27,7 @@ CORE-001 tests deletion/reuse, invalid and foreign handles, overflow policy and 
 A change requires a superseding ADR, impact on module contracts and backlog dependencies, and recorded validation. Documentation status is not implementation completion.
 
 [Decision register](../architecture/ARC-003-decisions.md) · [Backlog](../../TASKS.md)
+
+## CORE-001 implementation
+
+HandlePool uses typed handles with domain identity; overflow retires a slot. Pools own unique objects and transfer identity on move. The API is externally synchronized and borrowed pointers expire at deletion/destruction. See [core guide](../../libs/core/README.md) and [validation](../core-validation.md).

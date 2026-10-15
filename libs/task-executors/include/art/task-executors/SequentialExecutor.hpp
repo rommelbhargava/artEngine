@@ -13,7 +13,7 @@ struct TaskBinding {
     TaskCallback execute;    // Required.
     TaskCallback cleanup;    // Optional: absent means successful cleanup.
 };
-enum class FailurePhase { None, Dependency, Initialize, Execute };
+enum class FailurePhase { None, Dependency, Initialize, Execute, Cancellation };
 struct TaskOutcome {
     TaskId id;
     TaskState state = TaskState::Created;

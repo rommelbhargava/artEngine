@@ -41,7 +41,7 @@
         "diagnostics",
         "task_core"
       ],
-      "external": [],
+      "external": ["Threads::Threads"],
       "required": "always"
     },
     {

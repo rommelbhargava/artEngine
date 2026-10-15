@@ -33,3 +33,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [TG-001 graph validation](task-graph-validation.md) records the compiled task graph library and its standalone consumer.
 
 [TG-002 sequential executor validation](sequential-executor-validation.md) records lifecycle execution, cleanup and the standalone example.
+
+[TG-003 thread-pool validation](thread-pool-validation.md) records parallel execution, cancellation and worker shutdown.

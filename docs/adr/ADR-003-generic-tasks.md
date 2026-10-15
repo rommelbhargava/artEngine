@@ -31,3 +31,5 @@ A change requires a superseding ADR, impact on module contracts and backlog depe
 TG-001 implements the graph description and validation portion; see [API contract](../../libs/task-core/README.md). Execution lifecycle evidence remains pending under TG-002/TG-003.
 
 TG-002 implements synchronous caller-thread execution with independent-branch continuation and reverse cleanup after execution. See the [executor contract](../../libs/task-executors/README.md). Parallelism and cooperative cancellation remain TG-003.
+
+TG-003 implements a bounded per-run worker pool with cooperative stop tokens. Workers join before caller-thread reverse-topological cleanup. See the executor contract for cancellation states, thread affinity and failure semantics.

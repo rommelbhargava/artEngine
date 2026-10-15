@@ -23,3 +23,5 @@ Fixtures retain source/license metadata. Test runners own resources and guarante
 ARC-004 adds framework-free CTest build-smoke checks for the task-only and full target configurations. These check C++20 and public include propagation; they do not replace behavioral tests or resolve the Catch2 proposal.
 
 CORE-001 adds behavioral checks and independent core-header compilation. See [core validation](../docs/core-validation.md). The tests do not depend on debug assertions, and run in Debug and Release.
+
+CORE-002 adds headless diagnostics concurrency/lifetime checks and independent diagnostics-header compilation; see [diagnostics validation](../docs/diagnostics-validation.md). Concurrency tests use latches, not sleep-based ordering.

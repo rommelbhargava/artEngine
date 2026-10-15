@@ -1,6 +1,6 @@
 # artEngine — Jira-style backlog
 
-Baseline date: 2026-10-13. This file is an issue register for import/refinement, not a claim that Jira issues have been created. Assignee: Unassigned for every issue; owner is a module/role. ARC-004 scaffolding and CORE-001 are complete; other engine system implementations remain pending. Documentation Done statuses refer to the delivered documentation baseline.
+Baseline date: 2026-10-13. This file is an issue register for import/refinement, not a claim that Jira issues have been created. Assignee: Unassigned for every issue; owner is a module/role. ARC-004 scaffolding, CORE-001 and CORE-002 are complete; other engine system implementations remain pending. Documentation Done statuses refer to the delivered documentation baseline.
 
 ## Workflow and priorities
 
@@ -40,7 +40,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [DOC-001](#doc-001) | M0 | P1 | Done | ARC-003 | docs | Publish documentation package |
 | [ARC-004](#arc-004) | M0 | P0 | Done | ARC-003 | build | Create repository/CMake skeleton |
 | [CORE-001](#core-001) | M0 | P0 | Done | ARC-004 | core | Implement handles, errors and results |
-| [CORE-002](#core-002) | M0 | P1 | Ready | CORE-001 | diagnostics | Add diagnostics interfaces |
+| [CORE-002](#core-002) | M0 | P1 | Done | CORE-001 | diagnostics | Add diagnostics interfaces |
 | [DEP-001](#dep-001) | M0 | P0 | Ready | ARC-004 | build | Establish pinned dependency manifest |
 | [TEST-001](#test-001) | M0 | P0 | Backlog | ARC-004, DEP-001 | tests | Select and wire test framework |
 | [TEST-002](#test-002) | M0 | P0 | Backlog | TEST-001 | build | Enforce architectural boundaries in CI |
@@ -175,7 +175,7 @@ Evidence: See docs/core-validation.md: task-only Debug and full Debug/Release bu
 
 **Add diagnostics interfaces**
 
-Milestone: M0 · Priority: P1 · Status: Ready · Owner: diagnostics · Assignee: Unassigned.
+Milestone: M0 · Priority: P1 · Status: Done · Owner: diagnostics · Assignee: Unassigned.
 
 Dependencies: CORE-001.
 
@@ -185,7 +185,7 @@ Acceptance criteria:
 - registration/unregistration lifetime and threading are explicit
 - assertions remain programmer-error checks.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/diagnostics-validation.md: task-only Debug and full Debug/Release pass; concurrent delivery, registration and callback lifetime checks pass.
 
 ### DEP-001
 

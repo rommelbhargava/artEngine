@@ -21,3 +21,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [ARC-004 scaffolding](architecture/ARC-004-repository-scaffolding.md) and [build validation](build-validation.md) record the initial implementation delivery.
 
 [CORE-001 validation](core-validation.md) records the first compiled module and its behavioral checks.
+
+[CORE-002 diagnostics validation](diagnostics-validation.md) records structured event delivery, instrumentation and concurrent sink lifetime checks.

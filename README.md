@@ -2,7 +2,7 @@
 
 A modular real-time rendering engine built around reusable task descriptions, explicit resource ownership and capability-driven rendering features.
 
-**Current state:** C++20/CMake scaffolding plus an implemented core library: typed owning pools/handles, structured errors and results. Task-only and full builds pass smoke and core behavioral checks on MSVC 19.37. Runtime systems and applications are still pending.
+**Current state:** C++20/CMake scaffolding with implemented core and diagnostics libraries: typed handles/pools, structured errors/results, logging sinks and instrumentation. Task-only and full builds pass smoke, core and diagnostics behavioral checks on MSVC 19.37. Runtime systems and applications are still pending.
 
 ## Start here
 
@@ -66,7 +66,7 @@ Full animation, massive worlds, neural rendering, ray tracing, multi-queue optim
 
 ## Development sequence
 
-ARC-004 and CORE-001 are implemented. Next: CORE-002 (diagnostics), then TG-001/TG-002 after test infrastructure prerequisites. CMake 3.24+ and C++20 are required; external dependency pins remain future work. core is a compiled library; the remaining module targets are INTERFACE scaffolds awaiting implementation.
+ARC-004, CORE-001 and CORE-002 are implemented. Next: DEP-001 (dependency policy), TEST-001/TEST-002, then TG-001/TG-002. CMake 3.24+ and C++20 are required; external dependency pins remain future work. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
 
 No dependency license or project license is asserted by this documentation. Establish redistribution policy before distributing third-party code.
 

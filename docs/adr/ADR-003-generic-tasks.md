@@ -29,3 +29,5 @@ A change requires a superseding ADR, impact on module contracts and backlog depe
 [Decision register](../architecture/ARC-003-decisions.md) · [Backlog](../../TASKS.md)
 
 TG-001 implements the graph description and validation portion; see [API contract](../../libs/task-core/README.md). Execution lifecycle evidence remains pending under TG-002/TG-003.
+
+TG-002 implements synchronous caller-thread execution with independent-branch continuation and reverse cleanup after execution. See the [executor contract](../../libs/task-executors/README.md). Parallelism and cooperative cancellation remain TG-003.

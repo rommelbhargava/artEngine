@@ -31,3 +31,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [TEST-002 enforcement](architecture/enforcement.md), [module manifest](architecture/modules.json) and [validation](architecture-validation.md) close M0 and make TG-001 ready.
 
 [TG-001 graph validation](task-graph-validation.md) records the compiled task graph library and its standalone consumer.
+
+[TG-002 sequential executor validation](sequential-executor-validation.md) records lifecycle execution, cleanup and the standalone example.

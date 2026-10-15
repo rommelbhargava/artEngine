@@ -26,7 +26,7 @@ These checks enforce reviewed build/header conventions. They do not implement a 
 
 art.task_independence copies only core, diagnostics, task-core and task-executors plus minimal CMake/architecture metadata into a separate source tree. It builds and runs a small executable linked only to art_task_executors. The copy contains no engine, integrations, dependency manifest/cache, Catch2 or graphics source.
 
-This proves the public task-target closure can be built/reused independently. TG-001 extends the consumer with real graph construction and compilation. Execution remains pending under TG-002.
+This proves the public task-target closure can be built/reused independently. TG-001 extends the consumer with real graph construction and compilation. TG-002 replaces the subset consumer with the basic lifecycle example, covering sequential execution and cleanup.
 
 CI runs this source-subset check before downloading even the test framework. It also runs architecture tests in the regular headless suites.
 

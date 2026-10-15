@@ -12,7 +12,7 @@ foreach(helper IN ITEMS ArtModule ArtArchitecture)
     configure_file("${ART_SOURCE_ROOT}/cmake/${helper}.cmake" "${root}/cmake/${helper}.cmake" COPYONLY)
 endforeach()
 configure_file("${ART_SOURCE_ROOT}/docs/architecture/modules.json" "${root}/docs/architecture/modules.json" COPYONLY)
-configure_file("${ART_SOURCE_ROOT}/tests/standalone_task_consumer.cpp" "${root}/main.cpp" COPYONLY)
+configure_file("${ART_SOURCE_ROOT}/examples/task-graph-basic/main.cpp" "${root}/main.cpp" COPYONLY)
 file(WRITE "${root}/CMakeLists.txt" [=[
 cmake_minimum_required(VERSION 3.24)
 project(StandaloneTaskConsumer LANGUAGES CXX)

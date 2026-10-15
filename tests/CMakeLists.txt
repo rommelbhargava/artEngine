@@ -85,3 +85,15 @@ catch_discover_tests(art_task_graph_tests TEST_PREFIX "task."
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_TaskGraph.cpp" "#include <art/task-core/TaskGraph.hpp>\n")
 add_library(art_task_header_checks OBJECT "${CMAKE_CURRENT_BINARY_DIR}/header_TaskGraph.cpp")
 target_link_libraries(art_task_header_checks PRIVATE art_task_core)
+
+add_executable(art_sequential_executor_tests sequential_executor_tests.cpp)
+target_link_libraries(art_sequential_executor_tests PRIVATE art_task_executors Catch2::Catch2WithMain)
+catch_discover_tests(art_sequential_executor_tests TEST_PREFIX "executor."
+    PROPERTIES LABELS "headless;executor" TIMEOUT 30)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_SequentialExecutor.cpp" "#include <art/task-executors/SequentialExecutor.hpp>\n")
+add_library(art_executor_header_checks OBJECT "${CMAKE_CURRENT_BINARY_DIR}/header_SequentialExecutor.cpp")
+target_link_libraries(art_executor_header_checks PRIVATE art_task_executors)
+add_executable(art_task_graph_basic ../examples/task-graph-basic/main.cpp)
+target_link_libraries(art_task_graph_basic PRIVATE art_task_executors)
+add_test(NAME art.task_graph_basic COMMAND art_task_graph_basic)
+set_tests_properties(art.task_graph_basic PROPERTIES LABELS "headless;executor" TIMEOUT 30)

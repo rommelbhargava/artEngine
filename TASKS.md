@@ -45,8 +45,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [TEST-001](#test-001) | M0 | P0 | Done | ARC-004, DEP-001 | tests | Select and wire test framework |
 | [TEST-002](#test-002) | M0 | P0 | Done | TEST-001 | build | Enforce architectural boundaries in CI |
 | [TG-001](#tg-001) | M1 | P0 | Done | CORE-001, CORE-002, TEST-001 | task-core | Implement standalone task graph |
-| [TG-002](#tg-002) | M1 | P0 | Ready | TG-001 | task-executors | Execute sequential task lifecycle |
-| [TG-003](#tg-003) | M1 | P1 | Backlog | TG-002 | task-executors | Add thread-pool executor and cancellation |
+| [TG-002](#tg-002) | M1 | P0 | Done | TG-001 | task-executors | Execute sequential task lifecycle |
+| [TG-003](#tg-003) | M1 | P1 | Ready | TG-002 | task-executors | Add thread-pool executor and cancellation |
 | [TG-004](#tg-004) | M1 | P1 | Backlog | TG-003 | diagnostics | Instrument and benchmark generic tasks |
 | [RHI-001](#rhi-001) | M2 | P0 | Backlog | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
 | [QHWI-001](#qhwi-001) | M2 | P0 | Backlog | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
@@ -255,7 +255,7 @@ Evidence: See docs/task-graph-validation.md for graph behavioral tests, standalo
 
 **Execute sequential task lifecycle**
 
-Milestone: M1 · Priority: P0 · Status: Ready · Owner: task-executors · Assignee: Unassigned.
+Milestone: M1 · Priority: P0 · Status: Done · Owner: task-executors · Assignee: Unassigned.
 
 Dependencies: TG-001.
 
@@ -267,13 +267,13 @@ Acceptance criteria:
 - successfully initialized nodes clean up once
 - basic standalone example passes.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/sequential-executor-validation.md for lifecycle, failure/exception, cleanup, standalone example and regression results.
 
 ### TG-003
 
 **Add thread-pool executor and cancellation**
 
-Milestone: M1 · Priority: P1 · Status: Backlog · Owner: task-executors · Assignee: Unassigned.
+Milestone: M1 · Priority: P1 · Status: Ready · Owner: task-executors · Assignee: Unassigned.
 
 Dependencies: TG-002.
 

@@ -2,7 +2,7 @@
 
 A modular real-time rendering engine built around reusable task descriptions, explicit resource ownership and capability-driven rendering features.
 
-**Current state:** C++20/CMake scaffolding with implemented core and diagnostics libraries: typed handles/pools, structured errors/results, logging sinks and instrumentation. Task-only and full builds pass smoke, core and diagnostics behavioral checks on MSVC 19.37. Runtime systems and applications are still pending.
+**Current state:** C++20/CMake scaffolding with implemented core, diagnostics and task graph libraries: typed handles/pools, structured errors/results, logging sinks, instrumentation and deterministic DAG compilation. Task-only and full builds pass smoke, core and diagnostics behavioral checks on MSVC 19.37. Runtime systems and applications are still pending.
 
 ## Start here
 
@@ -66,7 +66,7 @@ Full animation, massive worlds, neural rendering, ray tracing, multi-queue optim
 
 ## Development sequence
 
-ARC-004, CORE-001 and CORE-002 are implemented. DEP-001 dependency policy is implemented. TEST-001 integrates pinned Catch2 and named tests. TEST-002 enforces module boundaries and independent reuse. M0 is complete. Next: TG-001 reusable task graph, followed by TG-002 sequential execution. CMake 3.24+ and C++20 are required; test dependencies are pinned in dependencies/manifest.json. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
+ARC-004, CORE-001 and CORE-002 are implemented. DEP-001 dependency policy is implemented. TEST-001 integrates pinned Catch2 and named tests. TEST-002 enforces module boundaries and independent reuse. M0 is complete. TG-001 implements generic graph validation and immutable ordered snapshots. Next: TG-002 sequential execution. CMake 3.24+ and C++20 are required; test dependencies are pinned in dependencies/manifest.json. core, diagnostics and task-core are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
 
 See dependencies/README.md and THIRD_PARTY_NOTICES.md for adoption, pinning and notice policy. A project license has not been selected.
 

@@ -77,3 +77,11 @@ add_test(NAME art.task_independence COMMAND "${CMAKE_COMMAND}"
     "-DART_CONFIG=$<CONFIG>"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_task_independence.cmake")
 set_tests_properties(art.task_independence PROPERTIES LABELS "headless;architecture" TIMEOUT 300)
+
+add_executable(art_task_graph_tests task_graph_tests.cpp)
+target_link_libraries(art_task_graph_tests PRIVATE art_task_core Catch2::Catch2WithMain)
+catch_discover_tests(art_task_graph_tests TEST_PREFIX "task."
+    PROPERTIES LABELS "headless;task" TIMEOUT 30)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_TaskGraph.cpp" "#include <art/task-core/TaskGraph.hpp>\n")
+add_library(art_task_header_checks OBJECT "${CMAKE_CURRENT_BINARY_DIR}/header_TaskGraph.cpp")
+target_link_libraries(art_task_header_checks PRIVATE art_task_core)

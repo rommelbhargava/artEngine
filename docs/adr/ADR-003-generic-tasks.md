@@ -27,3 +27,5 @@ Empty/chain/diamond/cycle graphs, initialization failure, execution failure, cle
 A change requires a superseding ADR, impact on module contracts and backlog dependencies, and recorded validation. Documentation status is not implementation completion.
 
 [Decision register](../architecture/ARC-003-decisions.md) · [Backlog](../../TASKS.md)
+
+TG-001 implements the graph description and validation portion; see [API contract](../../libs/task-core/README.md). Execution lifecycle evidence remains pending under TG-002/TG-003.

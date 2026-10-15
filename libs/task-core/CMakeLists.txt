@@ -1,4 +1,5 @@
-art_add_module(art_task_core
-    art_core
-    art_diagnostics
-)
+add_library(art_task_core STATIC src/TaskGraph.cpp)
+target_include_directories(art_task_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_task_core PUBLIC cxx_std_20)
+target_link_libraries(art_task_core PUBLIC art_core)
+add_library(art::task_core ALIAS art_task_core)

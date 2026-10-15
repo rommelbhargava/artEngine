@@ -1,3 +1,4 @@
+#include "TaskTrace.hpp"
 #include <art/task-executors/SequentialExecutor.hpp>
 #include <exception>
 #include <string>
@@ -43,7 +44,8 @@ bool ExecutionReport::Succeeded() const noexcept {
 }
 
 Result<ExecutionReport> SequentialExecutor::Run(
-    const CompiledTaskGraph& graph, std::span<const TaskBinding> bindings) const {
+    const CompiledTaskGraph& graph, std::span<const TaskBinding> bindings,
+    const diagnostics::Diagnostics* diagnostics) const {
     const auto nodes = graph.Nodes();
     if (bindings.size() != nodes.size())
         return Result<ExecutionReport>::Failure(Error(ErrorCode::InvalidArgument,
@@ -70,6 +72,8 @@ Result<ExecutionReport> SequentialExecutor::Run(
     std::vector<std::size_t> initialized;
     initialized.reserve(nodes.size());
     CleanupGuard cleanup_guard{callbacks, initialized};
+    detail::TaskTrace trace(diagnostics);
+    for (const auto& node : nodes) trace.Event(node.id, "task.transition", TaskState::Created);
     for (const auto id : graph.Order()) {
         auto& outcome = report.tasks[id.index];
         bool blocked = false;
@@ -84,18 +88,23 @@ Result<ExecutionReport> SequentialExecutor::Run(
                 break;
             }
         }
-        if (blocked) continue;
+        if (blocked) { trace.Outcome(outcome); continue; }
+        trace.Event(id, "task.initialize.begin", TaskState::Created, "initialize");
         auto init = Invoke(callbacks[id.index].initialize);
         if (!init) {
             outcome.state = TaskState::Failed;
             outcome.failure_phase = FailurePhase::Initialize;
             outcome.error = std::move(init).GetError();
+            trace.Outcome(outcome);
             continue;
         }
         initialized.push_back(id.index);
         outcome.state = TaskState::Initialized;
+        trace.Event(id, "task.transition", outcome.state);
         outcome.state = TaskState::Ready;
+        trace.Event(id, "task.transition", outcome.state);
         outcome.state = TaskState::Running;
+        trace.Event(id, "task.transition", outcome.state);
         auto executed = Invoke(callbacks[id.index].execute);
         if (!executed) {
             outcome.state = TaskState::Failed;
@@ -104,12 +113,16 @@ Result<ExecutionReport> SequentialExecutor::Run(
         } else {
             outcome.state = TaskState::Completed;
         }
+        trace.Outcome(outcome);
     }
     // Retain prerequisite resources until all execution finishes.
     while (!initialized.empty()) {
         const auto index = initialized.back();
         initialized.pop_back();
+        trace.Event(report.tasks[index].id, "task.cleanup.begin", report.tasks[index].state, "cleanup");
         auto cleaned = Invoke(callbacks[index].cleanup);
+        trace.Event(report.tasks[index].id, "task.cleanup.end", report.tasks[index].state, "cleanup",
+            cleaned ? nullptr : &cleaned.GetError());
         if (!cleaned) report.tasks[index].cleanup_error = std::move(cleaned).GetError();
     }
     return Result<ExecutionReport>::Success(std::move(report));

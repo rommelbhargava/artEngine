@@ -1,3 +1,4 @@
+#include "TaskTrace.hpp"
 #include <art/task-executors/ThreadPoolExecutor.hpp>
 #include <algorithm>
 #include <condition_variable>
@@ -34,7 +35,8 @@ struct Cleanup {
 };
 }
 Result<ExecutionReport> ThreadPoolExecutor::Run(const CompiledTaskGraph& graph,
-    std::span<const ParallelTaskBinding> bindings, std::stop_token stop) const {
+    std::span<const ParallelTaskBinding> bindings, std::stop_token stop,
+    const diagnostics::Diagnostics* diagnostics) const {
     const auto nodes = graph.Nodes();
     const auto count = nodes.size();
     if (!workers_ || bindings.size() != count)
@@ -57,6 +59,8 @@ Result<ExecutionReport> ThreadPoolExecutor::Run(const CompiledTaskGraph& graph,
     for (const auto& edge : graph.Edges())
         prerequisites[edge.dependent.index].push_back(edge.prerequisite.index);
     Cleanup cleanup{graph, callbacks, initialized};
+    detail::TaskTrace trace(diagnostics);
+    for (const auto& node : nodes) trace.Event(node.id, "task.transition", TaskState::Created);
     if (!count) return Result<ExecutionReport>::Success(std::move(report));
     std::mutex mutex;
     std::condition_variable changed;
@@ -107,6 +111,7 @@ Result<ExecutionReport> ThreadPoolExecutor::Run(const CompiledTaskGraph& graph,
                     outcome.error.emplace(cancelled ? ErrorCode::Cancelled : ErrorCode::DependencyFailed,
                         cancelled ? "Task cancelled before initialization" : "Prerequisite did not succeed");
                 } else {
+                    trace.Event(outcome.id, "task.initialize.begin", TaskState::Created, "initialize");
                     auto init = Invoke(callbacks[index].initialize, token);
                     if (!init) {
                         outcome.state = init.GetError().code == ErrorCode::Cancelled ?
@@ -115,11 +120,14 @@ Result<ExecutionReport> ThreadPoolExecutor::Run(const CompiledTaskGraph& graph,
                         outcome.error = std::move(init).GetError();
                     } else {
                         initialized[index] = 1;
+                        trace.Event(outcome.id, "task.transition", TaskState::Initialized);
                         if (token.stop_requested()) {
                             outcome.state = TaskState::Cancelled;
                             outcome.failure_phase = FailurePhase::Cancellation;
                             outcome.error.emplace(ErrorCode::Cancelled, "Task cancelled after initialization");
                         } else {
+                            trace.Event(outcome.id, "task.transition", TaskState::Ready);
+                            trace.Event(outcome.id, "task.transition", TaskState::Running);
                             auto result = Invoke(callbacks[index].execute, token);
                             outcome.state = result ? TaskState::Completed :
                                 (result.GetError().code == ErrorCode::Cancelled ? TaskState::Cancelled : TaskState::Failed);
@@ -130,6 +138,7 @@ Result<ExecutionReport> ThreadPoolExecutor::Run(const CompiledTaskGraph& graph,
                         }
                     }
                 }
+                trace.Outcome(outcome);
                 {
                     std::lock_guard lock(mutex);
                     report.tasks[index] = std::move(outcome);
@@ -167,7 +176,10 @@ Result<ExecutionReport> ThreadPoolExecutor::Run(const CompiledTaskGraph& graph,
         const auto i = it->index;
         if (!initialized[i]) continue;
         initialized[i] = 0;
+        trace.Event(report.tasks[i].id, "task.cleanup.begin", report.tasks[i].state, "cleanup");
         auto result = Invoke(callbacks[i].cleanup);
+        trace.Event(report.tasks[i].id, "task.cleanup.end", report.tasks[i].state, "cleanup",
+            result ? nullptr : &result.GetError());
         if (!result) report.tasks[i].cleanup_error = std::move(result).GetError();
     }
     return Result<ExecutionReport>::Success(std::move(report));

@@ -109,3 +109,8 @@ add_executable(art_task_graph_parallel ../examples/task-graph-parallel/main.cpp)
 target_link_libraries(art_task_graph_parallel PRIVATE art_task_executors)
 add_test(NAME art.task_graph_parallel COMMAND art_task_graph_parallel)
 set_tests_properties(art.task_graph_parallel PROPERTIES LABELS "headless" TIMEOUT 30)
+
+add_executable(art_task_instrumentation_tests task_instrumentation_tests.cpp)
+target_link_libraries(art_task_instrumentation_tests PRIVATE art_task_executors Catch2::Catch2WithMain)
+catch_discover_tests(art_task_instrumentation_tests TEST_PREFIX "trace."
+    PROPERTIES LABELS "headless" TIMEOUT 30)

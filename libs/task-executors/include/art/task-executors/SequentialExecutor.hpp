@@ -5,6 +5,7 @@
 #include <span>
 #include <vector>
 
+namespace art::diagnostics { class Diagnostics; }
 namespace art::task {
 using TaskCallback = std::function<Result<void>()>;
 struct TaskBinding {
@@ -31,6 +32,7 @@ public:
     // Synchronous caller-thread execution. Bindings are copied before callbacks.
     // Invalid bindings fail before any callback; task failures return a report.
     [[nodiscard]] Result<ExecutionReport> Run(
-        const CompiledTaskGraph& graph, std::span<const TaskBinding> bindings) const;
+        const CompiledTaskGraph& graph, std::span<const TaskBinding> bindings,
+        const diagnostics::Diagnostics* diagnostics = nullptr) const;
 };
 } // namespace art::task

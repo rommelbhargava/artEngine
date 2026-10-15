@@ -4,10 +4,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_gpu:
+        description: Run GPU-labelled tests on an artengine-gpu self-hosted runner
+        type: boolean
+        default: false
+        required: false
 permissions:
   contents: read
 jobs:
-  windows:
+  windows-headless:
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
@@ -16,15 +22,33 @@ jobs:
           persist-credentials: false
       - name: Validate dependency policy
         run: cmake -P cmake/ValidateDependencies.cmake
+      - name: Prime pinned test dependencies
+        run: cmake -DART_DEPENDENCY_NAME=catch2 -DART_DEPENDENCY_SCOPE=tests -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake
       - name: Configure task-only offline
         run: cmake --preset windows-task-only
       - name: Build task-only
         run: cmake --build --preset windows-task-only
       - name: Test task-only
-        run: ctest --preset windows-task-only
+        run: ctest --preset windows-task-only -L headless --output-junit task-only-results.xml
       - name: Configure full offline
         run: cmake --preset windows-full
       - name: Build full
         run: cmake --build --preset windows-full
       - name: Test full
-        run: ctest --preset windows-full
+        run: ctest --preset windows-full -L headless --output-junit full-results.xml
+  gpu-opt-in:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_gpu
+    runs-on: [self-hosted, Windows, X64, artengine-gpu]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Prime pinned test dependencies
+        run: cmake -DART_DEPENDENCY_NAME=catch2 -DART_DEPENDENCY_SCOPE=tests -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake
+      - name: Configure GPU test host
+        run: cmake --preset windows-full
+      - name: Build test host
+        run: cmake --build --preset windows-full
+      - name: Test GPU-labelled cases
+        run: ctest --preset windows-gpu --output-junit gpu-results.xml

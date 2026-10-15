@@ -1,29 +1,55 @@
 # Tests
 
-Status: Planned implementation. Catch2 is proposed in [ADR-007](../docs/adr/ADR-007-testing-framework.md); exact release is pending TEST-001. Tests may depend on their subject's public API and test-only fixtures. Production targets must never depend on tests or Catch2.
+Status: TEST-001 implemented. Catch2 3.16.0 (BSL-1.0) is pinned by release commit and archive SHA256 in the [manifest](../dependencies/manifest.json). Its license is retained in [catch2.txt](../dependencies/licenses/catch2.txt). It links only to test executables; production targets remain independent.
+
+## Setup and run
+
+From the repository root, prime the exact archive once on a connected machine:
+
+```powershell
+cmake -DART_DEPENDENCY_NAME=catch2 -DART_DEPENDENCY_SCOPE=tests -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake
+cmake --preset windows-task-only
+cmake --build --preset windows-task-only
+ctest --preset windows-task-only
+```
+
+Subsequent configure/build/test runs use the verified cache with downloads OFF. CI explicitly primes the archive before running offline configurations. Copy the cache with the source/toolchain for an offline machine; see [dependency instructions](../dependencies/README.md). First-time Catch2 compilation may take several minutes.
+
+CTest automatically discovers four core and seven diagnostics cases via catch_discover_tests. Smoke, dependency-policy and framework-report checks are also registered. List cases with ctest --preset windows-task-only -N. Select a test using -R; use --output-junit <path> for a CTest JUnit report. The test labels are headless plus core, diagnostics, build, dependencies or framework.
+
+Catch2 fatal assertions protect unsafe follow-on accesses. Checks before releasing/joining an active test thread are nonfatal so cleanup still completes. Concurrency tests use latches rather than sleep-based guesses.
+
+## Debug, Release and tests disabled
+
+```powershell
+cmake --build out/build/windows-task-only --config Release
+ctest --test-dir out/build/windows-task-only -C Release -L headless --output-on-failure --no-tests=error
+cmake -S . -B out/build/no-tests -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DART_ENABLE_ENGINE=ON
+cmake --build out/build/no-tests --config Debug
+```
+
+BUILD_TESTING=OFF omits Catch2 lookup/extraction/targets and all test executables. It does not require an archive cache. Both public module header checks remain build-time checks in testing-enabled configurations.
+
+## Failure reporting proof
+
+art_framework_probe contains one hidden, intentionally failing Catch2 case. Its CTest wrapper selects it explicitly and requires the pinned version's assertion-failure exit code 42 plus a JUnit report containing the intentional failure. The wrapper passes only when reporting works; it does not turn arbitrary crashes into successes. The deliberate case is not discovered as an ordinary failing test.
+
+## Headless and GPU separation
+
+All current cases are headless. Default test presets and the windows-headless CI job select only that label. GPU cases must carry gpu and must not also carry headless. The separate windows-gpu test preset filters gpu and treats an empty selection as an error.
+
+The gpu-opt-in CI job runs only when manually dispatched with run_gpu=true. It requires a separately provisioned self-hosted Windows x64 runner labelled artengine-gpu, with VS 2022, CMake and the eventual required device/driver. No such runner or GPU tests are provisioned by TEST-001; do not enable that job until genuine GPU cases/runner exist. An unavailable device or skipped test never counts as GPU milestone evidence.
 
 ## Test tiers
 
-| Tier | Required evidence |
+| Tier | Evidence |
 |---|---|
-| Unit/headless | Handles/results; DAG validation; task lifecycle/failure/cancellation; asset metadata; hierarchy; command validation |
-| Architecture | Task-only build without graphics; no forbidden transitive links or private-header includes; standalone asset/scene/commands/neural clients |
-| GPU integration | Upload/readback, fences/retirement, presentation, resource transitions, frame capture, resize/shutdown |
-| End-to-end | glTF scene, PBR material grid, command replay, AO switching, CLI/MCP equivalence |
-| Performance | Repeatable configs, warmup/sample policy, environment/revision, timing percentiles and memory |
+| Unit/headless | Handles/results, diagnostics and later generic tasks/assets/scenes/commands |
+| Architecture | Independent builds, forbidden dependency closures, public/private headers (TEST-002) |
+| GPU integration | Resource transfers/fences/presentation/barriers on recorded hardware (future) |
+| End-to-end | glTF/PBR/material-grid commands and client parity (future) |
+| Performance | Repeatable workloads, environment/revision, warmup/samples and timing/memory (future) |
 
-Headless checks run on every change. GPU jobs require recorded hardware/backend/driver configuration; unavailable devices yield explicit skips and cannot count as milestone acceptance. Image checks use documented tolerances and fixtures; avoid assuming bit-identical GPU output. Concurrency tests use controlled latches and race tooling where supported rather than timing guesses.
+Fixtures retain source/license metadata. Tests consume public module interfaces; production libraries never link tests/frameworks. Image checks use documented tolerances rather than assuming bit-identical output.
 
-Fixtures retain source/license metadata. Test runners own resources and guarantee cleanup after failures. Tests assert behavior at boundaries, not incidental implementation shape. See [Definition of Done](../TASKS.md) and TEST-001/TEST-002 for setup and enforcement.
-
-[Root](../README.md)
-
-## Scaffold checks
-
-ARC-004 adds framework-free CTest build-smoke checks for the task-only and full target configurations. These check C++20 and public include propagation; they do not replace behavioral tests or resolve the Catch2 proposal.
-
-CORE-001 adds behavioral checks and independent core-header compilation. See [core validation](../docs/core-validation.md). The tests do not depend on debug assertions, and run in Debug and Release.
-
-CORE-002 adds headless diagnostics concurrency/lifetime checks and independent diagnostics-header compilation; see [diagnostics validation](../docs/diagnostics-validation.md). Concurrency tests use latches, not sleep-based ordering.
-
-DEP-001 adds synthetic manifest rejection and offline archive-cache tests. They require only CMake and never request the network; see [dependency validation](../docs/dependency-validation.md).
+[TEST-001 validation](../docs/testing-validation.md) · [Definition of Done/backlog](../TASKS.md) · [ADR-007](../docs/adr/ADR-007-testing-framework.md)

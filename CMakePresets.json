@@ -93,6 +93,11 @@
       },
       "execution": {
         "noTestsAction": "error"
+      },
+      "filter": {
+        "include": {
+          "label": "headless"
+        }
       }
     },
     {
@@ -104,6 +109,11 @@
       },
       "execution": {
         "noTestsAction": "error"
+      },
+      "filter": {
+        "include": {
+          "label": "headless"
+        }
       }
     },
     {
@@ -115,12 +125,38 @@
       },
       "execution": {
         "noTestsAction": "error"
+      },
+      "filter": {
+        "include": {
+          "label": "headless"
+        }
       }
     },
     {
       "name": "ninja-full",
       "configurePreset": "ninja-full",
       "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      },
+      "filter": {
+        "include": {
+          "label": "headless"
+        }
+      }
+    },
+    {
+      "name": "windows-gpu",
+      "configurePreset": "windows-full",
+      "configuration": "Debug",
+      "filter": {
+        "include": {
+          "label": "gpu"
+        }
+      },
       "output": {
         "outputOnFailure": true
       },

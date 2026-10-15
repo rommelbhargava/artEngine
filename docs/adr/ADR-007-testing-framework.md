@@ -1,6 +1,6 @@
 # ADR-007 — Testing framework
 
-Status: Proposed: Catch2; acceptance pending. Date: 2026-10-13. Owner: architecture role (unassigned). Scope: initial artEngine baseline.
+Status: Accepted and implemented by TEST-001 (2026-10-14). Date: 2026-10-13. Owner: architecture role (unassigned). Scope: initial artEngine baseline.
 
 ## Context
 
@@ -8,7 +8,7 @@ The conversation agreed automated unit/integration tests but did not select a na
 
 ## Decision
 
-Propose Catch2 for first-party C++ unit/integration tests, exposed through CTest. Use a pinned release selected after license/toolchain review. Keep runtime libraries independent of the test framework.
+Use Catch2 3.16.0 for first-party C++ unit/integration tests, exposed through CTest automatic discovery. The official release commit/archive SHA256 and retained BSL-1.0 license are recorded in the dependency manifest. Keep runtime libraries independent of the test framework.
 
 ## Alternatives
 
@@ -27,3 +27,7 @@ TEST-001 selects exact release/license, runs CTest on chosen toolchains, demonst
 A change requires a superseding ADR, impact on module contracts and backlog dependencies, and recorded validation. Documentation status is not implementation completion.
 
 [Decision register](../architecture/ARC-003-decisions.md) · [Backlog](../../TASKS.md)
+
+## TEST-001 implementation
+
+Core and diagnostics cases are migrated to Catch2 with named CTest discovery. An intentional-failure subprocess verifies nonzero exit and JUnit assertion reporting. Headless presets/CI filter the headless label; a separate GPU test preset fails on an empty selection until real GPU cases exist. No graphics validation is claimed. Testing-disabled builds require no Catch2 cache. See [test guide](../../tests/README.md).

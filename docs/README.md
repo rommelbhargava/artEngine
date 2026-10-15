@@ -25,3 +25,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [CORE-002 diagnostics validation](diagnostics-validation.md) records structured event delivery, instrumentation and concurrent sink lifetime checks.
 
 [DEP-001 validation](dependency-validation.md) and [dependency policy](../dependencies/README.md) record manifest checks, offline cache behavior and CI setup.
+
+[TEST-001 validation](testing-validation.md) records pinned Catch2 integration, named discovery, failure reporting and testing-disabled builds.

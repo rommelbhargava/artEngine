@@ -42,8 +42,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [CORE-001](#core-001) | M0 | P0 | Done | ARC-004 | core | Implement handles, errors and results |
 | [CORE-002](#core-002) | M0 | P1 | Done | CORE-001 | diagnostics | Add diagnostics interfaces |
 | [DEP-001](#dep-001) | M0 | P0 | Done | ARC-004 | build | Establish pinned dependency manifest |
-| [TEST-001](#test-001) | M0 | P0 | Ready | ARC-004, DEP-001 | tests | Select and wire test framework |
-| [TEST-002](#test-002) | M0 | P0 | Backlog | TEST-001 | build | Enforce architectural boundaries in CI |
+| [TEST-001](#test-001) | M0 | P0 | Done | ARC-004, DEP-001 | tests | Select and wire test framework |
+| [TEST-002](#test-002) | M0 | P0 | Ready | TEST-001 | build | Enforce architectural boundaries in CI |
 | [TG-001](#tg-001) | M1 | P0 | Backlog | CORE-001, CORE-002, TEST-001 | task-core | Implement standalone task graph |
 | [TG-002](#tg-002) | M1 | P0 | Backlog | TG-001 | task-executors | Execute sequential task lifecycle |
 | [TG-003](#tg-003) | M1 | P1 | Backlog | TG-002 | task-executors | Add thread-pool executor and cancellation |
@@ -207,7 +207,7 @@ Evidence: See docs/dependency-validation.md: manifest/license policy, offline ha
 
 **Select and wire test framework**
 
-Milestone: M0 · Priority: P0 · Status: Ready · Owner: tests · Assignee: Unassigned.
+Milestone: M0 · Priority: P0 · Status: Done · Owner: tests · Assignee: Unassigned.
 
 Dependencies: ARC-004, DEP-001.
 
@@ -218,13 +218,13 @@ Acceptance criteria:
 - passing and failing tests are discovered via CTest
 - headless and GPU labels are separate.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/testing-validation.md: pinned Catch2/license, named discovery, Debug/Release 14-case suites, deliberate failure/JUnit probe, testing-disabled build and headless/GPU separation.
 
 ### TEST-002
 
 **Enforce architectural boundaries in CI**
 
-Milestone: M0 · Priority: P0 · Status: Backlog · Owner: build · Assignee: Unassigned.
+Milestone: M0 · Priority: P0 · Status: Ready · Owner: build · Assignee: Unassigned.
 
 Dependencies: TEST-001.
 

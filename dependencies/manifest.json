@@ -1,6 +1,21 @@
 {
   "schema_version": 1,
-  "dependencies": [],
+  "dependencies": [
+    {
+      "name": "catch2",
+      "version": "3.16.0",
+      "url": "https://codeload.github.com/catchorg/Catch2/tar.gz/317ac1ed4c0bb6e6b91eafc817e05c488feffcb3",
+      "sha256": "4f5be6862411b13785213aefe0581380412792bce78bc973ead4983f62b6361d",
+      "license": "BSL-1.0",
+      "license_file": "licenses/catch2.txt",
+      "owner": "tests",
+      "purpose": "First-party C++ behavioral tests and CTest discovery",
+      "update_policy": "Resolve official release commit; verify archive hash and license; retain notices; run Debug/Release, failure-report probe, offline and testing-disabled configurations.",
+      "configurations": [
+        "tests"
+      ]
+    }
+  ],
   "ci_actions": [
     {
       "name": "actions/checkout",

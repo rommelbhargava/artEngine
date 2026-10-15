@@ -66,7 +66,7 @@ Full animation, massive worlds, neural rendering, ray tracing, multi-queue optim
 
 ## Development sequence
 
-ARC-004, CORE-001 and CORE-002 are implemented. DEP-001 dependency policy is implemented. Next: TEST-001/TEST-002, then TG-001/TG-002. CMake 3.24+ and C++20 are required; external dependency pins remain future work. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
+ARC-004, CORE-001 and CORE-002 are implemented. DEP-001 dependency policy is implemented. TEST-001 integrates pinned Catch2 and named tests. Next: TEST-002 architecture checks, then TG-001/TG-002. CMake 3.24+ and C++20 are required; test dependencies are pinned in dependencies/manifest.json. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
 
 See dependencies/README.md and THIRD_PARTY_NOTICES.md for adoption, pinning and notice policy. A project license has not been selected.
 
@@ -79,13 +79,14 @@ See dependencies/README.md and THIRD_PARTY_NOTICES.md for adoption, pinning and 
 With Visual Studio 2022 C++ tools installed, run from the repository root:
 
 ```powershell
+cmake -DART_DEPENDENCY_NAME=catch2 -DART_DEPENDENCY_SCOPE=tests -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake
 cmake --preset windows-task-only
 cmake --build --preset windows-task-only
 ctest --preset windows-task-only
 ```
 
-Use windows-full to configure all planned library scaffolds. Ninja presets are also provided but have not been tested locally. No external dependency is fetched. See [ARC-004](docs/architecture/ARC-004-repository-scaffolding.md) and [build validation](docs/build-validation.md).
+Use windows-full to configure all planned library scaffolds. Ninja presets are also provided but have not been tested locally. Testing-enabled builds require the prepared Catch2 cache; prime it once using the command below. Production builds can set BUILD_TESTING=OFF. See [ARC-004](docs/architecture/ARC-004-repository-scaffolding.md) and [build validation](docs/build-validation.md).
 
 ## Dependency policy
 
-[Manifest and offline-cache instructions](dependencies/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md). Configure validates pinned dependency metadata. Source downloads default OFF; no third-party C++ library is currently adopted.
+[Manifest and offline-cache instructions](dependencies/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md). Configure validates pinned dependency metadata. Source downloads default OFF; Catch2 3.16.0 is adopted for tests only; runtime libraries do not link it.

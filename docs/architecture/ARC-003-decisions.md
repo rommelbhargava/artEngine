@@ -14,10 +14,10 @@ Record the initial decisions needed before repository scaffolding and the reusab
 | [ADR-004](../adr/ADR-004-provisional-qhwi.md) | QHWI as provisional RHI | Provisional; validation required |
 | [ADR-005](../adr/ADR-005-handles-ownership.md) | Handle and ownership model | Accepted baseline from conversation |
 | [ADR-006](../adr/ADR-006-error-handling.md) | Error handling strategy | Accepted baseline from conversation |
-| [ADR-007](../adr/ADR-007-testing-framework.md) | Testing framework | Proposed: Catch2; acceptance pending |
+| [ADR-007](../adr/ADR-007-testing-framework.md) | Testing framework | Accepted: Catch2 3.16.0, TEST-001 |
 | [ADR-008](../adr/ADR-008-third-party-policy.md) | Third-party dependency policy | Accepted baseline from conversation |
 
-Accepted baselines reflect the retrieved conversation's defaults; they do not claim a new stakeholder approval. Catch2 is an explicit new proposal. QHWI remains provisional and has no claimed verified capabilities.
+Accepted baselines reflect the retrieved conversation's defaults; they do not claim a new stakeholder approval. Catch2 was initially a proposal and is now accepted by TEST-001 with a pinned archive and retained license. QHWI remains provisional and has no claimed verified capabilities.
 
 ## Cross-cutting constraints
 
@@ -32,4 +32,4 @@ C++20 uses the core Result type. CMake exposes independently buildable targets a
 
 ## Unresolved items
 
-Compiler/CMake minimums, Catch2 release, QHWI source/revision/license/platforms, glTF importer, math/shader tools, deployment transport and neural provider selection require implementation-time evidence. Additional ADRs may resolve them; this baseline does not invent those facts.
+Compiler/CMake minimums, QHWI source/revision/license/platforms, glTF importer, math/shader tools, deployment transport and neural provider selection require implementation-time evidence. Additional ADRs may resolve them; this baseline does not invent those facts.

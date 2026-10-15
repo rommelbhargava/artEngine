@@ -1,10 +1,10 @@
 # Dependencies
 
-Status: DEP-001 implemented. [manifest.json](manifest.json) is the source of dependency identities/provenance. No third-party C++ source library has been adopted yet.
+Status: DEP-001 implemented. [manifest.json](manifest.json) is the source of dependency identities/provenance. Catch2 3.16.0 is adopted for test executables only; production targets remain independent.
 
 | Component | Current state | Owner / entry point |
 |---|---|---|
-| Catch2 | Proposed, exact release/license/archive pending TEST-001 | tests only |
+| Catch2 | 3.16.0, BSL-1.0, immutable archive/SHA256 recorded | tests only |
 | QHWI | Provisional, source/capabilities/license pending QHWI-001 | integrations/qhwi |
 | glTF importer | Unselected, pending IMPORT-001 | integrations/asset-importers |
 | Dear ImGui | Candidate for later editor UI; not selected or fetched | apps/editor |
@@ -12,7 +12,7 @@ Status: DEP-001 implemented. [manifest.json](manifest.json) is the source of dep
 | Neural providers | Unselected, pending M8 | neural-runtime adapters |
 | GitHub checkout action | v4.4.0, immutable commit in manifest/workflow | CI only |
 
-The C++ standard library, CMake's built-in Threads discovery, OS SDK and installed compiler/runtime are platform/toolchain requirements rather than downloaded source dependencies. Record their actual versions with validation evidence. Current source builds fetch nothing.
+The C++ standard library, CMake's built-in Threads discovery, OS SDK and installed compiler/runtime are platform/toolchain requirements rather than downloaded source dependencies. Record their actual versions with validation evidence. Downloads remain disabled by default. Testing-enabled builds require a prepared Catch2 archive cache; testing-disabled builds need none.
 
 ## Manifest contract
 
@@ -50,7 +50,7 @@ cmake --build --preset windows-task-only
 ctest --preset windows-task-only
 ```
 
-Today the empty source dependency list needs no cache; both task-only and full work without source downloads. Hash-pinned source content is reproducible; floating hosted CI images/toolchain installations do not imply bit-identical binaries. When a corrupt cache file is found, investigate/re-prime that specific artifact from its recorded upstream source rather than weakening checks.
+Catch2 is currently the sole source dependency. Prime its tests archive once; subsequent task-only/full test builds use the verified cache offline. BUILD_TESTING=OFF requires no dependency archive. Hash-pinned source content is reproducible; floating hosted CI images/toolchain installations do not imply bit-identical binaries. When a corrupt cache file is found, investigate/re-prime that specific artifact from its recorded upstream source rather than weakening checks.
 
 ## Updating and validation
 
@@ -59,3 +59,5 @@ A dependency change updates manifest, retained license/notices, affected CMake c
 Configure always validates metadata and build acquisition paths. GitHub CI runs policy validation and both offline build configurations on pushes/PRs. Lexical CMake/workflow checks reject common bypasses (FetchContent, ExternalProject, CPM, direct downloads, unapproved system packages/actions); they are not a parser or a security boundary against deliberately obfuscated build scripts. Review remains required. Threads is the sole approved built-in find_package exception.
 
 [Validation](../docs/dependency-validation.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md) · [ADR-008](../docs/adr/ADR-008-third-party-policy.md) · [Backlog](../TASKS.md)
+
+TEST-001 uses the first real pinned archive. See [test instructions](../tests/README.md) for setup, discovery, JUnit reporting and the separate GPU preset.

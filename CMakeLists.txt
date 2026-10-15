@@ -16,6 +16,7 @@ endif()
 
 option(ART_ENABLE_ENGINE "Configure the planned engine module scaffolding" OFF)
 include(CTest)
+include(cmake/ArtDependencies.cmake)
 include(cmake/ArtModule.cmake)
 
 add_subdirectory(libs/core)

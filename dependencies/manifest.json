@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "dependencies": [],
+  "ci_actions": [
+    {
+      "name": "actions/checkout",
+      "version": "4.4.0",
+      "commit": "11d5960a326750d5838078e36cf38b85af677262",
+      "source": "https://github.com/actions/checkout",
+      "license": "MIT",
+      "license_url": "https://github.com/actions/checkout/blob/11d5960a326750d5838078e36cf38b85af677262/LICENSE",
+      "owner": "build",
+      "purpose": "Read-only checkout of the current repository in CI",
+      "update_policy": "Resolve official release to full commit; review license/change log; update manifest and workflow together; run policy and build checks."
+    }
+  ]
+}

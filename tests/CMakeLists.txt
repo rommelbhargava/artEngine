@@ -41,3 +41,9 @@ foreach(header IN ITEMS Diagnostics Assert)
 endforeach()
 add_library(art_diagnostics_header_checks OBJECT ${diagnostics_header_sources})
 target_link_libraries(art_diagnostics_header_checks PRIVATE art_diagnostics)
+
+add_test(NAME art.dependency_policy COMMAND "${CMAKE_COMMAND}"
+    "-DART_SOURCE_ROOT=${PROJECT_SOURCE_DIR}"
+    "-DART_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/dependency-fixtures"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/dependency_policy_tests.cmake")
+set_tests_properties(art.dependency_policy PROPERTIES LABELS "headless;dependencies" TIMEOUT 30)

@@ -1,0 +1,30 @@
+name: Build and dependency policy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Validate dependency policy
+        run: cmake -P cmake/ValidateDependencies.cmake
+      - name: Configure task-only offline
+        run: cmake --preset windows-task-only
+      - name: Build task-only
+        run: cmake --build --preset windows-task-only
+      - name: Test task-only
+        run: ctest --preset windows-task-only
+      - name: Configure full offline
+        run: cmake --preset windows-full
+      - name: Build full
+        run: cmake --build --preset windows-full
+      - name: Test full
+        run: ctest --preset windows-full

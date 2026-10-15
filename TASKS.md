@@ -41,8 +41,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [ARC-004](#arc-004) | M0 | P0 | Done | ARC-003 | build | Create repository/CMake skeleton |
 | [CORE-001](#core-001) | M0 | P0 | Done | ARC-004 | core | Implement handles, errors and results |
 | [CORE-002](#core-002) | M0 | P1 | Done | CORE-001 | diagnostics | Add diagnostics interfaces |
-| [DEP-001](#dep-001) | M0 | P0 | Ready | ARC-004 | build | Establish pinned dependency manifest |
-| [TEST-001](#test-001) | M0 | P0 | Backlog | ARC-004, DEP-001 | tests | Select and wire test framework |
+| [DEP-001](#dep-001) | M0 | P0 | Done | ARC-004 | build | Establish pinned dependency manifest |
+| [TEST-001](#test-001) | M0 | P0 | Ready | ARC-004, DEP-001 | tests | Select and wire test framework |
 | [TEST-002](#test-002) | M0 | P0 | Backlog | TEST-001 | build | Enforce architectural boundaries in CI |
 | [TG-001](#tg-001) | M1 | P0 | Backlog | CORE-001, CORE-002, TEST-001 | task-core | Implement standalone task graph |
 | [TG-002](#tg-002) | M1 | P0 | Backlog | TG-001 | task-executors | Execute sequential task lifecycle |
@@ -191,7 +191,7 @@ Evidence: See docs/diagnostics-validation.md: task-only Debug and full Debug/Rel
 
 **Establish pinned dependency manifest**
 
-Milestone: M0 · Priority: P0 · Status: Ready · Owner: build · Assignee: Unassigned.
+Milestone: M0 · Priority: P0 · Status: Done · Owner: build · Assignee: Unassigned.
 
 Dependencies: ARC-004.
 
@@ -201,13 +201,13 @@ Acceptance criteria:
 - disabled features fetch nothing
 - clean cached reproduction is documented.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/dependency-validation.md: manifest/license policy, offline hash-verified archive loader, rejection tests and pinned CI workflow; task-only 4/4 and full 5/5 local tests pass.
 
 ### TEST-001
 
 **Select and wire test framework**
 
-Milestone: M0 · Priority: P0 · Status: Backlog · Owner: tests · Assignee: Unassigned.
+Milestone: M0 · Priority: P0 · Status: Ready · Owner: tests · Assignee: Unassigned.
 
 Dependencies: ARC-004, DEP-001.
 

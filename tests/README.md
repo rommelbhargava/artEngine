@@ -25,3 +25,5 @@ ARC-004 adds framework-free CTest build-smoke checks for the task-only and full 
 CORE-001 adds behavioral checks and independent core-header compilation. See [core validation](../docs/core-validation.md). The tests do not depend on debug assertions, and run in Debug and Release.
 
 CORE-002 adds headless diagnostics concurrency/lifetime checks and independent diagnostics-header compilation; see [diagnostics validation](../docs/diagnostics-validation.md). Concurrency tests use latches, not sleep-based ordering.
+
+DEP-001 adds synthetic manifest rejection and offline archive-cache tests. They require only CMake and never request the network; see [dependency validation](../docs/dependency-validation.md).

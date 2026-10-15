@@ -23,3 +23,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [CORE-001 validation](core-validation.md) records the first compiled module and its behavioral checks.
 
 [CORE-002 diagnostics validation](diagnostics-validation.md) records structured event delivery, instrumentation and concurrent sink lifetime checks.
+
+[DEP-001 validation](dependency-validation.md) and [dependency policy](../dependencies/README.md) record manifest checks, offline cache behavior and CI setup.

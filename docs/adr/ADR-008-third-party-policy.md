@@ -27,3 +27,7 @@ DEP-001 adds the manifest, immutable resolution policy, license review and an of
 A change requires a superseding ADR, impact on module contracts and backlog dependencies, and recorded validation. Documentation status is not implementation completion.
 
 [Decision register](../architecture/ARC-003-decisions.md) · [Backlog](../../TASKS.md)
+
+## DEP-001 implementation
+
+The dependency manifest, offline-by-default archive loader, license/notice policy and pinned checkout action are implemented. Configure and CI reject missing source pins and common acquisition bypasses. See [policy](../../dependencies/README.md) and [validation](../dependency-validation.md). No C++ source library has been adopted yet.

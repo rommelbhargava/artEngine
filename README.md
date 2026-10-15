@@ -66,9 +66,9 @@ Full animation, massive worlds, neural rendering, ray tracing, multi-queue optim
 
 ## Development sequence
 
-ARC-004, CORE-001 and CORE-002 are implemented. Next: DEP-001 (dependency policy), TEST-001/TEST-002, then TG-001/TG-002. CMake 3.24+ and C++20 are required; external dependency pins remain future work. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
+ARC-004, CORE-001 and CORE-002 are implemented. DEP-001 dependency policy is implemented. Next: TEST-001/TEST-002, then TG-001/TG-002. CMake 3.24+ and C++20 are required; external dependency pins remain future work. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
 
-No dependency license or project license is asserted by this documentation. Establish redistribution policy before distributing third-party code.
+See dependencies/README.md and THIRD_PARTY_NOTICES.md for adoption, pinning and notice policy. A project license has not been selected.
 
 ## Provenance
 
@@ -85,3 +85,7 @@ ctest --preset windows-task-only
 ```
 
 Use windows-full to configure all planned library scaffolds. Ninja presets are also provided but have not been tested locally. No external dependency is fetched. See [ARC-004](docs/architecture/ARC-004-repository-scaffolding.md) and [build validation](docs/build-validation.md).
+
+## Dependency policy
+
+[Manifest and offline-cache instructions](dependencies/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md). Configure validates pinned dependency metadata. Source downloads default OFF; no third-party C++ library is currently adopted.

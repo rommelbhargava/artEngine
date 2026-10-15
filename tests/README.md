@@ -53,3 +53,7 @@ The gpu-opt-in CI job runs only when manually dispatched with run_gpu=true. It r
 Fixtures retain source/license metadata. Tests consume public module interfaces; production libraries never link tests/frameworks. Image checks use documented tolerances rather than assuming bit-identical output.
 
 [TEST-001 validation](../docs/testing-validation.md) · [Definition of Done/backlog](../TASKS.md) · [ADR-007](../docs/adr/ADR-007-testing-framework.md)
+
+## Architecture enforcement
+
+TEST-002 adds art.architecture_policy (22 acceptance/rejection fixture projects) and art.task_independence (a source-subset build/run without engine or Catch2). Both carry headless/architecture labels. Configure also checks the real target/header graph. See [rules](../docs/architecture/enforcement.md) and [validation](../docs/architecture-validation.md).

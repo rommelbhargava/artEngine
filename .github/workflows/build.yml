@@ -22,6 +22,12 @@ jobs:
           persist-credentials: false
       - name: Validate dependency policy
         run: cmake -P cmake/ValidateDependencies.cmake
+      - name: Verify standalone task-target consumer before dependencies
+        run: >-
+          cmake -DART_SOURCE_ROOT="$env:GITHUB_WORKSPACE"
+          -DART_TEST_ROOT="$env:RUNNER_TEMP/artengine-task-independence"
+          -DART_GENERATOR="Visual Studio 17 2022" -DART_PLATFORM=x64 -DART_CONFIG=Debug
+          -P tests/verify_task_independence.cmake
       - name: Prime pinned test dependencies
         run: cmake -DART_DEPENDENCY_NAME=catch2 -DART_DEPENDENCY_SCOPE=tests -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake
       - name: Configure task-only offline

@@ -10,7 +10,7 @@ Backlog → Ready → In Progress → Review → Done; Blocked records a concret
 
 | Milestone | Name | Exit gate | Status |
 |---|---|---|---|
-| M0 | Architecture foundation | ARC-001–003 contracts captured; ADR uncertainties assigned; ARC-004 build skeleton and independent core targets verified. | In Progress (documentation and scaffolding complete; core/test foundation pending) |
+| M0 | Architecture foundation | ARC-001–003 contracts captured; ADR uncertainties assigned; ARC-004 build skeleton and independent core targets verified. | Done (architecture, core, diagnostics, dependency and test foundation verified) |
 | M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Planned |
 | M2 | RHI and QHWI validation | Backend-neutral RHI and recorded QHWI gate pass; resource, submission, presentation and retirement evidence exists. Failed gate requires replacement ADR. | Planned |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | Planned |
@@ -43,8 +43,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [CORE-002](#core-002) | M0 | P1 | Done | CORE-001 | diagnostics | Add diagnostics interfaces |
 | [DEP-001](#dep-001) | M0 | P0 | Done | ARC-004 | build | Establish pinned dependency manifest |
 | [TEST-001](#test-001) | M0 | P0 | Done | ARC-004, DEP-001 | tests | Select and wire test framework |
-| [TEST-002](#test-002) | M0 | P0 | Ready | TEST-001 | build | Enforce architectural boundaries in CI |
-| [TG-001](#tg-001) | M1 | P0 | Backlog | CORE-001, CORE-002, TEST-001 | task-core | Implement standalone task graph |
+| [TEST-002](#test-002) | M0 | P0 | Done | TEST-001 | build | Enforce architectural boundaries in CI |
+| [TG-001](#tg-001) | M1 | P0 | Ready | CORE-001, CORE-002, TEST-001 | task-core | Implement standalone task graph |
 | [TG-002](#tg-002) | M1 | P0 | Backlog | TG-001 | task-executors | Execute sequential task lifecycle |
 | [TG-003](#tg-003) | M1 | P1 | Backlog | TG-002 | task-executors | Add thread-pool executor and cancellation |
 | [TG-004](#tg-004) | M1 | P1 | Backlog | TG-003 | diagnostics | Instrument and benchmark generic tasks |
@@ -224,7 +224,7 @@ Evidence: See docs/testing-validation.md: pinned Catch2/license, named discovery
 
 **Enforce architectural boundaries in CI**
 
-Milestone: M0 · Priority: P0 · Status: Ready · Owner: build · Assignee: Unassigned.
+Milestone: M0 · Priority: P0 · Status: Done · Owner: build · Assignee: Unassigned.
 
 Dependencies: TEST-001.
 
@@ -233,13 +233,13 @@ Acceptance criteria:
 - CI rejects forbidden direct/transitive links and another module's private headers
 - task-only configuration builds independently.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/architecture-validation.md: actual target/header guard, 22 acceptance/rejection fixtures, standalone source-subset build/run, task-only/full configure checks and CI integration pass locally.
 
 ### TG-001
 
 **Implement standalone task graph**
 
-Milestone: M1 · Priority: P0 · Status: Backlog · Owner: task-core · Assignee: Unassigned.
+Milestone: M1 · Priority: P0 · Status: Ready · Owner: task-core · Assignee: Unassigned.
 
 Dependencies: CORE-001, CORE-002, TEST-001.
 

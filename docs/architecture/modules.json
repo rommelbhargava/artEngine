@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "modules": [
+    {
+      "id": "core",
+      "target": "art_core",
+      "directory": "libs/core",
+      "dependencies": [],
+      "external": [],
+      "required": "always"
+    },
+    {
+      "id": "diagnostics",
+      "target": "art_diagnostics",
+      "directory": "libs/diagnostics",
+      "dependencies": [
+        "core"
+      ],
+      "external": [
+        "Threads::Threads"
+      ],
+      "required": "always"
+    },
+    {
+      "id": "task_core",
+      "target": "art_task_core",
+      "directory": "libs/task-core",
+      "dependencies": [
+        "core",
+        "diagnostics"
+      ],
+      "external": [],
+      "required": "always"
+    },
+    {
+      "id": "task_executors",
+      "target": "art_task_executors",
+      "directory": "libs/task-executors",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "task_core"
+      ],
+      "external": [],
+      "required": "always"
+    },
+    {
+      "id": "asset_core",
+      "target": "art_asset_core",
+      "directory": "libs/asset-core",
+      "dependencies": [
+        "core",
+        "diagnostics"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "scene_core",
+      "target": "art_scene_core",
+      "directory": "libs/scene-core",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "asset_core"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "rhi",
+      "target": "art_rhi",
+      "directory": "libs/rhi",
+      "dependencies": [
+        "core",
+        "diagnostics"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "gpu_memory",
+      "target": "art_gpu_memory",
+      "directory": "libs/gpu-memory",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "rhi"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "engine_command",
+      "target": "art_engine_command",
+      "directory": "libs/engine-command",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "asset_core",
+        "scene_core"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "render_graph",
+      "target": "art_render_graph",
+      "directory": "libs/render-graph",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "task_core",
+        "rhi",
+        "gpu_memory"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "animation",
+      "target": "art_animation",
+      "directory": "engine/animation",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "asset_core",
+        "scene_core",
+        "task_core"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "world_streaming",
+      "target": "art_world_streaming",
+      "directory": "engine/world-streaming",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "asset_core",
+        "scene_core",
+        "task_core"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "neural_runtime",
+      "target": "art_neural_runtime",
+      "directory": "engine/neural-runtime",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "task_core"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "renderer",
+      "target": "art_renderer",
+      "directory": "engine/renderer",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "asset_core",
+        "scene_core",
+        "rhi",
+        "gpu_memory",
+        "render_graph",
+        "engine_command",
+        "animation",
+        "neural_runtime"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "engine_runtime",
+      "target": "art_engine_runtime",
+      "directory": "engine/engine-runtime",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "task_core",
+        "task_executors",
+        "asset_core",
+        "scene_core",
+        "rhi",
+        "gpu_memory",
+        "render_graph",
+        "engine_command",
+        "renderer",
+        "animation",
+        "world_streaming",
+        "neural_runtime"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
+      "id": "qhwi_adapter",
+      "target": "art_qhwi_adapter",
+      "directory": "integrations/qhwi",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "rhi"
+      ],
+      "external": [],
+      "required": "optional"
+    },
+    {
+      "id": "mcp_server",
+      "target": "art_mcp_server",
+      "directory": "integrations/mcp-server",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "engine_command"
+      ],
+      "external": [],
+      "required": "optional"
+    },
+    {
+      "id": "asset_importers",
+      "target": "art_asset_importers",
+      "directory": "integrations/asset-importers",
+      "dependencies": [
+        "core",
+        "diagnostics",
+        "asset_core"
+      ],
+      "external": [],
+      "required": "optional"
+    },
+    {
+      "id": "editor",
+      "target": "art_editor",
+      "directory": "apps/editor",
+      "dependencies": [
+        "engine_runtime",
+        "engine_command",
+        "diagnostics"
+      ],
+      "external": [],
+      "required": "optional"
+    },
+    {
+      "id": "viewer",
+      "target": "art_viewer",
+      "directory": "apps/viewer",
+      "dependencies": [
+        "engine_runtime",
+        "engine_command",
+        "qhwi_adapter"
+      ],
+      "external": [],
+      "required": "optional"
+    },
+    {
+      "id": "benchmark",
+      "target": "art_benchmark",
+      "directory": "apps/benchmark",
+      "dependencies": [
+        "engine_runtime",
+        "engine_command",
+        "diagnostics",
+        "task_executors"
+      ],
+      "external": [],
+      "required": "optional"
+    },
+    {
+      "id": "cli",
+      "target": "art_cli",
+      "directory": "apps/cli",
+      "dependencies": [
+        "engine_command",
+        "engine_runtime",
+        "asset_core",
+        "asset_importers"
+      ],
+      "external": [],
+      "required": "optional"
+    }
+  ],
+  "restricted_headers": [
+    {
+      "prefix": "catch2/",
+      "allowed_directories": [
+        "tests"
+      ]
+    },
+    {
+      "prefix": "qhwi/",
+      "allowed_directories": []
+    },
+    {
+      "prefix": "vulkan/",
+      "allowed_directories": []
+    },
+    {
+      "prefix": "d3d12.h",
+      "allowed_directories": []
+    }
+  ]
+}

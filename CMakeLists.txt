@@ -43,3 +43,7 @@ if(BUILD_TESTING)
 endif()
 
 # No dependency downloader is invoked by either configuration.
+
+include(cmake/ArtArchitecture.cmake)
+art_validate_architecture("${PROJECT_SOURCE_DIR}"
+    "${PROJECT_SOURCE_DIR}/docs/architecture/modules.json")

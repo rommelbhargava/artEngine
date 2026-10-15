@@ -1,4 +1,4 @@
-find_package(Threads REQUIRED)
+find_package(Threads REQUIRED GLOBAL)
 add_library(art_diagnostics STATIC src/Diagnostics.cpp)
 target_compile_features(art_diagnostics PUBLIC cxx_std_20)
 target_include_directories(art_diagnostics PUBLIC

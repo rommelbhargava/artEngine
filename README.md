@@ -66,7 +66,7 @@ Full animation, massive worlds, neural rendering, ray tracing, multi-queue optim
 
 ## Development sequence
 
-ARC-004, CORE-001 and CORE-002 are implemented. DEP-001 dependency policy is implemented. TEST-001 integrates pinned Catch2 and named tests. Next: TEST-002 architecture checks, then TG-001/TG-002. CMake 3.24+ and C++20 are required; test dependencies are pinned in dependencies/manifest.json. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
+ARC-004, CORE-001 and CORE-002 are implemented. DEP-001 dependency policy is implemented. TEST-001 integrates pinned Catch2 and named tests. TEST-002 enforces module boundaries and independent reuse. M0 is complete. Next: TG-001 reusable task graph, followed by TG-002 sequential execution. CMake 3.24+ and C++20 are required; test dependencies are pinned in dependencies/manifest.json. core and diagnostics are compiled libraries; the remaining module targets are INTERFACE scaffolds awaiting implementation.
 
 See dependencies/README.md and THIRD_PARTY_NOTICES.md for adoption, pinning and notice policy. A project license has not been selected.
 
@@ -90,3 +90,7 @@ Use windows-full to configure all planned library scaffolds. Ninja presets are a
 ## Dependency policy
 
 [Manifest and offline-cache instructions](dependencies/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md). Configure validates pinned dependency metadata. Source downloads default OFF; Catch2 3.16.0 is adopted for tests only; runtime libraries do not link it.
+
+## Architecture checks
+
+Configure validates actual target links and first-party includes against the [module contract](docs/architecture/modules.json). CI tests forbidden changes and a standalone four-module consumer before fetching Catch2. See [enforcement rules](docs/architecture/enforcement.md).

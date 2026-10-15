@@ -44,3 +44,7 @@ Every target change documents public/private links, owner, destruction/completio
 ## Scope and open decisions
 
 QHWI source identity, revision, license, backend capability and supported platform matrix remain unverified. No claimed QHWI behavior appears in this package. Test-framework choice and tool minimum versions remain proposed until their ADR acceptance work is complete.
+
+## TEST-002 enforcement
+
+The reviewed allowlist is now represented in [modules.json](modules.json) and checked against actual CMake target links and first-party headers. See [enforcement](enforcement.md) for expression/include conventions and standalone reuse checks.

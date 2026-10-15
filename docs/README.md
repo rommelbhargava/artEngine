@@ -27,3 +27,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [DEP-001 validation](dependency-validation.md) and [dependency policy](../dependencies/README.md) record manifest checks, offline cache behavior and CI setup.
 
 [TEST-001 validation](testing-validation.md) records pinned Catch2 integration, named discovery, failure reporting and testing-disabled builds.
+
+[TEST-002 enforcement](architecture/enforcement.md), [module manifest](architecture/modules.json) and [validation](architecture-validation.md) close M0 and make TG-001 ready.

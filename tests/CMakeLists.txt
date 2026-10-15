@@ -60,3 +60,20 @@ add_test(NAME art.framework_failure_report COMMAND "${CMAKE_COMMAND}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_failure_report.cmake")
 set_tests_properties(art.framework_failure_report PROPERTIES
     LABELS "headless;framework" TIMEOUT 30)
+
+add_test(NAME art.architecture_policy COMMAND "${CMAKE_COMMAND}"
+    "-DART_SOURCE_ROOT=${PROJECT_SOURCE_DIR}"
+    "-DART_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/architecture-fixtures"
+    "-DART_GENERATOR=${CMAKE_GENERATOR}"
+    "-DART_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/architecture_policy_tests.cmake")
+set_tests_properties(art.architecture_policy PROPERTIES LABELS "headless;architecture" TIMEOUT 180)
+
+add_test(NAME art.task_independence COMMAND "${CMAKE_COMMAND}"
+    "-DART_SOURCE_ROOT=${PROJECT_SOURCE_DIR}"
+    "-DART_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/task-independence"
+    "-DART_GENERATOR=${CMAKE_GENERATOR}"
+    "-DART_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+    "-DART_CONFIG=$<CONFIG>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_task_independence.cmake")
+set_tests_properties(art.task_independence PROPERTIES LABELS "headless;architecture" TIMEOUT 300)

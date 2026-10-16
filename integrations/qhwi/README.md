@@ -1,6 +1,6 @@
 # qhwi-adapter
 
-Status: Planned implementation. Layer: adapter. Proposed target: `art_qhwi_adapter`.
+Status: QHWI-001 assessment complete; QHWI-002 gated implementation. Layer: adapter. Proposed target: `art_qhwi_adapter`.
 
 ## Purpose and ownership
 
@@ -18,7 +18,9 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: QHWI-001, QHWI-002. Acceptance: Recorded capability matrix, resource round trips, triangle presentation, resize and teardown pass before adoption.
+Backlog: QHWI-001, QHWI-002. The [assessment](../../docs/qhwi-assessment.md) records Qualcomm's candidate source, provisional revision/license, build-policy conflict and capability plan. QHWI is not yet fetched, selected as a dependency, or linked.
+
+QHWI-002 begins only with hash-pinned offline archives and retained notices for QHWI, QRE and every retained transitive source. Its wrapper must disable every upstream fetch and optional feature not deliberately evaluated. Acceptance: resource round trips, command/fence correctness, offline shader pipeline, triangle presentation, resize and teardown pass on recorded Windows x64 D3D12 hardware. A failed required check blocks adoption and requires a superseding ADR; it cannot be worked around by exposing QHWI types from RHI.
 
 Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
 

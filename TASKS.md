@@ -49,8 +49,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [TG-003](#tg-003) | M1 | P1 | Done | TG-002 | task-executors | Add thread-pool executor and cancellation |
 | [TG-004](#tg-004) | M1 | P1 | Done | TG-003 | diagnostics | Instrument and benchmark generic tasks |
 | [RHI-001](#rhi-001) | M2 | P0 | Done | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
-| [QHWI-001](#qhwi-001) | M2 | P0 | Ready | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
-| [QHWI-002](#qhwi-002) | M2 | P0 | Backlog | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
+| [QHWI-001](#qhwi-001) | M2 | P0 | Done | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
+| [QHWI-002](#qhwi-002) | M2 | P0 | Ready | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
 | [MEM-001](#mem-001) | M3 | P0 | Backlog | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Backlog | TG-001, RHI-001 | render-graph | Compile logical render resources |
 | [RG-002](#rg-002) | M3 | P0 | Backlog | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
@@ -320,7 +320,7 @@ Evidence: See docs/rhi-validation.md: public API/header isolation, shared valida
 
 **Identify and assess QHWI source**
 
-Milestone: M2 · Priority: P0 · Status: Ready · Owner: qhwi-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Done · Owner: qhwi-adapter · Assignee: Unassigned.
 
 Dependencies: RHI-001, DEP-001.
 
@@ -329,13 +329,13 @@ Acceptance criteria:
 - Authoritative source/revision/license and toolchain/backend matrix are recorded
 - required versus optional capabilities have an assessment plan.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/qhwi-assessment.md for the Qualcomm upstream identity/revision/license, toolchain/backend matrix, build-policy constraints, capability matrix and QHWI-002 gate.
 
 ### QHWI-002
 
 **Implement adapter and adoption gate**
 
-Milestone: M2 · Priority: P0 · Status: Backlog · Owner: qhwi-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Ready · Owner: qhwi-adapter · Assignee: Unassigned.
 
 Dependencies: QHWI-001.
 

@@ -22,6 +22,8 @@ QHWI-001 must identify the authoritative source, revision, license, supported AP
 
 QHWI-002 publishes capability results and pass/fail rationale. Failure blocks GPU milestones until a superseding ADR chooses an alternative; generic task milestones proceed.
 
+QHWI-001 records the provisional candidate source, revision/license, platform/toolchain matrix and dependency-policy conflict in [its assessment](../qhwi-assessment.md). This does not change the provisional status or adopt the dependency.
+
 ## Change policy
 
 A change requires a superseding ADR, impact on module contracts and backlog dependencies, and recorded validation. Documentation status is not implementation completion.

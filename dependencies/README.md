@@ -5,7 +5,7 @@ Status: DEP-001 implemented. [manifest.json](manifest.json) is the source of dep
 | Component | Current state | Owner / entry point |
 |---|---|---|
 | Catch2 | 3.16.0, BSL-1.0, immutable archive/SHA256 recorded | tests only |
-| QHWI | Provisional, source/capabilities/license pending QHWI-001 | integrations/qhwi |
+| QHWI | Candidate assessed in QHWI-001; not adopted/fetched. Its upstream FetchContent/download behavior must be removed or isolated before QHWI-002 | integrations/qhwi |
 | glTF importer | Unselected, pending IMPORT-001 | integrations/asset-importers |
 | Dear ImGui | Candidate for later editor UI; not selected or fetched | apps/editor |
 | JSON library, including nlohmann/json | Unselected; evaluate for command/config/MCP serialization | command serialization/integrations |
@@ -28,7 +28,7 @@ schema_version is 1. dependencies is an array of adopted archive-based source li
 
 ci_actions separately records name, exact version, full commit, upstream source, license/source URL, owner, purpose and update policy. Every workflow uses entry must match an approved full-commit identity. The action is tooling, not linked into the engine. Its MIT provenance was checked against the [official pinned license](https://github.com/actions/checkout/blob/11d5960a326750d5838078e36cf38b85af677262/LICENSE); no action source is vendored here.
 
-When adding a library, inspect upstream license text and archive source, retain required notices, record obligations relevant to redistribution in THIRD_PARTY_NOTICES.md, and add the exact hash/entry before integrating. Review optional/transitive dependencies too: disable them or manifest them; top-level archive hashing is not permission to let upstream fetch more packages. Do not assert QHWI identity/version/capabilities without evidence.
+When adding a library, inspect upstream license text and archive source, retain required notices, record obligations relevant to redistribution in THIRD_PARTY_NOTICES.md, and add the exact hash/entry before integrating. Review optional/transitive dependencies too: disable them or manifest them; top-level archive hashing is not permission to let upstream fetch more packages. QHWI's candidate identity, provisional revision/license and adoption plan are recorded in the [QHWI assessment](../docs/qhwi-assessment.md); it is not a manifest dependency until every shipped archive and notice is pinned and reviewed.
 
 ## Build integration and offline reproduction
 

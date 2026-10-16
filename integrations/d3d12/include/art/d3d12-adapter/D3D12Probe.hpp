@@ -20,4 +20,8 @@ struct DeviceProbe {
 // adapter, creates a D3D12 device, direct command queue and fence, then tears
 // them down before returning. It does not create a presentation surface.
 [[nodiscard]] Result<DeviceProbe> ProbeDevice();
+
+// Creates upload, device-local and readback buffers; copies a fixed payload
+// through the graphics queue and waits for its fence before comparing bytes.
+[[nodiscard]] Result<void> ProbeBufferRoundTrip();
 } // namespace art::d3d12

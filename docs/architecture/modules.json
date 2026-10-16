@@ -212,6 +212,17 @@
       "required": "optional"
     },
     {
+      "id": "d3d12_adapter",
+      "target": "art_d3d12_adapter",
+      "directory": "integrations/d3d12",
+      "dependencies": [
+        "core",
+        "rhi"
+      ],
+      "external": ["art_windows_d3d12", "art_windows_dxgi", "art_windows_dxguid"],
+      "required": "optional"
+    },
+    {
       "id": "mcp_server",
       "target": "art_mcp_server",
       "directory": "integrations/mcp-server",
@@ -303,7 +314,9 @@
     },
     {
       "prefix": "d3d12.h",
-      "allowed_directories": []
+      "allowed_directories": [
+        "integrations/d3d12"
+      ]
     }
   ]
 }

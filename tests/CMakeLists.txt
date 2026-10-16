@@ -172,6 +172,13 @@ if(ART_ENABLE_ENGINE)
         "${CMAKE_CURRENT_BINARY_DIR}/header_command_CommandProcessor.cpp")
     target_link_libraries(art_command_header_checks PRIVATE art_engine_command)
 
+    if(TARGET art_d3d12_adapter)
+        add_executable(art_d3d12_probe_tests d3d12_probe_tests.cpp)
+        target_link_libraries(art_d3d12_probe_tests PRIVATE art_d3d12_adapter Catch2::Catch2WithMain)
+        catch_discover_tests(art_d3d12_probe_tests TEST_PREFIX "d3d12."
+            PROPERTIES LABELS "gpu" TIMEOUT 30)
+    endif()
+
     if(TARGET art_asset_importers)
         add_executable(art_gltf_importer_tests gltf_importer_tests.cpp)
         target_link_libraries(art_gltf_importer_tests PRIVATE art_asset_importers Catch2::Catch2WithMain)

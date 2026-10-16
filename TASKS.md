@@ -51,7 +51,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [RHI-001](#rhi-001) | M2 | P0 | Done | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
 | [QHWI-001](#qhwi-001) | M2 | P0 | Done | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
 | [QHWI-002](#qhwi-002) | M2 | P0 | Blocked | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
-| [D3D12-001](#d3d12-001) | M2 | P0 | Ready | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
+| [D3D12-001](#d3d12-001) | M2 | P0 | In Progress | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
 | [D3D12-002](#d3d12-002) | M2 | P0 | Backlog | D3D12-001 | d3d12-adapter, viewer | Present first clear frame |
 | [MEM-001](#mem-001) | M3 | P0 | Backlog | D3D12-001 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Backlog | TG-001, RHI-001 | render-graph | Compile logical render resources |
@@ -352,7 +352,7 @@ Evidence: QHWI D3D12 library compiled only after locally supplied shader tooling
 
 **Implement native D3D12 RHI adapter**
 
-Milestone: M2 · Priority: P0 · Status: Ready · Owner: d3d12-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: In Progress · Owner: d3d12-adapter · Assignee: Unassigned.
 
 Dependencies: RHI-001, ADR-009.
 
@@ -362,7 +362,7 @@ Acceptance criteria:
 - buffer upload/readback, submitted ordering and deferred retirement have executable hardware evidence
 - adapter records OS, SDK, adapter, driver and capability outcomes; unsupported platforms configure without it.
 
-Evidence: ADR-009 replaces the failed QHWI path. Implementation and hardware validation pending.
+Evidence: ADR-009 replaces the failed QHWI path. The first hardware device/direct-queue/fence probe passes; resource, submission and retirement validation remains. See docs/d3d12-probe-validation.md.
 
 ### D3D12-002
 

@@ -46,6 +46,8 @@ Update module guides and affected tickets when changing an interface. Supersede 
 
 [ADR-009](adr/ADR-009-native-d3d12-backend.md) records the native Windows D3D12 replacement and the path to the first clear/presented frame.
 
+[D3D12-001 probe validation](d3d12-probe-validation.md) records the first successful hardware device, queue and fence check.
+
 [ASSET-001 validation](asset-registry-validation.md) records the CPU-only registry contract, state/dependency checks and headless verification.
 
 [IMPORT-001 validation](gltf-importer-validation.md) records the pinned cgltf adapter, fixture coverage and offline verification.

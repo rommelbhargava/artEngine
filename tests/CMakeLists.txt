@@ -162,6 +162,16 @@ if(ART_ENABLE_ENGINE)
         "${CMAKE_CURRENT_BINARY_DIR}/header_scene_Scene.cpp")
     target_link_libraries(art_scene_header_checks PRIVATE art_scene_core)
 
+    add_executable(art_command_processor_tests command_processor_tests.cpp)
+    target_link_libraries(art_command_processor_tests PRIVATE art_engine_command Catch2::Catch2WithMain)
+    catch_discover_tests(art_command_processor_tests TEST_PREFIX "command."
+        PROPERTIES LABELS "headless" TIMEOUT 30)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_command_CommandProcessor.cpp"
+        "#include <art/engine-command/CommandProcessor.hpp>\n")
+    add_library(art_command_header_checks OBJECT
+        "${CMAKE_CURRENT_BINARY_DIR}/header_command_CommandProcessor.cpp")
+    target_link_libraries(art_command_header_checks PRIVATE art_engine_command)
+
     if(TARGET art_asset_importers)
         add_executable(art_gltf_importer_tests gltf_importer_tests.cpp)
         target_link_libraries(art_gltf_importer_tests PRIVATE art_asset_importers Catch2::Catch2WithMain)

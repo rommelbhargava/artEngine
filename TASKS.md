@@ -61,7 +61,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [REN-001](#ren-001) | M4 | P0 | Backlog | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
 | [REN-002](#ren-002) | M4 | P0 | Backlog | REN-001 | renderer | Add lights and basic shadows |
 | [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
-| [CMD-001](#cmd-001) | M5 | P0 | Backlog | SCENE-001 | engine-command | Implement validated command layer |
+| [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Backlog | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
 | [APP-001](#app-001) | M5 | P0 | Backlog | RUNTIME-001 | viewer | Deliver minimal viewer |
@@ -511,7 +511,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Implement validated command layer**
 
-Milestone: M5 · Priority: P0 · Status: Backlog · Owner: engine-command · Assignee: Unassigned.
+Milestone: M5 · Priority: P0 · Status: Done · Owner: engine-command · Assignee: Unassigned.
 
 Dependencies: SCENE-001.
 
@@ -522,7 +522,7 @@ Acceptance criteria:
 - transaction, undo and replay rules are tested
 - schemas never link runtime.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_command` supplies one runtime-independent schema for import/entity/material-grid/camera/feature/capture commands with prevalidation, transactions, undo and replay. Three focused headless tests cover invalid no-mutation behavior and reversible commands; see docs/command-validation.md.
 
 ### RUNTIME-001
 

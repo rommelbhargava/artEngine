@@ -1,6 +1,5 @@
-art_add_module(art_engine_command
-    art_core
-    art_diagnostics
-    art_asset_core
-    art_scene_core
-)
+add_library(art_engine_command STATIC src/CommandProcessor.cpp)
+target_include_directories(art_engine_command PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_engine_command PUBLIC cxx_std_20)
+target_link_libraries(art_engine_command PUBLIC art_core art_asset_core art_scene_core)
+add_library(art::engine_command ALIAS art_engine_command)

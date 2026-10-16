@@ -49,3 +49,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [IMPORT-001 validation](gltf-importer-validation.md) records the pinned cgltf adapter, fixture coverage and offline verification.
 
 [SCENE-001 validation](scene-validation.md) records the headless authoritative scene, hierarchy/transform behavior and incremental change journal.
+
+[CMD-001 validation](command-validation.md) records the shared headless command schema, validation and undo/replay behavior.

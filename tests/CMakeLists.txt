@@ -139,4 +139,16 @@ if(ART_ENABLE_ENGINE)
         "-DART_CONFIG=$<CONFIG>"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_rhi_independence.cmake")
     set_tests_properties(art.rhi_independence PROPERTIES LABELS "headless;architecture" TIMEOUT 300)
+
+    add_executable(art_asset_registry_tests asset_registry_tests.cpp)
+    target_link_libraries(art_asset_registry_tests PRIVATE art_asset_core Catch2::Catch2WithMain)
+    catch_discover_tests(art_asset_registry_tests TEST_PREFIX "asset."
+        PROPERTIES LABELS "headless" TIMEOUT 30)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_asset_AssetRegistry.cpp" "#include <art/asset-core/AssetRegistry.hpp>\n")
+    add_library(art_asset_header_checks OBJECT "${CMAKE_CURRENT_BINARY_DIR}/header_asset_AssetRegistry.cpp")
+    target_link_libraries(art_asset_header_checks PRIVATE art_asset_core)
+    add_executable(art_asset_registry_basic ../examples/asset-registry-basic/main.cpp)
+    target_link_libraries(art_asset_registry_basic PRIVATE art_asset_core)
+    add_test(NAME art.asset_registry_basic COMMAND art_asset_registry_basic)
+    set_tests_properties(art.asset_registry_basic PROPERTIES LABELS "headless" TIMEOUT 30)
 endif()

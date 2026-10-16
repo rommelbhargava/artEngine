@@ -55,8 +55,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [RG-001](#rg-001) | M3 | P0 | Backlog | TG-001, RHI-001 | render-graph | Compile logical render resources |
 | [RG-002](#rg-002) | M3 | P0 | Backlog | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
 | [RG-003](#rg-003) | M3 | P1 | Backlog | RG-002 | render-graph | Add transient reuse and graph diagnostics |
-| [ASSET-001](#asset-001) | M4 | P0 | Backlog | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
-| [IMPORT-001](#import-001) | M4 | P0 | Backlog | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
+| [ASSET-001](#asset-001) | M4 | P0 | Done | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
+| [IMPORT-001](#import-001) | M4 | P0 | Ready | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
 | [SCENE-001](#scene-001) | M4 | P0 | Backlog | ASSET-001 | scene-core | Implement authoritative scene |
 | [REN-001](#ren-001) | M4 | P0 | Backlog | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
 | [REN-002](#ren-002) | M4 | P0 | Backlog | REN-001 | renderer | Add lights and basic shadows |
@@ -416,7 +416,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Implement CPU asset registry**
 
-Milestone: M4 · Priority: P0 · Status: Backlog · Owner: asset-core · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: Done · Owner: asset-core · Assignee: Unassigned.
 
 Dependencies: CORE-001, TEST-001.
 
@@ -425,13 +425,13 @@ Acceptance criteria:
 - Asset dependency/loading state and missing/cyclic dependency errors are tested
 - headless inspection works without RHI.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_asset_core` supplies registry-scoped handles, metadata/payload inspection, dependency-cycle rejection, explicit loading states and retained structured failures. Four focused behavioral tests and the `art_asset_registry_basic` headless example pass; see docs/asset-registry-validation.md.
 
 ### IMPORT-001
 
 **Import glTF assets**
 
-Milestone: M4 · Priority: P0 · Status: Backlog · Owner: asset-importers · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: Ready · Owner: asset-importers · Assignee: Unassigned.
 
 Dependencies: ASSET-001, DEP-001.
 

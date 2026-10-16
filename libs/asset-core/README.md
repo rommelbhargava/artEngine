@@ -1,26 +1,45 @@
 # asset-core
 
-Status: Planned implementation. Layer: 1. Proposed target: `art_asset_core`.
+Status: ASSET-001 implemented. Layer: 1. Target: `art_asset_core`.
 
 ## Purpose and ownership
 
-CPU asset identifiers, metadata, dependencies, loading/import state and mesh, texture, material, animation and scene data.
+`asset-core` owns CPU asset identities, metadata, dependency edges, explicit loading state, failure details, and CPU payload bytes. `AssetRegistry` is the sole owner of every `AssetInfo` and payload it exposes. `AssetId` is an identity handle only; it never implies GPU residency, an RHI resource, or a renderer cache.
 
-AssetRegistry owns metadata and asset payloads; asset handles do not imply GPU residency.
+The module depends only on `core`. It has no RHI, graphics SDK, renderer, render-graph, QHWI, importer, or asynchronous-runtime dependency.
 
-## Dependency contract
+## Public contract
 
-Allowed direct dependencies: core, diagnostics.
+Public headers live in `include/art/asset-core/`. The registry accepts a non-empty, registry-unique asset name and returns an `AssetId` scoped to that registry. A handle from a different registry, an invalid handle, or a missing name returns a structured `Result` error.
 
-No GPU objects, renderer, RHI, render-graph or QHWI dependency.
+An asset follows this one-way lifecycle:
 
-Dependencies listed here are permissions, not requirements to link everything. Public headers live in `include/art/asset-core/`; private code lives in `src/`. Link only public API requirements as PUBLIC; keep adapter dependencies PRIVATE. All APIs must document thread affinity and asynchronous completion. Handles borrow identity; runtime failures return Result.
+```text
+Registered --BeginLoad--> Loading --CompleteLoad--> Ready
+                                  \\--FailLoad-----> Failed
+```
 
-## Initial delivery
+`AddDependency` is permitted only while the dependent asset is `Registered`. It requires an existing asset from the same registry. Duplicate edges are idempotent. Cycle detection rejects the attempted edge and rolls it back. `CompleteLoad` requires every direct dependency to be `Ready`; otherwise it returns `DependencyFailed` and leaves the asset `Loading`. `FailLoad` clears payload bytes and retains the supplied structured error for inspection.
 
-Backlog: ASSET-001. Acceptance: Headless asset inspection works; dependency cycles and missing assets report structured errors.
+`Inspect` returns a value copy of current metadata. `Payload` returns a read-only span only when the asset is `Ready`. Any registry mutation or destruction invalidates returned spans. The first release has no removal or retry operation, so successfully registered handles retain generation `1` until registry destruction.
 
-ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
+All calls require external synchronization: the registry is intentionally not thread-safe. Ordinary C++ allocation failures may propagate. `Result` describes expected runtime and input errors.
+
+## Example and validation
+
+`examples/asset-registry-basic` demonstrates a headless texture/material dependency flow. The focused tests cover payload inspection, explicit lifecycle transitions, failed loads, missing and foreign IDs, duplicate names, dependency readiness, and cycle rejection.
+
+```powershell
+cmake --preset windows-full
+cmake --build --preset windows-full --target art_asset_registry_tests art_asset_registry_basic
+ctest --preset windows-full -R '^(asset\\.|art.asset_registry_basic)$' --output-on-failure
+```
+
+See [asset registry validation](../../docs/asset-registry-validation.md) and [ASSET-001](../../TASKS.md#asset-001).
+
+## Deliberately deferred
+
+Asset removal, generation recycling, retries, asynchronous loading, importer adapters, GPU upload/residency, and streaming policy belong to later tickets. `IMPORT-001` may populate this registry without allowing importer-specific types into this public API.
 
 ## References
 

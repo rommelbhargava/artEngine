@@ -43,3 +43,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [QHWI-001 assessment](qhwi-assessment.md) records the provisional upstream source and the required offline hardware-adoption gate.
 
 [QHWI-002 adoption gate](qhwi-adoption-gate.md) records why the upstream D3D12 build does not meet the pinned offline dependency policy and the decision now required.
+
+[ASSET-001 validation](asset-registry-validation.md) records the CPU-only registry contract, state/dependency checks and headless verification.

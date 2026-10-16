@@ -151,4 +151,18 @@ if(ART_ENABLE_ENGINE)
     target_link_libraries(art_asset_registry_basic PRIVATE art_asset_core)
     add_test(NAME art.asset_registry_basic COMMAND art_asset_registry_basic)
     set_tests_properties(art.asset_registry_basic PROPERTIES LABELS "headless" TIMEOUT 30)
+
+    if(TARGET art_asset_importers)
+        add_executable(art_gltf_importer_tests gltf_importer_tests.cpp)
+        target_link_libraries(art_gltf_importer_tests PRIVATE art_asset_importers Catch2::Catch2WithMain)
+        target_compile_definitions(art_gltf_importer_tests PRIVATE
+            ART_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/gltf")
+        catch_discover_tests(art_gltf_importer_tests TEST_PREFIX "importer."
+            PROPERTIES LABELS "headless;importer" TIMEOUT 30)
+        file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_importer_GltfImporter.cpp"
+            "#include <art/asset-importers/GltfImporter.hpp>\n")
+        add_library(art_importer_header_checks OBJECT
+            "${CMAKE_CURRENT_BINARY_DIR}/header_importer_GltfImporter.cpp")
+        target_link_libraries(art_importer_header_checks PRIVATE art_asset_importers)
+    endif()
 endif()

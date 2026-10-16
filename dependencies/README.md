@@ -6,7 +6,7 @@ Status: DEP-001 implemented. [manifest.json](manifest.json) is the source of dep
 |---|---|---|
 | Catch2 | 3.16.0, BSL-1.0, immutable archive/SHA256 recorded | tests only |
 | QHWI | Candidate assessed in QHWI-001; not adopted/fetched. Its upstream FetchContent/download behavior must be removed or isolated before QHWI-002 | integrations/qhwi |
-| glTF importer | Unselected, pending IMPORT-001 | integrations/asset-importers |
+| cgltf | 1.15.0, MIT, immutable source archive/SHA256 recorded | private to integrations/asset-importers; enabled only by `ART_ENABLE_GLTF_IMPORTER=ON` |
 | Dear ImGui | Candidate for later editor UI; not selected or fetched | apps/editor |
 | JSON library, including nlohmann/json | Unselected; evaluate for command/config/MCP serialization | command serialization/integrations |
 | Neural providers | Unselected, pending M8 | neural-runtime adapters |

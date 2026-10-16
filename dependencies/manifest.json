@@ -14,6 +14,20 @@
       "configurations": [
         "tests"
       ]
+    },
+    {
+      "name": "cgltf",
+      "version": "1.15.0",
+      "url": "https://codeload.github.com/jkuhlmann/cgltf/tar.gz/bbeb5b0b070ddacddac6852fb72143eb68454937",
+      "sha256": "98b987d9a6b0443a830af5bcc019eb2e75d8f2d79988e0aec02db5c849c43ee4",
+      "license": "MIT",
+      "license_file": "licenses/cgltf.txt",
+      "owner": "asset-importers",
+      "purpose": "Private parser for glTF 2.0 and GLB files in the CPU importer adapter",
+      "update_policy": "Resolve an official cgltf release tag to its full commit; verify the immutable archive hash and MIT notice; review supported extensions; run importer fixtures and offline full configuration.",
+      "configurations": [
+        "engine"
+      ]
     }
   ],
   "ci_actions": [

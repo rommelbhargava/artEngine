@@ -1,26 +1,33 @@
 # asset-importers
 
-Status: Planned implementation. Layer: adapter. Proposed target: `art_asset_importers`.
+Status: IMPORT-001 implemented. Layer: adapter. Target: `art_asset_importers`.
 
 ## Purpose and ownership
 
-Translate glTF source geometry, materials, images and scene references into engine-owned CPU asset data.
+Translate glTF 2.0/GLB source geometry summaries, PBR material factors, image references and scene references into engine-owned CPU assets.
 
 Importer owns temporary parse memory; output asset data owns all retained values.
 
 ## Dependency contract
 
-Allowed direct dependencies: core, diagnostics, asset-core; pinned importer libraries.
+Allowed direct dependencies: core, diagnostics, asset-core; pinned importer libraries. The first importer uses cgltf 1.15.0 privately from the hash-verified archive recorded in dependencies/manifest.json.
 
 No GPU upload, renderer or public importer types; rendering conversion happens elsewhere.
 
-Dependencies listed here are permissions, not requirements to link everything. Public headers live in `include/art/asset-importers/`; private code lives in `src/`. Link only public API requirements as PUBLIC; keep adapter dependencies PRIVATE. All APIs must document thread affinity and asynchronous completion. Handles borrow identity; runtime failures return Result.
+`GltfImporter::ImportFile` is synchronous and CPU-only. It parses and validates before registering output assets, loads referenced glTF buffers, and creates ready texture, material, mesh and scene assets. Material-to-texture, mesh-to-material, and scene-to-mesh edges are recorded in `AssetRegistry`. Its public header exposes only artEngine handles and report values; cgltf declarations and include paths remain private.
+
+The importer is opt-in: configure with `ART_ENABLE_ENGINE=ON` and `ART_ENABLE_GLTF_IMPORTER=ON`. Disabled builds do not acquire or extract cgltf. Calls require the registry's external synchronization. Malformed sources and missing buffer files return `ImportFailed` without registering assets.
 
 ## Initial delivery
 
-Backlog: IMPORT-001. Acceptance: Representative glTF fixtures import correctly; malformed inputs and missing dependencies fail predictably.
+IMPORT-001 is complete. The licensed in-repository triangle fixture verifies mesh/material/texture/scene references and PBR factor preservation. Focused tests also verify malformed and missing-buffer errors. See [importer validation](../../docs/gltf-importer-validation.md).
 
-Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
+```powershell
+cmake -DART_DEPENDENCY_NAME=cgltf -DART_DEPENDENCY_SCOPE=engine -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake
+cmake -S . -B out/build/windows-importer -G "Visual Studio 17 2022" -A x64 -DART_ENABLE_ENGINE=ON -DART_ENABLE_GLTF_IMPORTER=ON
+cmake --build out/build/windows-importer --config Debug --target art_gltf_importer_tests
+ctest --test-dir out/build/windows-importer -C Debug -R '^importer\\.' --output-on-failure
+```
 
 ## References
 

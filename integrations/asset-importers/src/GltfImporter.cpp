@@ -1,0 +1,156 @@
+#define CGLTF_IMPLEMENTATION
+#include <cgltf.h>
+
+#include <art/asset-importers/GltfImporter.hpp>
+
+#include <cstring>
+#include <fstream>
+#include <string>
+#include <utility>
+
+namespace art::import {
+using asset::AssetKind;
+namespace {
+template <class T>
+void Append(std::vector<std::byte>& bytes, const T& value) {
+    const auto* first = reinterpret_cast<const std::byte*>(&value);
+    bytes.insert(bytes.end(), first, first + sizeof(T));
+}
+
+std::string NameOr(const char* name, std::string_view kind, std::size_t index,
+                   const std::filesystem::path& source) {
+    if (name && name[0] != '\0') return std::string{name};
+    return source.stem().string() + ":" + std::string(kind) + "-" + std::to_string(index);
+}
+
+Error ImportError(std::string message, const std::filesystem::path& path,
+                  cgltf_result result = cgltf_result_success) {
+    std::vector<ErrorContext> context{{"path", path.string()}};
+    if (result != cgltf_result_success)
+        context.push_back({"cgltf_result", std::to_string(static_cast<int>(result))});
+    return Error(ErrorCode::ImportFailed, std::move(message), std::move(context));
+}
+
+Result<std::vector<std::byte>> ReadFile(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input)
+        return Result<std::vector<std::byte>>::Failure(ImportError("Unable to open glTF source", path));
+    const auto size = input.tellg();
+    if (size < 0)
+        return Result<std::vector<std::byte>>::Failure(ImportError("Unable to measure glTF source", path));
+    std::vector<std::byte> bytes(static_cast<std::size_t>(size));
+    input.seekg(0);
+    if (!bytes.empty() && !input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())))
+        return Result<std::vector<std::byte>>::Failure(ImportError("Unable to read glTF source", path));
+    return Result<std::vector<std::byte>>::Success(std::move(bytes));
+}
+
+Result<void> Ready(AssetRegistry& registry, AssetId asset, std::vector<std::byte> payload) {
+    auto loading = registry.BeginLoad(asset);
+    if (!loading) return loading;
+    return registry.CompleteLoad(asset, std::move(payload));
+}
+} // namespace
+
+Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& path,
+                                                   AssetRegistry& registry) {
+    if (path.empty())
+        return Result<GltfImportReport>::Failure(ImportError("glTF path cannot be empty", path));
+    auto source = ReadFile(path);
+    if (!source) return Result<GltfImportReport>::Failure(std::move(source).GetError());
+
+    cgltf_options options{};
+    cgltf_data* document = nullptr;
+    const auto parsed = cgltf_parse_file(&options, path.string().c_str(), &document);
+    if (parsed != cgltf_result_success)
+        return Result<GltfImportReport>::Failure(ImportError("Malformed or unsupported glTF source", path, parsed));
+    struct DocumentGuard { cgltf_data* document; ~DocumentGuard() { cgltf_free(document); } } guard{document};
+    const auto validated = cgltf_validate(document);
+    if (validated != cgltf_result_success)
+        return Result<GltfImportReport>::Failure(ImportError("glTF validation failed", path, validated));
+    const auto buffers = cgltf_load_buffers(&options, document, path.string().c_str());
+    if (buffers != cgltf_result_success)
+        return Result<GltfImportReport>::Failure(ImportError("glTF buffer dependency could not be loaded", path, buffers));
+
+    GltfImportReport report;
+    std::vector<AssetId> texture_ids(document->textures_count);
+    std::vector<AssetId> material_ids(document->materials_count);
+    std::vector<AssetId> mesh_ids(document->meshes_count);
+
+    for (cgltf_size index = 0; index < document->textures_count; ++index) {
+        const auto& texture = document->textures[index];
+        auto asset = registry.Register({NameOr(texture.name, "texture", index, path), AssetKind::Texture, path.string()});
+        if (!asset) return Result<GltfImportReport>::Failure(std::move(asset).GetError());
+        texture_ids[index] = asset.Value();
+        std::vector<std::byte> payload;
+        const auto length = texture.image && texture.image->uri ? static_cast<std::uint32_t>(std::strlen(texture.image->uri)) : 0U;
+        Append(payload, length);
+        if (length) payload.insert(payload.end(), reinterpret_cast<const std::byte*>(texture.image->uri),
+                                   reinterpret_cast<const std::byte*>(texture.image->uri) + length);
+        auto ready = Ready(registry, asset.Value(), std::move(payload));
+        if (!ready) return Result<GltfImportReport>::Failure(std::move(ready).GetError());
+        report.textures.push_back(asset.Value());
+    }
+
+    for (cgltf_size index = 0; index < document->materials_count; ++index) {
+        const auto& material = document->materials[index];
+        auto asset = registry.Register({NameOr(material.name, "material", index, path), AssetKind::Material, path.string()});
+        if (!asset) return Result<GltfImportReport>::Failure(std::move(asset).GetError());
+        material_ids[index] = asset.Value();
+        if (material.has_pbr_metallic_roughness && material.pbr_metallic_roughness.base_color_texture.texture) {
+            const auto* first = document->textures;
+            const auto* texture = material.pbr_metallic_roughness.base_color_texture.texture;
+            auto dependency = texture_ids[static_cast<std::size_t>(texture - first)];
+            auto added = registry.AddDependency(asset.Value(), dependency);
+            if (!added) return Result<GltfImportReport>::Failure(std::move(added).GetError());
+        }
+        std::vector<std::byte> payload;
+        const auto& pbr = material.pbr_metallic_roughness;
+        for (float factor : pbr.base_color_factor) Append(payload, factor);
+        Append(payload, pbr.metallic_factor);
+        Append(payload, pbr.roughness_factor);
+        auto ready = Ready(registry, asset.Value(), std::move(payload));
+        if (!ready) return Result<GltfImportReport>::Failure(std::move(ready).GetError());
+        report.materials.push_back(asset.Value());
+    }
+
+    for (cgltf_size index = 0; index < document->meshes_count; ++index) {
+        const auto& mesh = document->meshes[index];
+        auto asset = registry.Register({NameOr(mesh.name, "mesh", index, path), AssetKind::Mesh, path.string()});
+        if (!asset) return Result<GltfImportReport>::Failure(std::move(asset).GetError());
+        mesh_ids[index] = asset.Value();
+        std::vector<std::byte> payload;
+        const auto primitives = static_cast<std::uint32_t>(mesh.primitives_count);
+        Append(payload, primitives);
+        for (cgltf_size primitive_index = 0; primitive_index < mesh.primitives_count; ++primitive_index) {
+            const auto& primitive = mesh.primitives[primitive_index];
+            const auto vertices = primitive.attributes_count && primitive.attributes[0].data
+                ? static_cast<std::uint32_t>(primitive.attributes[0].data->count) : 0U;
+            const auto indices = primitive.indices ? static_cast<std::uint32_t>(primitive.indices->count) : 0U;
+            Append(payload, vertices);
+            Append(payload, indices);
+            if (primitive.material) {
+                const auto material_index = static_cast<std::size_t>(primitive.material - document->materials);
+                auto added = registry.AddDependency(asset.Value(), material_ids[material_index]);
+                if (!added) return Result<GltfImportReport>::Failure(std::move(added).GetError());
+            }
+            ++report.primitive_count;
+        }
+        auto ready = Ready(registry, asset.Value(), std::move(payload));
+        if (!ready) return Result<GltfImportReport>::Failure(std::move(ready).GetError());
+        report.meshes.push_back(asset.Value());
+    }
+
+    auto scene = registry.Register({NameOr(document->scene ? document->scene->name : nullptr, "scene", 0, path),
+                                    AssetKind::Scene, path.string()});
+    if (!scene) return Result<GltfImportReport>::Failure(std::move(scene).GetError());
+    for (const auto mesh : mesh_ids) {
+        auto added = registry.AddDependency(scene.Value(), mesh);
+        if (!added) return Result<GltfImportReport>::Failure(std::move(added).GetError());
+    }
+    auto ready = Ready(registry, scene.Value(), std::move(source).Value());
+    if (!ready) return Result<GltfImportReport>::Failure(std::move(ready).GetError());
+    report.scene = scene.Value();
+    return Result<GltfImportReport>::Success(std::move(report));
+}
+} // namespace art::import

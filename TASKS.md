@@ -12,7 +12,7 @@ Backlog → Ready → In Progress → Review → Done; Blocked records a concret
 |---|---|---|---|
 | M0 | Architecture foundation | ARC-001–003 contracts captured; ADR uncertainties assigned; ARC-004 build skeleton and independent core targets verified. | Done (architecture, core, diagnostics, dependency and test foundation verified) |
 | M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Done (graph, executors, tracing and repeatable benchmarks verified) |
-| M2 | RHI and QHWI validation | Backend-neutral RHI and recorded QHWI gate pass; resource, submission, presentation and retirement evidence exists. Failed gate requires replacement ADR. | Planned |
+| M2 | RHI and QHWI validation | Backend-neutral RHI and recorded QHWI gate pass; resource, submission, presentation and retirement evidence exists. Failed gate requires replacement ADR. | In Progress (initial RHI contract verified) |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | Planned |
 | M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | Planned |
 | M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
@@ -48,8 +48,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [TG-002](#tg-002) | M1 | P0 | Done | TG-001 | task-executors | Execute sequential task lifecycle |
 | [TG-003](#tg-003) | M1 | P1 | Done | TG-002 | task-executors | Add thread-pool executor and cancellation |
 | [TG-004](#tg-004) | M1 | P1 | Done | TG-003 | diagnostics | Instrument and benchmark generic tasks |
-| [RHI-001](#rhi-001) | M2 | P0 | Backlog | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
-| [QHWI-001](#qhwi-001) | M2 | P0 | Backlog | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
+| [RHI-001](#rhi-001) | M2 | P0 | Done | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
+| [QHWI-001](#qhwi-001) | M2 | P0 | Ready | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
 | [QHWI-002](#qhwi-002) | M2 | P0 | Backlog | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
 | [MEM-001](#mem-001) | M3 | P0 | Backlog | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Backlog | TG-001, RHI-001 | render-graph | Compile logical render resources |
@@ -305,7 +305,7 @@ Evidence: See docs/task-instrumentation-validation.md and docs/task-benchmark-va
 
 **Define backend-neutral RHI contract**
 
-Milestone: M2 · Priority: P0 · Status: Backlog · Owner: rhi · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Done · Owner: rhi · Assignee: Unassigned.
 
 Dependencies: CORE-001, CORE-002, TEST-002.
 
@@ -314,13 +314,13 @@ Acceptance criteria:
 - Public device/resource/command/fence/capability APIs compile without QHWI
 - lifetime/thread rules and Unsupported/DeviceLost errors are explicit.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: See docs/rhi-validation.md: public API/header isolation, shared validators, Unsupported/DeviceLost contract, 47 full headless checks and standalone Debug/Release consumer passed. Native rendering remains the backend adoption gate.
 
 ### QHWI-001
 
 **Identify and assess QHWI source**
 
-Milestone: M2 · Priority: P0 · Status: Backlog · Owner: qhwi-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Ready · Owner: qhwi-adapter · Assignee: Unassigned.
 
 Dependencies: RHI-001, DEP-001.
 

@@ -37,3 +37,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [TG-003 thread-pool validation](thread-pool-validation.md) records parallel execution, cancellation and worker shutdown.
 
 [TG-004 benchmark validation](task-benchmark-validation.md) and [instrumentation](task-instrumentation-validation.md) close M1.
+
+[RHI-001 validation](rhi-validation.md) records the backend-neutral contract and standalone core/RHI consumer.

@@ -1,4 +1,5 @@
-art_add_module(art_rhi
-    art_core
-    art_diagnostics
-)
+add_library(art_rhi STATIC src/Validation.cpp)
+target_include_directories(art_rhi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_rhi PUBLIC cxx_std_20)
+target_link_libraries(art_rhi PUBLIC art_core)
+add_library(art::rhi ALIAS art_rhi)

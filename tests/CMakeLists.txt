@@ -114,3 +114,29 @@ add_executable(art_task_instrumentation_tests task_instrumentation_tests.cpp)
 target_link_libraries(art_task_instrumentation_tests PRIVATE art_task_executors Catch2::Catch2WithMain)
 catch_discover_tests(art_task_instrumentation_tests TEST_PREFIX "trace."
     PROPERTIES LABELS "headless" TIMEOUT 30)
+
+if(ART_ENABLE_ENGINE)
+    add_executable(art_rhi_tests rhi_tests.cpp)
+    target_link_libraries(art_rhi_tests PRIVATE art_rhi Catch2::Catch2WithMain)
+    catch_discover_tests(art_rhi_tests TEST_PREFIX "rhi."
+        PROPERTIES LABELS "headless" TIMEOUT 30)
+    set(rhi_header_sources)
+    foreach(header IN ITEMS Types Device Validation)
+        set(source "${CMAKE_CURRENT_BINARY_DIR}/header_rhi_${header}.cpp")
+        file(WRITE "${source}" "#include <art/rhi/${header}.hpp>\n")
+        list(APPEND rhi_header_sources "${source}")
+    endforeach()
+    add_library(art_rhi_header_checks OBJECT ${rhi_header_sources})
+    target_link_libraries(art_rhi_header_checks PRIVATE art_rhi)
+endif()
+
+if(ART_ENABLE_ENGINE)
+    add_test(NAME art.rhi_independence COMMAND "${CMAKE_COMMAND}"
+        "-DART_SOURCE_ROOT=${PROJECT_SOURCE_DIR}"
+        "-DART_TEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/rhi-independence"
+        "-DART_GENERATOR=${CMAKE_GENERATOR}"
+        "-DART_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+        "-DART_CONFIG=$<CONFIG>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_rhi_independence.cmake")
+    set_tests_properties(art.rhi_independence PROPERTIES LABELS "headless;architecture" TIMEOUT 300)
+endif()

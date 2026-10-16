@@ -47,3 +47,10 @@ endif()
 include(cmake/ArtArchitecture.cmake)
 art_validate_architecture("${PROJECT_SOURCE_DIR}"
     "${PROJECT_SOURCE_DIR}/docs/architecture/modules.json")
+
+option(ART_BUILD_TASK_BENCHMARKS "Build standalone CPU task benchmarks" OFF)
+if(ART_BUILD_TASK_BENCHMARKS)
+    add_subdirectory(examples/task-benchmark)
+endif()
+include("${PROJECT_SOURCE_DIR}/cmake/ArtArchitecture.cmake")
+art_validate_architecture("${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/docs/architecture/modules.json")

@@ -31,7 +31,7 @@ jobs:
       - name: Prime pinned test dependencies
         run: cmake -DART_DEPENDENCY_NAME=catch2 -DART_DEPENDENCY_SCOPE=tests -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake
       - name: Configure task-only offline
-        run: cmake --preset windows-task-only
+        run: cmake --preset windows-task-only -DART_BUILD_TASK_BENCHMARKS=ON
       - name: Build task-only
         run: cmake --build --preset windows-task-only
       - name: Test task-only

@@ -28,3 +28,5 @@ Implementation adds this explicit target and focused tests; no C++ or build targ
 - [Architecture rules](../../docs/architecture/ARC-002-module-boundaries.md)
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
+
+TG-004 supplies the independent [CPU task benchmark](../../examples/task-benchmark/README.md); this engine-wide application's PERF-001 scope remains pending.

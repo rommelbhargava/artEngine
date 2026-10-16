@@ -1,0 +1,6 @@
+add_executable(art_task_benchmark main.cpp)
+target_link_libraries(art_task_benchmark PRIVATE art_task_executors)
+if(BUILD_TESTING)
+    add_test(NAME art.task_benchmark_smoke COMMAND art_task_benchmark 16 2 8 2)
+    set_tests_properties(art.task_benchmark_smoke PROPERTIES LABELS "headless" TIMEOUT 60)
+endif()

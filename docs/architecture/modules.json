@@ -265,7 +265,8 @@
       "dependencies": [
         "engine_runtime",
         "engine_command",
-        "qhwi_adapter"
+        "qhwi_adapter",
+        "d3d12_adapter"
       ],
       "external": [],
       "required": "optional"

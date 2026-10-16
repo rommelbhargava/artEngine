@@ -99,4 +99,23 @@ Result<void> ProbeBufferRoundTrip() {
     mapped=nullptr; dst->Map(0,nullptr,&mapped); const bool matches=std::memcmp(mapped,payload.data(),payload.size())==0; dst->Unmap(0,nullptr);
     return matches ? Result<void>::Success() : Result<void>::Failure(Error(ErrorCode::DeviceLost,"D3D12 copy payload mismatch"));
 }
+
+Result<void> RunClearFrameViewer() {
+    const wchar_t* name=L"artEngineClearFrame";
+    WNDCLASSW wc{}; wc.lpfnWndProc=DefWindowProcW; wc.hInstance=GetModuleHandleW(nullptr); wc.lpszClassName=name;
+    RegisterClassW(&wc);
+    HWND window=CreateWindowExW(0,name,L"artEngine — D3D12 clear frame",WS_OVERLAPPEDWINDOW|WS_VISIBLE,120,120,960,540,nullptr,nullptr,wc.hInstance,nullptr);
+    if(!window) return Result<void>::Failure(Error(ErrorCode::Unsupported,"Cannot create viewer window"));
+    ComPtr<IDXGIFactory6> factory; if(FAILED(CreateDXGIFactory2(0,IID_PPV_ARGS(&factory)))) return Result<void>::Failure(Error(ErrorCode::Unsupported,"Cannot create DXGI factory"));
+    ComPtr<IDXGIAdapter1> adapter; for(UINT i=0;!adapter;++i){ComPtr<IDXGIAdapter1> c; if(factory->EnumAdapterByGpuPreference(i,DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,IID_PPV_ARGS(&c))==DXGI_ERROR_NOT_FOUND)break; DXGI_ADAPTER_DESC1 d{};c->GetDesc1(&d);ComPtr<ID3D12Device> t;if(!(d.Flags&DXGI_ADAPTER_FLAG_SOFTWARE)&&SUCCEEDED(D3D12CreateDevice(c.Get(),D3D_FEATURE_LEVEL_12_0,IID_PPV_ARGS(&t))))adapter=c;}
+    ComPtr<ID3D12Device> device; if(!adapter||FAILED(D3D12CreateDevice(adapter.Get(),D3D_FEATURE_LEVEL_12_0,IID_PPV_ARGS(&device)))) return Result<void>::Failure(Error(ErrorCode::Unsupported,"No D3D12 device"));
+    D3D12_COMMAND_QUEUE_DESC q{};q.Type=D3D12_COMMAND_LIST_TYPE_DIRECT;ComPtr<ID3D12CommandQueue> queue;device->CreateCommandQueue(&q,IID_PPV_ARGS(&queue));
+    DXGI_SWAP_CHAIN_DESC1 sd{};sd.Width=960;sd.Height=540;sd.Format=DXGI_FORMAT_R8G8B8A8_UNORM;sd.SampleDesc.Count=1;sd.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;sd.BufferCount=2;sd.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    ComPtr<IDXGISwapChain1> chain1; if(FAILED(factory->CreateSwapChainForHwnd(queue.Get(),window,&sd,nullptr,nullptr,&chain1))) return Result<void>::Failure(Error(ErrorCode::Unsupported,"Cannot create swapchain")); ComPtr<IDXGISwapChain3> chain;chain1.As(&chain);
+    D3D12_DESCRIPTOR_HEAP_DESC hd{};hd.Type=D3D12_DESCRIPTOR_HEAP_TYPE_RTV;hd.NumDescriptors=2;ComPtr<ID3D12DescriptorHeap> heap;device->CreateDescriptorHeap(&hd,IID_PPV_ARGS(&heap));UINT stride=device->GetDescriptorHandleIncrementSize(hd.Type);ComPtr<ID3D12Resource> buffers[2];auto h=heap->GetCPUDescriptorHandleForHeapStart();for(int i=0;i<2;++i){chain->GetBuffer(i,IID_PPV_ARGS(&buffers[i]));device->CreateRenderTargetView(buffers[i].Get(),nullptr,h);h.ptr+=stride;}
+    ComPtr<ID3D12CommandAllocator> alloc;ComPtr<ID3D12GraphicsCommandList> list;device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,IID_PPV_ARGS(&alloc));device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE_DIRECT,alloc.Get(),nullptr,IID_PPV_ARGS(&list));list->Close();
+    ComPtr<ID3D12Fence> fence;device->CreateFence(0,D3D12_FENCE_FLAG_NONE,IID_PPV_ARGS(&fence));HANDLE event=CreateEvent(nullptr,FALSE,FALSE,nullptr);std::uint64_t value=0;bool running=true;
+    while(running){MSG msg{};while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT||msg.message==WM_CLOSE)running=false;TranslateMessage(&msg);DispatchMessageW(&msg);}const UINT index=chain->GetCurrentBackBufferIndex();alloc->Reset();list->Reset(alloc.Get(),nullptr);D3D12_RESOURCE_BARRIER b{};b.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;b.Transition={buffers[index].Get(),D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,D3D12_RESOURCE_STATE_PRESENT,D3D12_RESOURCE_STATE_RENDER_TARGET};list->ResourceBarrier(1,&b);auto rtv=heap->GetCPUDescriptorHandleForHeapStart();rtv.ptr+=index*stride;const float color[]={0.05F,0.15F,0.35F,1};list->ClearRenderTargetView(rtv,color,0,nullptr);std::swap(b.Transition.StateBefore,b.Transition.StateAfter);list->ResourceBarrier(1,&b);list->Close();ID3D12CommandList* lists[]={list.Get()};queue->ExecuteCommandLists(1,lists);chain->Present(1,0);queue->Signal(fence.Get(),++value);if(fence->GetCompletedValue()<value){fence->SetEventOnCompletion(value,event);WaitForSingleObject(event,INFINITE);}}
+    CloseHandle(event);DestroyWindow(window);return Result<void>::Success();
+}
 } // namespace art::d3d12

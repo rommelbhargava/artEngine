@@ -24,4 +24,8 @@ struct DeviceProbe {
 // Creates upload, device-local and readback buffers; copies a fixed payload
 // through the graphics queue and waits for its fence before comparing bytes.
 [[nodiscard]] Result<void> ProbeBufferRoundTrip();
+
+// Opens a native window and continuously clears/presents a swapchain until it
+// is closed. Native window and D3D12 types remain private to this adapter.
+[[nodiscard]] Result<void> RunClearFrameViewer();
 } // namespace art::d3d12

@@ -2,7 +2,7 @@ if(NOT WIN32)
     return()
 endif()
 
-foreach(sdk_library IN ITEMS d3d12 dxgi dxguid)
+foreach(sdk_library IN ITEMS d3d12 dxgi dxguid user32)
     add_library(art_windows_${sdk_library} UNKNOWN IMPORTED GLOBAL)
     set_target_properties(art_windows_${sdk_library} PROPERTIES IMPORTED_LOCATION "${sdk_library}.lib")
 endforeach()

@@ -1,5 +1,6 @@
 #pragma once
 #include <art/rhi/Types.hpp>
+#include <art/rhi/Presentation.hpp>
 #include <art/core/Result.hpp>
 
 namespace art::rhi {

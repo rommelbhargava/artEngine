@@ -67,4 +67,11 @@ Result<void> ValidateBufferCopy(const BufferCopy& copy,const BufferDesc& source,
     }
     return Result<void>::Success();
 }
+Result<void> ValidatePresentationDesc(const PresentationDesc& desc) {
+    if(!desc.width||!desc.height||desc.buffer_count<2||desc.buffer_count>4)
+        return Invalid("Presentation requires nonzero dimensions and two to four buffers");
+    if(desc.format!=Format::RGBA8Unorm&&desc.format!=Format::BGRA8Unorm&&desc.format!=Format::RGBA8Srgb)
+        return Invalid("Presentation format must be a supported color format");
+    return Result<void>::Success();
+}
 } // namespace art::rhi

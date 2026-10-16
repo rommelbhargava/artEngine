@@ -121,7 +121,7 @@ if(ART_ENABLE_ENGINE)
     catch_discover_tests(art_rhi_tests TEST_PREFIX "rhi."
         PROPERTIES LABELS "headless" TIMEOUT 30)
     set(rhi_header_sources)
-    foreach(header IN ITEMS Types Device Validation)
+    foreach(header IN ITEMS Types Device Validation Presentation)
         set(source "${CMAKE_CURRENT_BINARY_DIR}/header_rhi_${header}.cpp")
         file(WRITE "${source}" "#include <art/rhi/${header}.hpp>\n")
         list(APPEND rhi_header_sources "${source}")

@@ -57,7 +57,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [RG-003](#rg-003) | M3 | P1 | Backlog | RG-002 | render-graph | Add transient reuse and graph diagnostics |
 | [ASSET-001](#asset-001) | M4 | P0 | Done | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
 | [IMPORT-001](#import-001) | M4 | P0 | Done | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
-| [SCENE-001](#scene-001) | M4 | P0 | Backlog | ASSET-001 | scene-core | Implement authoritative scene |
+| [SCENE-001](#scene-001) | M4 | P0 | Done | ASSET-001 | scene-core | Implement authoritative scene |
 | [REN-001](#ren-001) | M4 | P0 | Backlog | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
 | [REN-002](#ren-002) | M4 | P0 | Backlog | REN-001 | renderer | Add lights and basic shadows |
 | [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
@@ -447,7 +447,7 @@ Evidence: cgltf 1.15.0 is pinned privately behind `art_asset_importers`. The tri
 
 **Implement authoritative scene**
 
-Milestone: M4 · Priority: P0 · Status: Backlog · Owner: scene-core · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: Done · Owner: scene-core · Assignee: Unassigned.
 
 Dependencies: ASSET-001.
 
@@ -457,7 +457,7 @@ Acceptance criteria:
 - transform propagation and deletion are tested
 - incremental changes can feed render-scene extraction.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_scene_core` supplies scene-scoped generation handles, recursive hierarchy deletion, transform propagation, optional camera/light/mesh components and a monotonic incremental change journal. Four focused headless tests cover the acceptance criteria; see docs/scene-validation.md.
 
 ### REN-001
 

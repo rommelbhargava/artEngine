@@ -47,3 +47,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [ASSET-001 validation](asset-registry-validation.md) records the CPU-only registry contract, state/dependency checks and headless verification.
 
 [IMPORT-001 validation](gltf-importer-validation.md) records the pinned cgltf adapter, fixture coverage and offline verification.
+
+[SCENE-001 validation](scene-validation.md) records the headless authoritative scene, hierarchy/transform behavior and incremental change journal.

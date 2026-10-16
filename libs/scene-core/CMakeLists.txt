@@ -1,5 +1,5 @@
-art_add_module(art_scene_core
-    art_core
-    art_diagnostics
-    art_asset_core
-)
+add_library(art_scene_core STATIC src/Scene.cpp)
+target_include_directories(art_scene_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_scene_core PUBLIC cxx_std_20)
+target_link_libraries(art_scene_core PUBLIC art_core art_asset_core)
+add_library(art::scene_core ALIAS art_scene_core)

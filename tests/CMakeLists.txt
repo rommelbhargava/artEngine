@@ -152,6 +152,16 @@ if(ART_ENABLE_ENGINE)
     add_test(NAME art.asset_registry_basic COMMAND art_asset_registry_basic)
     set_tests_properties(art.asset_registry_basic PROPERTIES LABELS "headless" TIMEOUT 30)
 
+    add_executable(art_scene_tests scene_tests.cpp)
+    target_link_libraries(art_scene_tests PRIVATE art_scene_core Catch2::Catch2WithMain)
+    catch_discover_tests(art_scene_tests TEST_PREFIX "scene."
+        PROPERTIES LABELS "headless" TIMEOUT 30)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_scene_Scene.cpp"
+        "#include <art/scene-core/Scene.hpp>\n")
+    add_library(art_scene_header_checks OBJECT
+        "${CMAKE_CURRENT_BINARY_DIR}/header_scene_Scene.cpp")
+    target_link_libraries(art_scene_header_checks PRIVATE art_scene_core)
+
     if(TARGET art_asset_importers)
         add_executable(art_gltf_importer_tests gltf_importer_tests.cpp)
         target_link_libraries(art_gltf_importer_tests PRIVATE art_asset_importers Catch2::Catch2WithMain)

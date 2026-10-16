@@ -16,6 +16,7 @@ Record the initial decisions needed before repository scaffolding and the reusab
 | [ADR-006](../adr/ADR-006-error-handling.md) | Error handling strategy | Accepted baseline from conversation |
 | [ADR-007](../adr/ADR-007-testing-framework.md) | Testing framework | Accepted: Catch2 3.16.0, TEST-001 |
 | [ADR-008](../adr/ADR-008-third-party-policy.md) | Third-party dependency policy | Accepted baseline from conversation |
+| [ADR-009](../adr/ADR-009-native-d3d12-backend.md) | Native D3D12 backend | Accepted replacement for failed QHWI adoption gate |
 
 Accepted baselines reflect the retrieved conversation's defaults; they do not claim a new stakeholder approval. Catch2 was initially a proposal and is now accepted by TEST-001 with a pinned archive and retained license. QHWI remains provisional and has no claimed verified capabilities.
 

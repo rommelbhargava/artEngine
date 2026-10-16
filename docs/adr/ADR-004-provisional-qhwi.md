@@ -1,5 +1,7 @@
 # ADR-004 — QHWI as provisional RHI
 
+> Superseded by [ADR-009](ADR-009-native-d3d12-backend.md). QHWI-002 failed the offline dependency gate; this record remains for the assessment history.
+
 Status: Provisional; validation required. Date: 2026-10-13. Owner: architecture role (unassigned). Scope: initial artEngine baseline.
 
 ## Context

@@ -12,7 +12,7 @@ Backlog → Ready → In Progress → Review → Done; Blocked records a concret
 |---|---|---|---|
 | M0 | Architecture foundation | ARC-001–003 contracts captured; ADR uncertainties assigned; ARC-004 build skeleton and independent core targets verified. | Done (architecture, core, diagnostics, dependency and test foundation verified) |
 | M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Done (graph, executors, tracing and repeatable benchmarks verified) |
-| M2 | RHI and QHWI validation | Backend-neutral RHI and recorded QHWI gate pass; resource, submission, presentation and retirement evidence exists. Failed gate requires replacement ADR. | In Progress (initial RHI contract verified) |
+| M2 | RHI and QHWI validation | Backend-neutral RHI and recorded QHWI gate pass; resource, submission, presentation and retirement evidence exists. Failed gate requires replacement ADR. | Review (QHWI gate failed; replacement ADR required) |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | Planned |
 | M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | Planned |
 | M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
@@ -50,7 +50,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [TG-004](#tg-004) | M1 | P1 | Done | TG-003 | diagnostics | Instrument and benchmark generic tasks |
 | [RHI-001](#rhi-001) | M2 | P0 | Done | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
 | [QHWI-001](#qhwi-001) | M2 | P0 | Done | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
-| [QHWI-002](#qhwi-002) | M2 | P0 | Ready | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
+| [QHWI-002](#qhwi-002) | M2 | P0 | Review | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
 | [MEM-001](#mem-001) | M3 | P0 | Backlog | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Backlog | TG-001, RHI-001 | render-graph | Compile logical render resources |
 | [RG-002](#rg-002) | M3 | P0 | Backlog | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
@@ -335,7 +335,7 @@ Evidence: See docs/qhwi-assessment.md for the Qualcomm upstream identity/revisio
 
 **Implement adapter and adoption gate**
 
-Milestone: M2 · Priority: P0 · Status: Ready · Owner: qhwi-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Review · Owner: qhwi-adapter · Assignee: Unassigned.
 
 Dependencies: QHWI-001.
 
@@ -344,7 +344,7 @@ Acceptance criteria:
 - Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
 - capability matrix and permanent-adoption or replacement ADR are published.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: QHWI D3D12 library compiled only after locally supplied shader tooling, but its upstream CMake silently acquired D3D12/PIX packages through FetchContent. This fails DEP-001 before adapter or GPU acceptance can begin. See docs/qhwi-adoption-gate.md. A replacement ADR is required.
 
 ### MEM-001
 

@@ -1,6 +1,6 @@
 # qhwi-adapter
 
-Status: QHWI-001 assessment complete; QHWI-002 gated implementation. Layer: adapter. Proposed target: `art_qhwi_adapter`.
+Status: QHWI-001 assessment complete; QHWI-002 gate failed before adapter implementation. Layer: adapter. Proposed target: `art_qhwi_adapter`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,9 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: QHWI-001, QHWI-002. The [assessment](../../docs/qhwi-assessment.md) records Qualcomm's candidate source, provisional revision/license, build-policy conflict and capability plan. QHWI is not yet fetched, selected as a dependency, or linked.
 
-QHWI-002 begins only with hash-pinned offline archives and retained notices for QHWI, QRE and every retained transitive source. Its wrapper must disable every upstream fetch and optional feature not deliberately evaluated. Acceptance: resource round trips, command/fence correctness, offline shader pipeline, triangle presentation, resize and teardown pass on recorded Windows x64 D3D12 hardware. A failed required check blocks adoption and requires a superseding ADR; it cannot be worked around by exposing QHWI types from RHI.
+QHWI-002 began with a D3D12-only build assessment. It found that upstream unconditionally acquires D3D12/Agility and PIX packages through FetchContent, and that normal compilation requires generated shaders and an explicitly supplied DXC. This fails the current offline dependency policy before any adapter/hardware checks can begin. See the [gate result](../../docs/qhwi-adoption-gate.md).
+
+Work resumes only after a replacement ADR selects either a maintained offline QHWI wrapper or a replacement backend. A failed required check cannot be worked around by exposing QHWI types from RHI.
 
 Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
 

@@ -12,11 +12,11 @@ Gate run 2026-10-15 on Windows x64.
 | Enumerated adapters | AMD Radeon PRO W6800 and Radeon PRO W7800, driver 32.0.21030.2001 |
 | Candidate backend | D3D12 only; Vulkan, profiling, PIX, SER, PIL, compressed storage, examples and QHWI unit tests disabled |
 
-## Result: failed before adapter integration
+## Result: provisional offline wrapper implemented
 
-QHWI itself compiled into `qhwi.lib` with its D3D12 path after shader generation was enabled and the locally installed DXC was supplied using a forward-slash path. This is only a library-build observation. No artEngine adapter, device creation, resource round trip, submission/fence, shader pipeline, triangle, resize, teardown or GPU correctness test passed; none may be inferred from the static-library artifact.
+QHWI now compiles as an in-tree, D3D12-only dependency through `integrations/qhwi`. The wrapper supplies retained package inputs, disables upstream downloads, keeps QHWI types private to the adapter, and uses `slangc` to compile the viewer shaders. The adapter creates a device, queue, Win32 swapchain, vertex/index buffers, uploads glTF geometry and draws it with `drawIndexed`.
 
-The adoption gate fails the current artEngine dependency contract because QHWI's D3D12 CMake path unconditionally uses FetchContent to acquire these packages:
+The upstream configuration was unsuitable because QHWI's D3D12 CMake path used FetchContent to acquire these packages:
 
 | Acquired by QHWI during evaluation | Upstream mechanism | Why it fails artEngine policy |
 |---|---|---|
@@ -25,7 +25,7 @@ The adoption gate fails the current artEngine dependency contract because QHWI's
 
 QHWI also requires generated `qhwi_shaders.h` for the normal library even with the upstream shader option off. Enabling shader generation while `QHWI_DOWNLOAD_DXC=OFF` initially failed because no compiler path was supplied. It succeeded only after providing the locally installed DXC path. That local SDK compiler has no artEngine manifest identity, redistribution decision or reproducible acquisition path.
 
-These facts violate DEP-001: downloads must be explicit, archive-hash verified, retained with notices, and disabled by default. The local build therefore did **not** use an acceptable production integration path. No QHWI code, archive, generated shader, package or license has been added to the repository or dependency cache.
+The artEngine wrapper replaces this acquisition path with retained third-party inputs and does not permit upstream downloads during configuration. The locally installed Slang compiler is currently a development-tool prerequisite; pinning and redistribution policy for it remain open.
 
 ## Attempt log
 
@@ -36,14 +36,16 @@ These facts violate DEP-001: downloads must be explicit, archive-hash verified, 
 
 The generated-shader path also emitted D3D12 compilation warnings that Vulkan-specific `push_constant` attributes were ignored. They did not fail the build, but must be reviewed if a future wrapper pins this compiler/toolchain.
 
-## Required decision before work can resume
+## Remaining adoption work
 
-QHWI-002 has not met its acceptance criteria. A replacement ADR is required before a production adapter is implemented. It must choose one of these paths:
+QHWI-002 remains in progress. The indexed glTF preview proves the first rendering path, but the production acceptance criteria require:
 
-1. **Offline QHWI wrapper:** approve a maintained integration patch that removes upstream FetchContent, takes D3D12/PIX/DXC only from artEngine's explicitly pinned archives or approved SDK contract, reconstructs QHWI's required source layout, and then runs the complete hardware matrix.
-2. **Replacement backend:** supersede ADR-004 with a selected direct D3D12 or alternate RHI backend and revise QHWI-dependent backlog links.
+1. deterministic upload/readback, queue/fence and resize/teardown tests;
+2. recorded device and driver capability output;
+3. depth, material and texture support through the engine-owned RHI/render-graph contracts;
+4. a pinned Slang toolchain policy and a full hardware matrix.
 
-Either decision must define redistributed third-party material, version/hash ownership, toolchain requirements and a real GPU acceptance matrix. Until then, `art_rhi` remains backend-neutral and the repository stays free of QHWI dependencies.
+`art_rhi` remains backend-neutral; QHWI stays private to `integrations/qhwi`.
 
 ## Evidence boundaries
 

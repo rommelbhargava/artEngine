@@ -4,6 +4,7 @@
 #include <art/core/Result.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <vector>
 
@@ -16,6 +17,10 @@ struct GltfImportReport {
     std::vector<AssetId> materials;
     std::vector<AssetId> textures;
     std::size_t primitive_count = 0;
+    // CPU geometry is flattened for the first renderer integration. Positions
+    // retain their glTF object-space values; callers choose camera transforms.
+    std::vector<float> positions;
+    std::vector<std::uint32_t> indices;
 };
 
 // A synchronous CPU-only adapter. It owns no registry data after ImportFile

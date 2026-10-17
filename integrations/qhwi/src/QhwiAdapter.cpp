@@ -6,6 +6,7 @@
 #include <fstream>
 #include <vector>
 #include <cstdlib>
+#include <span>
 #include <windows.h>
 
 namespace art::qhwi_adapter {
@@ -37,9 +38,12 @@ bool RunDeviceProbe() noexcept {
     return devices.numResults > 0;
 }
 
-bool RunClearFrame() noexcept {
+bool RunIndexedGeometry(std::span<const float> positions,
+                        std::span<const std::uint32_t> indices) noexcept {
+    if (positions.empty() || positions.size() % 3 != 0 || indices.empty()) return false;
     qhwi::Context::Description contextDescription;
     contextDescription.setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12);
+    contextDescription.setDebug(true);
     auto context = qhwi::createContext(contextDescription);
     if (!context) return false;
 
@@ -80,15 +84,21 @@ bool RunClearFrame() noexcept {
     auto pipeline = device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
-        .setColorAttachmentFormats({qhwi::Format::eRgba8Srgb}));
+        .setRasterizerState({.cullMode = qhwi::CullMode::eNone})
+        // QHWI's D3D12 swapchain currently exposes UNORM render targets.
+        .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}));
     if (!vertexShader || !pixelShader || !layout || !pipeline) return false;
-    const float triangle[] = {0.0f, 0.70f, 0.0f, -0.65f, -0.55f, 0.0f, 0.65f, -0.55f, 0.0f};
-    auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_triangle_positions")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(sizeof(triangle)));
-    if (!vertexBuffer) return false;
-    auto upload = device->createCommandList(queue.Get(), {.name = "upload_triangle", .supportsAutomaticBarriers = true});
+    auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size_bytes()));
+    auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()));
+    if (!vertexBuffer || !indexBuffer) return false;
+    auto upload = device->createCommandList(queue.Get(), {.name = "upload_gltf_geometry", .supportsAutomaticBarriers = true});
     if (!upload) return false;
-    upload->begin(); upload->beginTransferPass(); upload->updateBuffer(vertexBuffer.Get(), 0, triangle, sizeof(triangle)); upload->endTransferPass(); upload->end();
+    upload->begin(); upload->beginTransferPass();
+    upload->updateBuffer(vertexBuffer.Get(), 0, positions.data(), positions.size_bytes());
+    upload->updateBuffer(indexBuffer.Get(), 0, indices.data(), indices.size_bytes());
+    upload->endTransferPass(); upload->end();
     qhwi::CommandList* uploads[] = {upload.Get()}; queue->executeCommandLists(1, uploads); queue->waitForIdle();
 
     auto swapchainDescription = qhwi::ext::SwapchainDesc()
@@ -168,8 +178,9 @@ bool RunClearFrame() noexcept {
                                             .h = static_cast<float>(pendingHeight)});
             frameCommandList->setScissor({.w = pendingWidth, .h = pendingHeight});
             frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, sizeof(float) * 3);
+            frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
-            frameCommandList->draw(3);
+            frameCommandList->drawIndexed(static_cast<int>(indices.size()));
             frameCommandList->endRenderPass();
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
             frameCommandList->end();
@@ -182,6 +193,12 @@ bool RunClearFrame() noexcept {
     }
     DestroyWindow(window);
     return true;
+}
+
+bool RunClearFrame() noexcept {
+    constexpr float triangle[] = {0.0f, 0.70f, 0.0f, -0.65f, -0.55f, 0.0f, 0.65f, -0.55f, 0.0f};
+    constexpr std::uint32_t indices[] = {0, 1, 2};
+    return RunIndexedGeometry(triangle, indices);
 }
 
 bool RunBufferRoundTrip() noexcept {

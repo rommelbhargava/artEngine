@@ -4,6 +4,7 @@
 #include <art/asset-importers/GltfImporter.hpp>
 
 #include <cstring>
+#include <cstdint>
 #include <fstream>
 #include <string>
 #include <utility>
@@ -129,6 +130,31 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
             const auto indices = primitive.indices ? static_cast<std::uint32_t>(primitive.indices->count) : 0U;
             Append(payload, vertices);
             Append(payload, indices);
+            const cgltf_accessor* positions = nullptr;
+            for (cgltf_size attribute_index = 0; attribute_index < primitive.attributes_count; ++attribute_index) {
+                const auto& attribute = primitive.attributes[attribute_index];
+                if (attribute.type == cgltf_attribute_type_position) {
+                    positions = attribute.data;
+                    break;
+                }
+            }
+            if (!positions)
+                return Result<GltfImportReport>::Failure(ImportError("Mesh primitive is missing POSITION data", path));
+            const auto base_vertex = static_cast<std::uint32_t>(report.positions.size() / 3);
+            for (cgltf_size vertex_index = 0; vertex_index < positions->count; ++vertex_index) {
+                float position[3]{};
+                if (!cgltf_accessor_read_float(positions, vertex_index, position, 3))
+                    return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF POSITION accessor", path));
+                report.positions.insert(report.positions.end(), std::begin(position), std::end(position));
+            }
+            if (primitive.indices) {
+                for (cgltf_size index_value = 0; index_value < primitive.indices->count; ++index_value)
+                    report.indices.push_back(base_vertex + static_cast<std::uint32_t>(
+                        cgltf_accessor_read_index(primitive.indices, index_value)));
+            } else {
+                for (cgltf_size vertex_index = 0; vertex_index < positions->count; ++vertex_index)
+                    report.indices.push_back(base_vertex + static_cast<std::uint32_t>(vertex_index));
+            }
             if (primitive.material) {
                 const auto material_index = static_cast<std::size_t>(primitive.material - document->materials);
                 auto added = registry.AddDependency(asset.Value(), material_ids[material_index]);

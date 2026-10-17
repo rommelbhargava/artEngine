@@ -12,7 +12,7 @@ Backlog → Ready → In Progress → Review → Done; Blocked records a concret
 |---|---|---|---|
 | M0 | Architecture foundation | ARC-001–003 contracts captured; ADR uncertainties assigned; ARC-004 build skeleton and independent core targets verified. | Done (architecture, core, diagnostics, dependency and test foundation verified) |
 | M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Done (graph, executors, tracing and repeatable benchmarks verified) |
-| M2 | RHI and backend validation | Backend-neutral RHI and recorded native D3D12 adapter gate pass; resource, submission, presentation and retirement evidence exists. | In Progress (ADR-009 replaces failed QHWI path) |
+| M2 | RHI and backend validation | Backend-neutral RHI and QHWI device, upload and indexed-presentation validation; resource retirement and capability matrix evidence remains. | In Progress (QHWI geometry preview complete) |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | Planned |
 | M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | Planned |
 | M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
@@ -346,7 +346,7 @@ Acceptance criteria:
 - Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
 - capability matrix and permanent-adoption or replacement ADR are published.
 
-Evidence: artEngine now vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface and presents a resize-safe clear frame. Upload/readback, shader pipeline and triangle acceptance remain open.
+Evidence: artEngine vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface, compiles Slang shaders, uploads glTF positions/indices and presents indexed geometry. `ART_SCENE_PATH` selects an external scene, including the Sponza glTF validation asset. Upload/readback, capability reporting, depth, materials and the complete hardware matrix remain open.
 
 ### D3D12-001
 

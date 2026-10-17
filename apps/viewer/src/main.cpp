@@ -1,10 +1,43 @@
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <art/asset-importers/GltfImporter.hpp>
+#include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <filesystem>
+#include <vector>
+
+namespace {
+std::vector<float> MakePreviewPositions(const std::vector<float>& source) {
+    if (source.empty()) return {};
+    std::array<float, 3> minimum{source[0], source[1], source[2]};
+    std::array<float, 3> maximum = minimum;
+    for (std::size_t i = 0; i < source.size(); i += 3) {
+        for (int axis = 0; axis < 3; ++axis) {
+            minimum[axis] = std::min(minimum[axis], source[i + axis]);
+            maximum[axis] = std::max(maximum[axis], source[i + axis]);
+        }
+    }
+    const float scale = std::max({maximum[0] - minimum[0], maximum[1] - minimum[1], maximum[2] - minimum[2], 0.001f});
+    std::vector<float> preview;
+    preview.reserve(source.size());
+    for (std::size_t i = 0; i < source.size(); i += 3) {
+        const float x = (source[i] - (minimum[0] + maximum[0]) * 0.5f) * 1.65f / scale;
+        const float y = (source[i + 1] - (minimum[1] + maximum[1]) * 0.5f) * 1.65f / scale;
+        const float z = (source[i + 2] - (minimum[2] + maximum[2]) * 0.5f) * 1.65f / scale;
+        preview.push_back(0.78f * x + 0.45f * z);
+        preview.push_back(0.72f * y - 0.20f * x - 0.35f * z);
+        preview.push_back(0.0f);
+    }
+    return preview;
+}
+}
+
 int main() {
     art::asset::AssetRegistry registry;
+    const char* scene_path = std::getenv("ART_SCENE_PATH");
     const auto imported = art::import::GltfImporter::ImportFile(
-        std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
-    if (!imported || imported.Value().primitive_count == 0) return 1;
-    return art::qhwi_adapter::RunClearFrame() ? 0 : 1;
+        scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
+    if (!imported || imported.Value().primitive_count == 0 || imported.Value().indices.empty()) return 1;
+    const auto preview = MakePreviewPositions(imported.Value().positions);
+    return art::qhwi_adapter::RunIndexedGeometry(preview, imported.Value().indices) ? 0 : 1;
 }

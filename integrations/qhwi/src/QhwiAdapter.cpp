@@ -110,6 +110,33 @@ bool RunClearFrame() noexcept {
             swapchain->resize(surface);
             resized = false;
         }
+        if (running) {
+            swapchain->acquireNextImage();
+            auto frameCommandList = device->createCommandList(queue.Get(),
+                {.name = "clear_frame_loop", .supportsAutomaticBarriers = true});
+            if (!frameCommandList) {
+                DestroyWindow(window);
+                return false;
+            }
+            frameCommandList->begin();
+            qhwi::ColorAttachmentDescription frameAttachment{
+                .loadOp = qhwi::AttachmentLoadOp::eClear,
+                .storeOp = qhwi::AttachmentStoreOp::eStore};
+            frameAttachment.setTexture(swapchain->getCurrentImage());
+            const float phase = static_cast<float>(GetTickCount64() % 2000) / 2000.0f;
+            frameAttachment.setClearValue({.rgba = {0.05f + phase * 0.15f, 0.15f, 0.35f, 1.0f}});
+            frameCommandList->beginRenderPass(1, &frameAttachment, nullptr);
+            frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
+                                            .h = static_cast<float>(pendingHeight)});
+            frameCommandList->setScissor({.w = pendingWidth, .h = pendingHeight});
+            frameCommandList->endRenderPass();
+            frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
+            frameCommandList->end();
+            qhwi::CommandList* frameCommands[] = {frameCommandList.Get()};
+            queue->executeCommandLists(1, frameCommands, nullptr, swapchain.get());
+            swapchain->presentImage(queue.Get());
+            queue->waitForIdle();
+        }
         Sleep(10);
     }
     DestroyWindow(window);

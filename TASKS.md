@@ -444,7 +444,7 @@ Acceptance criteria:
 - unsupported placed aliasing falls back safely
 - dump explains barriers, allocation and lifetimes.
 
-Evidence: `GraphResources` reuses one transient buffer only when lifetimes do not overlap and the full buffer contract matches. Focused tests verify allocation reuse for disjoint lifetimes, separation for incompatible usage, and fence-safe destruction. Texture aliasing and a diagnostics dump remain open.
+Evidence: `GraphResources` reuses one transient buffer only when lifetimes do not overlap and the full buffer contract matches. Focused tests verify allocation reuse for disjoint lifetimes, separation for incompatible usage, and fence-safe destruction. Texture aliasing remains open.
 
 ### ASSET-001
 

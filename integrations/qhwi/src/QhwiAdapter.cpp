@@ -3,6 +3,8 @@
 #include <memory>
 #include <array>
 #include <cstring>
+#include <fstream>
+#include <vector>
 #include <windows.h>
 
 namespace art::qhwi_adapter {
@@ -56,6 +58,37 @@ bool RunClearFrame() noexcept {
     device->setWindowSurface(qhwi::ext::toWindowSurface(window, 960, 540));
     auto queue = device->createCommandQueue();
     if (!queue) return false;
+
+    auto readShader = [](const char* name) {
+        std::ifstream input(std::string(ART_QHWI_SHADER_DIR) + "/" + name, std::ios::binary | std::ios::ate);
+        std::vector<std::byte> bytes;
+        if (!input) return bytes;
+        const auto size = input.tellg();
+        bytes.resize(static_cast<std::size_t>(size));
+        input.seekg(0);
+        input.read(reinterpret_cast<char*>(bytes.data()), size);
+        return bytes;
+    };
+    const auto vertexDxil = readShader("triangle_vs.dxil");
+    const auto pixelDxil = readShader("triangle_ps.dxil");
+    if (vertexDxil.empty() || pixelDxil.empty()) return false;
+    auto vertexShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"), vertexDxil.data(), vertexDxil.size());
+    auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
+    auto layout = device->createPipelineLayout({});
+    qhwi::VertexInputState inputState = { .vertexInputAttributeDescriptions = {{.semanticName = "POSITION", .semanticIndex = 0, .binding = 0, .format = qhwi::Format::eRgb32Float, .stride = sizeof(float) * 3}}};
+    auto pipeline = device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc()
+        .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
+        .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
+        .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}));
+    if (!vertexShader || !pixelShader || !layout || !pipeline) return false;
+    const float triangle[] = {0.0f, 0.70f, 0.0f, -0.65f, -0.55f, 0.0f, 0.65f, -0.55f, 0.0f};
+    auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_triangle_positions")
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(sizeof(triangle)));
+    if (!vertexBuffer) return false;
+    auto upload = device->createCommandList(queue.Get(), {.name = "upload_triangle", .supportsAutomaticBarriers = true});
+    if (!upload) return false;
+    upload->begin(); upload->beginTransferPass(); upload->updateBuffer(vertexBuffer.Get(), 0, triangle, sizeof(triangle)); upload->endTransferPass(); upload->end();
+    qhwi::CommandList* uploads[] = {upload.Get()}; queue->executeCommandLists(1, uploads); queue->waitForIdle();
 
     auto swapchainDescription = qhwi::ext::SwapchainDesc()
         .setNumImages(2)
@@ -131,6 +164,9 @@ bool RunClearFrame() noexcept {
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
                                             .h = static_cast<float>(pendingHeight)});
             frameCommandList->setScissor({.w = pendingWidth, .h = pendingHeight});
+            frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, sizeof(float) * 3);
+            frameCommandList->bindGraphicsPipeline(pipeline.Get());
+            frameCommandList->draw(3);
             frameCommandList->endRenderPass();
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
             frameCommandList->end();

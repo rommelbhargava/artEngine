@@ -56,7 +56,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [MEM-001](#mem-001) | M3 | P0 | In Progress | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Done | TG-001, RHI-001 | render-graph | Compile logical render resources |
 | [RG-002](#rg-002) | M3 | P0 | In Progress | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
-| [RG-003](#rg-003) | M3 | P1 | Backlog | RG-002 | render-graph | Add transient reuse and graph diagnostics |
+| [RG-003](#rg-003) | M3 | P1 | In Progress | RG-002 | render-graph | Add transient reuse and graph diagnostics |
 | [ASSET-001](#asset-001) | M4 | P0 | Done | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
 | [IMPORT-001](#import-001) | M4 | P0 | Done | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
 | [SCENE-001](#scene-001) | M4 | P0 | Done | ASSET-001 | scene-core | Implement authoritative scene |
@@ -433,7 +433,7 @@ Evidence: `GraphExecutor` records compiled buffer state transitions into one RHI
 
 **Add transient reuse and graph diagnostics**
 
-Milestone: M3 · Priority: P1 · Status: Backlog · Owner: render-graph · Assignee: Unassigned.
+Milestone: M3 · Priority: P1 · Status: In Progress · Owner: render-graph · Assignee: Unassigned.
 
 Dependencies: RG-002.
 
@@ -444,7 +444,7 @@ Acceptance criteria:
 - unsupported placed aliasing falls back safely
 - dump explains barriers, allocation and lifetimes.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `GraphResources` reuses one transient buffer only when lifetimes do not overlap and the full buffer contract matches. Focused tests verify allocation reuse for disjoint lifetimes, separation for incompatible usage, and fence-safe destruction. Texture aliasing and a diagnostics dump remain open.
 
 ### ASSET-001
 

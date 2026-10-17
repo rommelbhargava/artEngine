@@ -159,11 +159,11 @@ bool RunBufferRoundTrip() noexcept {
     std::array<std::byte, size> expected{};
     for (std::size_t i = 0; i < expected.size(); ++i) expected[i] = static_cast<std::byte>(i + 1);
     auto upload = device->createBuffer(qhwi::BufferDesc().setName("roundtrip_upload")
-        .setHeapType(qhwi::HeapType::eUpload).setSize(size));
+        .setHeapType(qhwi::HeapType::eUpload).setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(size));
     auto gpu = device->createBuffer(qhwi::BufferDesc().setName("roundtrip_gpu")
-        .setHeapType(qhwi::HeapType::eDefault).setSize(size));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(size));
     auto download = device->createBuffer(qhwi::BufferDesc().setName("roundtrip_download")
-        .setHeapType(qhwi::HeapType::eDownload).setSize(size));
+        .setHeapType(qhwi::HeapType::eDownload).setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(size));
     if (!upload || !gpu || !download) return false;
     void* mapped = upload->map(0, size);
     if (!mapped) return false;

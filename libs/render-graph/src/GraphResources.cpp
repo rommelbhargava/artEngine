@@ -1,21 +1,40 @@
 #include <art/render-graph/GraphExecutor.hpp>
 
+#include <algorithm>
+
 namespace art::render_graph {
-namespace { Error Failure(const char* message) { return Error(ErrorCode::InvalidArgument, message); } }
+namespace {
+Error Failure(const char* message) { return Error(ErrorCode::InvalidArgument, message); }
+bool SameDescription(const rhi::BufferDesc& left, const rhi::BufferDesc& right) {
+    return left.size_bytes == right.size_bytes && left.usage == right.usage && left.memory == right.memory;
+}
+}
 
 Result<void> GraphResources::AllocateTransientBuffers(const ExecutionPlan& plan, gpu_memory::GpuMemory& memory) {
     if (!allocations_.empty()) return Result<void>::Failure(Failure("Graph resources are already allocated"));
-    for (const auto& resource : plan.resources) {
-        if (resource.imported || !resource.buffer) continue;
-        auto lease = memory.AllocateBuffer(*resource.buffer);
+    std::vector<const ResourceLifetime*> resources;
+    for (const auto& resource : plan.resources) if (!resource.imported && resource.buffer) resources.push_back(&resource);
+    std::sort(resources.begin(), resources.end(), [](const auto* left, const auto* right) {
+        return left->first_pass == right->first_pass ? left->id < right->id : left->first_pass < right->first_pass;
+    });
+    for (const auto* resource : resources) {
+        auto reusable = std::find_if(allocations_.begin(), allocations_.end(), [&](const Allocation& allocation) {
+            return allocation.last_pass < resource->first_pass && SameDescription(*resource->buffer, allocation.description);
+        });
+        if (reusable != allocations_.end()) {
+            reusable->last_pass = resource->last_pass;
+            buffers_.push_back({resource->id, reusable->lease.buffer});
+            continue;
+        }
+        auto lease = memory.AllocateBuffer(*resource->buffer);
         if (!lease) {
             for (const auto& allocated : allocations_) [[maybe_unused]] const auto cancelled = memory.Cancel(allocated.lease);
             allocations_.clear();
             buffers_.clear();
             return Result<void>::Failure(std::move(lease).GetError());
         }
-        allocations_.push_back({resource.id, lease.Value()});
-        buffers_.push_back({resource.id, lease.Value().buffer});
+        allocations_.push_back({lease.Value(), *resource->buffer, resource->last_pass});
+        buffers_.push_back({resource->id, lease.Value().buffer});
     }
     return Result<void>::Success();
 }

@@ -28,7 +28,7 @@ class FakeDevice final : public art::rhi::IDevice {
 public:
     const art::rhi::Capabilities& GetCapabilities() const noexcept override { return capabilities; }
     art::Result<art::rhi::QueueHandle> GetQueue(art::rhi::QueueType) override { return art::Result<art::rhi::QueueHandle>::Success(queue); }
-    art::Result<art::rhi::BufferHandle> CreateBuffer(const art::rhi::BufferDesc&) override { return art::Result<art::rhi::BufferHandle>::Success(buffer); }
+    art::Result<art::rhi::BufferHandle> CreateBuffer(const art::rhi::BufferDesc&) override { ++created_buffers; return art::Result<art::rhi::BufferHandle>::Success(buffer); }
     art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { return art::Result<art::rhi::TextureHandle>::Failure(art::Error{art::ErrorCode::Unsupported}); }
     art::Result<void> DestroyBuffer(art::rhi::BufferHandle value) override { destroyed.push_back(value); return art::Result<void>::Success(); }
     art::Result<void> DestroyTexture(art::rhi::TextureHandle) override { return art::Result<void>::Success(); }
@@ -53,7 +53,7 @@ public:
     std::vector<art::rhi::BufferBarrier> recorded_barriers;
     std::vector<art::rhi::BufferHandle> destroyed;
     std::uint64_t completed = 0;
-    std::size_t submit_count = 0, submitted_commands = 0;
+    std::size_t created_buffers = 0, submit_count = 0, submitted_commands = 0;
     art::rhi::QueueHandle submitted_queue{};
 };
 }
@@ -105,4 +105,40 @@ TEST_CASE("Graph resource allocation cancels unsubmitted buffers after a budget 
     REQUIRE(physical.Buffers().empty());
     REQUIRE(memory.GetStatistics().live_allocations == 0);
     REQUIRE(device.destroyed == std::vector<art::rhi::BufferHandle>{device.buffer});
+}
+
+
+TEST_CASE("Graph resources reuse one buffer for disjoint lifetimes", "[render-graph]") {
+    art::render_graph::RenderGraph graph;
+    const auto first = graph.CreateTransientBuffer("first", {.size_bytes = 32, .usage = art::rhi::BufferUsage::Vertex, .memory = art::rhi::MemoryType::DeviceLocal});
+    const auto second = graph.CreateTransientBuffer("second", {.size_bytes = 32, .usage = art::rhi::BufferUsage::Vertex, .memory = art::rhi::MemoryType::DeviceLocal});
+    [[maybe_unused]] const auto first_pass = graph.AddPass("first", {{first, art::render_graph::Access::Write, art::rhi::ResourceState::CopyDestination}});
+    [[maybe_unused]] const auto second_pass = graph.AddPass("second", {{second, art::render_graph::Access::Write, art::rhi::ResourceState::CopyDestination}});
+    const auto plan = graph.Compile();
+    REQUIRE(plan);
+    FakeDevice device;
+    art::gpu_memory::GpuMemory memory(device, {.device_local_bytes = 32});
+    art::render_graph::GraphResources physical;
+    REQUIRE(physical.AllocateTransientBuffers(plan.Value(), memory));
+    REQUIRE(device.created_buffers == 1);
+    REQUIRE(physical.Buffers().size() == 2);
+    REQUIRE(physical.Buffers()[0].buffer == physical.Buffers()[1].buffer);
+    REQUIRE(memory.GetStatistics().live_bytes == 32);
+}
+
+
+TEST_CASE("Graph resources do not reuse buffers with incompatible usage", "[render-graph]") {
+    art::render_graph::RenderGraph graph;
+    const auto source = graph.CreateTransientBuffer("source", {.size_bytes = 32, .usage = art::rhi::BufferUsage::Vertex, .memory = art::rhi::MemoryType::DeviceLocal});
+    const auto target = graph.CreateTransientBuffer("target", {.size_bytes = 32, .usage = art::rhi::BufferUsage::Index, .memory = art::rhi::MemoryType::DeviceLocal});
+    [[maybe_unused]] const auto source_pass = graph.AddPass("source", {{source, art::render_graph::Access::Write, art::rhi::ResourceState::CopyDestination}});
+    [[maybe_unused]] const auto target_pass = graph.AddPass("target", {{target, art::render_graph::Access::Write, art::rhi::ResourceState::CopyDestination}});
+    const auto plan = graph.Compile();
+    REQUIRE(plan);
+    FakeDevice device;
+    art::gpu_memory::GpuMemory memory(device, {.device_local_bytes = 64});
+    art::render_graph::GraphResources physical;
+    REQUIRE(physical.AllocateTransientBuffers(plan.Value(), memory));
+    REQUIRE(device.created_buffers == 2);
+    REQUIRE(memory.GetStatistics().live_bytes == 64);
 }

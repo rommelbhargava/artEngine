@@ -19,7 +19,7 @@ public:
     [[nodiscard]] std::span<const BufferBinding> Buffers() const noexcept { return buffers_; }
     [[nodiscard]] Result<void> Retire(gpu_memory::GpuMemory& memory, rhi::FencePoint after);
 private:
-    struct Allocation { ResourceId resource; gpu_memory::BufferLease lease; };
+    struct Allocation { gpu_memory::BufferLease lease; rhi::BufferDesc description; std::size_t last_pass = 0; };
     std::vector<Allocation> allocations_;
     std::vector<BufferBinding> buffers_;
 };

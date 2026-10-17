@@ -1,0 +1,3 @@
+add_executable(art_render_graph_basic main.cpp)
+target_link_libraries(art_render_graph_basic PRIVATE art_render_graph)
+target_compile_features(art_render_graph_basic PRIVATE cxx_std_20)

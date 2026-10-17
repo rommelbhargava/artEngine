@@ -5,6 +5,7 @@
 #include <cstring>
 #include <fstream>
 #include <vector>
+#include <cstdlib>
 #include <windows.h>
 
 namespace art::qhwi_adapter {
@@ -120,7 +121,9 @@ bool RunClearFrame() noexcept {
     swapchain->presentImage(queue.Get());
     queue->waitForIdle();
 
-    const ULONGLONG deadline = GetTickCount64() + 3000;
+    const char* durationText = std::getenv("ART_VIEWER_DURATION_MS");
+    const auto duration = durationText ? std::strtoul(durationText, nullptr, 10) : 3000UL;
+    const ULONGLONG deadline = GetTickCount64() + duration;
     bool running = true;
     bool resized = false;
     UINT pendingWidth = 960;

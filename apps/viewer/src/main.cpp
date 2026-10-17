@@ -35,7 +35,7 @@ int main() {
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
     if (!imported) {
-        std::cerr << "glTF import failed\n";
+        std::cerr << "glTF import failed: " << imported.GetError().message << "\n";
         return 1;
     }
     if (imported.Value().primitive_count == 0 || imported.Value().indices.empty()) {
@@ -61,7 +61,20 @@ int main() {
     }
     const auto& geometry = render_scene.Geometry();
     const auto preview = MakePreviewVertices(geometry.positions, geometry.normals, geometry.base_colors);
-    if (!art::qhwi_adapter::RunIndexedFlyGeometry(preview, geometry.indices)) {
+    std::vector<float> pbr;
+    std::vector<art::qhwi_adapter::PbrDraw> draws;
+    for (const auto& primitive : imported.Value().primitives) {
+        draws.push_back({primitive.first_index, primitive.index_count, primitive.images, primitive.alpha_mode == 2, primitive.double_sided});
+        for (std::size_t v = primitive.first_vertex; v < primitive.first_vertex + primitive.vertex_count; ++v) {
+            pbr.insert(pbr.end(), preview.begin() + v * 10, preview.begin() + v * 10 + 10);
+            pbr.push_back(imported.Value().texcoords[v * 2]);
+            pbr.push_back(imported.Value().texcoords[v * 2 + 1]);
+            pbr.insert(pbr.end(), {primitive.metallic, primitive.roughness, primitive.normal_scale, primitive.occlusion_strength});
+            pbr.insert(pbr.end(), primitive.emissive.begin(), primitive.emissive.end());
+            pbr.insert(pbr.end(), {static_cast<float>(primitive.alpha_mode), primitive.alpha_cutoff});
+        }
+    }
+    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws)) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

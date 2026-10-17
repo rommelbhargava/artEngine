@@ -24,7 +24,7 @@ The adapter creates a device and queue, validates a deterministic upload/readbac
 
 QHWI is the required production backend. The direct D3D12 prototype is not a production path. QHWI integration starts by constructing an artEngine-owned offline wrapper around the assessed source, then validating device, resource, submission and presentation behavior on recorded hardware.
 
-The viewer runs device and upload/readback preflight before presentation, reporting imported primitive, vertex and index counts. Formal hardware-matrix capture, camera controls, material textures and render-graph integration remain QHWI-002/M3/M4 work.
+The viewer runs device and upload/readback preflight before presentation, reporting imported primitive, vertex and index counts. The viewer now has a fly camera and a five-map Slang PBR material path, with WIC image decoding and color-correct mipmaps private to this integration. Formal hardware-matrix capture and render-graph integration remain QHWI-002/M3/M4 work.
 
 ## References
 

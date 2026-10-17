@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <filesystem>
 #include <cstdint>
 #include <span>
 
@@ -17,6 +19,15 @@ namespace art::qhwi_adapter {
 // WASD/QE move, arrow keys look, R resets while the viewer has focus.
 [[nodiscard]] bool RunIndexedFlyGeometry(std::span<const float> vertices,
                                          std::span<const std::uint32_t> indices) noexcept;
+struct PbrDraw {
+    std::uint32_t first_index = 0, index_count = 0;
+    std::array<std::filesystem::path, 5> images;
+    bool alpha_blend = false, double_sided = false;
+};
+// Packed XYZ, normal XYZ, RGBA, UV, metallic/roughness/normalScale/AO,
+// emissive RGB, alphaMode/cutoff (21 floats). Textures bind per draw.
+[[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
+                                std::span<const PbrDraw> draws) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 
 } // namespace art::qhwi_adapter

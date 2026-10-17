@@ -35,3 +35,8 @@ ctest --test-dir out/build/windows-importer -C Debug -R '^importer\\.' --output-
 - [Architecture rules](../../docs/architecture/ARC-002-module-boundaries.md)
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
+
+The preview report also exposes UV0, vertex colors, primitive draw ranges and five
+material image references with factors, alpha and double-sided settings. It keeps
+all material texture dependencies in the CPU registry. Current preview limitations
+are documented in [Sponza preview](../../docs/sponza-preview.md).

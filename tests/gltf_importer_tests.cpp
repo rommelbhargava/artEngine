@@ -21,6 +21,18 @@ TEST_CASE("glTF importer registers ready CPU assets and dependency references", 
     REQUIRE(imported.Value().materials.size() == 1);
     REQUIRE(imported.Value().meshes.size() == 1);
     REQUIRE(imported.Value().primitive_count == 1);
+    REQUIRE(imported.Value().primitives.size() == 1);
+    const auto& draw = imported.Value().primitives[0];
+    CHECK(draw.first_index == 0);
+    CHECK(draw.index_count == 3);
+    CHECK(draw.first_vertex == 0);
+    CHECK(draw.vertex_count == 3);
+    CHECK(draw.metallic == 0.25f);
+    CHECK(draw.roughness == 0.75f);
+    CHECK(draw.images[0] == Fixture("texture.png"));
+    CHECK(draw.images[1].empty());
+    CHECK(draw.alpha_mode == 0);
+    CHECK(imported.Value().texcoords == std::vector<float>{0,0,0,0,0,0});
     REQUIRE(imported.Value().base_colors == std::vector<float>{1,0,0,1, 1,0,0,1, 1,0,0,1});
 
     const auto texture = imported.Value().textures.front();
@@ -49,4 +61,22 @@ TEST_CASE("glTF importer reports malformed and missing-buffer sources without re
     REQUIRE_FALSE(missing);
     REQUIRE(missing.GetError().code == ErrorCode::ImportFailed);
     REQUIRE(missing_registry.Size() == 0);
+}
+
+
+TEST_CASE("glTF importer preserves PBR maps UVs and alpha mask parameters", "[importer]") {
+    AssetRegistry registry;
+    auto imported = GltfImporter::ImportFile(Fixture("pbr-channels.gltf"), registry);
+    REQUIRE(imported);
+    REQUIRE(imported.Value().primitives.size() == 1);
+    const auto& draw=imported.Value().primitives[0];
+    for (const auto& image : draw.images) CHECK(image == Fixture("texture.png"));
+    CHECK(draw.normal_scale == 0.6f);
+    CHECK(draw.occlusion_strength == 0.8f);
+    CHECK(draw.emissive == std::array<float,3>{0.1f,0.2f,0.3f});
+    CHECK(draw.alpha_mode == 1);
+    CHECK(draw.alpha_cutoff == 0.4f);
+    CHECK(draw.double_sided);
+    CHECK(imported.Value().base_colors == std::vector<float>{0.5f,0,0,0.75f, 0.5f,0,0,0.75f, 0.5f,0,0,0.75f});
+    CHECK(imported.Value().texcoords == std::vector<float>{0,0,1,0,0,1});
 }

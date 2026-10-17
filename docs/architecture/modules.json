@@ -208,7 +208,7 @@
         "diagnostics",
         "rhi"
       ],
-      "external": ["qhwi"],
+      "external": ["qhwi", "art_windows_windowscodecs", "art_windows_ole32"],
       "required": "optional"
     },
     {

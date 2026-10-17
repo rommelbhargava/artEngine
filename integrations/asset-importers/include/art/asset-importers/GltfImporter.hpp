@@ -3,6 +3,7 @@
 #include <art/asset-core/AssetRegistry.hpp>
 #include <art/core/Result.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -11,6 +12,16 @@
 namespace art::import {
 using asset::AssetId;
 using asset::AssetRegistry;
+struct GltfPrimitive {
+    std::uint32_t first_index = 0, index_count = 0, first_vertex = 0, vertex_count = 0;
+    // Base color, metallic/roughness, normal, occlusion, emissive image paths.
+    std::array<std::filesystem::path, 5> images;
+    float metallic = 1, roughness = 1, normal_scale = 1, occlusion_strength = 1;
+    std::array<float, 3> emissive{};
+    int alpha_mode = 0; // 0 opaque, 1 mask, 2 blend
+    float alpha_cutoff = 0.5f;
+    bool double_sided = false;
+};
 struct GltfImportReport {
     AssetId scene;
     std::vector<AssetId> meshes;
@@ -25,6 +36,8 @@ struct GltfImportReport {
     std::vector<float> normals;
     // Linear RGBA base-color factors expanded per vertex for the preview.
     std::vector<float> base_colors;
+    std::vector<float> texcoords;
+    std::vector<GltfPrimitive> primitives;
     std::vector<std::uint32_t> indices;
 };
 

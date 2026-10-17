@@ -507,7 +507,7 @@ Acceptance criteria:
 - metallic/roughness/base-color/normal/occlusion/emissive/alpha data renders using documented Cook-Torrance/GGX/Smith/Schlick baseline
 - tone mapping and presentation work.
 
-Evidence: `RenderScene` owns validated geometry, normals and per-vertex glTF base-color factors. The QHWI viewer supports fly input, depth and a Slang material-factor shader with Reinhard tone mapping and sRGB output. The importer fixture verifies exact RGBA factor preservation (18 assertions across two tests). Sponza runs on the W7800 without console debug warnings after enabling QHWI buffer-state tracking. Material textures, the full PBR baseline and incremental GPU scene caches remain open.
+Evidence: The QHWI viewer now uses per-primitive five-map glTF material descriptors and a Slang Cook-Torrance/GGX/correlated-Smith/Schlick shader, normal mapping, AO strength, emissive, vertex color, alpha modes, mipmapped textures and tone mapping. Sponza prepares 103 draws and 72 textures on the W7800 and exits successfully without console debug warnings. Importer tests pass 44 assertions across three cases; standalone CPU image checks pass. See docs/sponza-preview.md for scope and limits. Reference-image material verification, graph integration, environment lighting and incremental scene caches remain open.
 
 ### REN-002
 

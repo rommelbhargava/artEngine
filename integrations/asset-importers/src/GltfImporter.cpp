@@ -3,6 +3,7 @@
 
 #include <art/asset-importers/GltfImporter.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -100,10 +101,12 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
         auto asset = registry.Register({NameOr(material.name, "material", index, path), AssetKind::Material, path.string()});
         if (!asset) return Result<GltfImportReport>::Failure(std::move(asset).GetError());
         material_ids[index] = asset.Value();
-        if (material.has_pbr_metallic_roughness && material.pbr_metallic_roughness.base_color_texture.texture) {
-            const auto* first = document->textures;
-            const auto* texture = material.pbr_metallic_roughness.base_color_texture.texture;
-            auto dependency = texture_ids[static_cast<std::size_t>(texture - first)];
+        const cgltf_texture_view* material_views[]{&material.pbr_metallic_roughness.base_color_texture,
+            &material.pbr_metallic_roughness.metallic_roughness_texture, &material.normal_texture,
+            &material.occlusion_texture, &material.emissive_texture};
+        for (const auto* view : material_views) {
+            if (!view->texture) continue;
+            const auto dependency = texture_ids[static_cast<std::size_t>(view->texture - document->textures)];
             auto added = registry.AddDependency(asset.Value(), dependency);
             if (!added) return Result<GltfImportReport>::Failure(std::move(added).GetError());
         }
@@ -158,16 +161,46 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
             Append(payload, indices);
             const cgltf_accessor* positions = nullptr;
             const cgltf_accessor* normals = nullptr;
+            const cgltf_accessor* texcoords = nullptr;
+            const cgltf_accessor* vertex_colors = nullptr;
             for (cgltf_size attribute_index = 0; attribute_index < primitive.attributes_count; ++attribute_index) {
                 const auto& attribute = primitive.attributes[attribute_index];
                 if (attribute.type == cgltf_attribute_type_position) {
                     positions = attribute.data;
                 }
                 if (attribute.type == cgltf_attribute_type_normal) normals = attribute.data;
+                if (attribute.type == cgltf_attribute_type_texcoord && attribute.index == 0) texcoords = attribute.data;
+                if (attribute.type == cgltf_attribute_type_color && attribute.index == 0) vertex_colors = attribute.data;
             }
             if (!positions)
                 return Result<GltfImportReport>::Failure(ImportError("Mesh primitive is missing POSITION data", path));
             const auto base_vertex = static_cast<std::uint32_t>(report.positions.size() / 3);
+            GltfPrimitive draw;
+            draw.first_index = static_cast<std::uint32_t>(report.indices.size());
+            draw.first_vertex = base_vertex;
+            draw.vertex_count = static_cast<std::uint32_t>(positions->count);
+            if (const auto* material = primitive.material) {
+                const auto& pbr = material->pbr_metallic_roughness;
+                draw.metallic = pbr.metallic_factor; draw.roughness = pbr.roughness_factor;
+                draw.normal_scale = material->normal_texture.scale;
+                draw.occlusion_strength = material->occlusion_texture.scale;
+                std::copy_n(material->emissive_factor, 3, draw.emissive.begin());
+                draw.alpha_mode = material->alpha_mode == cgltf_alpha_mode_mask ? 1 : material->alpha_mode == cgltf_alpha_mode_blend ? 2 : 0;
+                draw.alpha_cutoff = material->alpha_cutoff;
+                draw.double_sided = material->double_sided;
+                const cgltf_texture_view* views[]{&pbr.base_color_texture, &pbr.metallic_roughness_texture,
+                    &material->normal_texture, &material->occlusion_texture, &material->emissive_texture};
+                for (std::size_t slot = 0; slot < 5; ++slot) {
+                    const auto& view = *views[slot];
+                    if (!view.texture) continue;
+                    // Reject unsupported coordinate/image sources explicitly instead of
+                    // presenting a plausible material with the wrong texture mapping.
+                    if (view.texcoord != 0 || view.has_transform || !view.texture->image || !view.texture->image->uri)
+                        return Result<GltfImportReport>::Failure(ImportError("Preview requires external images with TEXCOORD_0 and no texture transform", path));
+                    draw.images[slot] = path.parent_path() / view.texture->image->uri;
+                }
+            }
+
             for (cgltf_size vertex_index = 0; vertex_index < positions->count; ++vertex_index) {
                 float position[3]{};
                 if (!cgltf_accessor_read_float(positions, vertex_index, position, 3))
@@ -180,7 +213,19 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 const float white[4]{1, 1, 1, 1};
                 const float* color = primitive.material && primitive.material->has_pbr_metallic_roughness
                     ? primitive.material->pbr_metallic_roughness.base_color_factor : white;
-                report.base_colors.insert(report.base_colors.end(), color, color + 4);
+                float tinted[4]{color[0], color[1], color[2], color[3]};
+                if (vertex_colors) {
+                    float vertex_color[4]{1,1,1,1};
+                    const auto components=cgltf_num_components(vertex_colors->type);
+                    if (!cgltf_accessor_read_float(vertex_colors,vertex_index,vertex_color,components))
+                        return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF COLOR_0",path));
+                    for (unsigned c=0;c<4;++c) tinted[c]*=vertex_color[c];
+                }
+                report.base_colors.insert(report.base_colors.end(), tinted, tinted + 4);
+                float uv[2]{};
+                if (texcoords && !cgltf_accessor_read_float(texcoords, vertex_index, uv, 2))
+                    return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF TEXCOORD_0", path));
+                report.texcoords.insert(report.texcoords.end(), uv, uv + 2);
                 transformNormal(normal);
                 report.normals.insert(report.normals.end(), std::begin(normal), std::end(normal));
             }
@@ -197,6 +242,8 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 auto added = registry.AddDependency(asset.Value(), material_ids[material_index]);
                 if (!added) return Result<GltfImportReport>::Failure(std::move(added).GetError());
             }
+            draw.index_count = static_cast<std::uint32_t>(report.indices.size()) - draw.first_index;
+            report.primitives.push_back(std::move(draw));
             ++report.primitive_count;
         }
         auto ready = Ready(registry, asset.Value(), std::move(payload));

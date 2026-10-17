@@ -346,13 +346,13 @@ Acceptance criteria:
 - Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
 - capability matrix and permanent-adoption or replacement ADR are published.
 
-Evidence: QHWI D3D12 library compiled only after locally supplied shader tooling, but its upstream CMake silently acquired D3D12/PIX packages through FetchContent. The QHWI-only direction requires an artEngine-owned offline wrapper before adapter or GPU acceptance can begin; see docs/qhwi-adoption-gate.md.
+Evidence: artEngine now vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface and presents a resize-safe clear frame. Upload/readback, shader pipeline and triangle acceptance remain open.
 
 ### D3D12-001
 
 **Implement native D3D12 RHI adapter**
 
-Milestone: M2 · Priority: P0 · Status: In Progress · Owner: d3d12-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Superseded · Owner: d3d12-adapter · Assignee: Unassigned.
 
 Dependencies: RHI-001, ADR-009.
 
@@ -362,13 +362,13 @@ Acceptance criteria:
 - buffer upload/readback, submitted ordering and deferred retirement have executable hardware evidence
 - adapter records OS, SDK, adapter, driver and capability outcomes; unsupported platforms configure without it.
 
-Evidence: ADR-009 replaces the failed QHWI path. The first hardware device/direct-queue/fence probe passes; resource, submission and retirement validation remains. See docs/d3d12-probe-validation.md.
+Evidence: Superseded by the QHWI-only production decision. The historical direct D3D12 prototype remains available for reference but is excluded when ART_ENABLE_QHWI is enabled.
 
 ### D3D12-002
 
 **Present first clear frame**
 
-Milestone: M2 · Priority: P0 · Status: Backlog · Owner: d3d12-adapter, viewer · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Superseded · Owner: d3d12-adapter, viewer · Assignee: Unassigned.
 
 Dependencies: D3D12-001.
 
@@ -378,7 +378,7 @@ Acceptance criteria:
 - a minimal Windows viewer presents a clear frame and records adapter/driver evidence
 - resize and teardown produce no validation errors.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: Superseded by the QHWI presentation path in QHWI-002.
 
 ### MEM-001
 

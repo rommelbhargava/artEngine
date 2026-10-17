@@ -177,6 +177,10 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 float normal[3]{0.0f, 1.0f, 0.0f};
                 if (normals && !cgltf_accessor_read_float(normals, vertex_index, normal, 3))
                     return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF NORMAL accessor", path));
+                const float white[4]{1, 1, 1, 1};
+                const float* color = primitive.material && primitive.material->has_pbr_metallic_roughness
+                    ? primitive.material->pbr_metallic_roughness.base_color_factor : white;
+                report.base_colors.insert(report.base_colors.end(), color, color + 4);
                 transformNormal(normal);
                 report.normals.insert(report.normals.end(), std::begin(normal), std::end(normal));
             }

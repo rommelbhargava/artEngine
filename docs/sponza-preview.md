@@ -28,3 +28,20 @@ On 2026-10-17, the viewer imported the supplied `Sponza.gltf` on Windows x64:
 The preview now uses a depth attachment, fixed perspective framing and imported
 normal-based directional lighting. Node transforms, material textures and PBR are
 still renderer work, so this evidence does not claim PBR-complete Sponza rendering.
+
+## Material-factor preview and fly input
+
+The viewer now carries linear glTF `baseColorFactor` RGBA values through
+`RenderScene` into a dedicated Slang material shader. The shader applies diffuse
+lighting, Reinhard tone mapping and sRGB encoding for the UNORM swapchain.
+Texture images, metallic/roughness evaluation, normal maps and alpha handling
+remain REN-001 work; this is not the complete PBR baseline.
+
+Click the viewer to focus it. WASD moves horizontally, Q/E moves vertically,
+arrow keys look and R resets the camera. The fly path updates the vertex buffer
+through QHWI with automatic resource-state tracking enabled.
+
+Validation: the importer fixture preserves red RGBA factors for every vertex
+(18 assertions across two importer tests). A one-second Sponza run completed on
+the W7800 with no QHWI debug warnings in its console output. Keyboard movement
+has not been automatically exercised by that smoke run.

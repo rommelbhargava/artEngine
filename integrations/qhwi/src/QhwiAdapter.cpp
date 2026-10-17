@@ -41,7 +41,7 @@ bool RunDeviceProbe() noexcept {
 
 bool RunGeometry(std::span<const float> positions,
                  std::span<const std::uint32_t> indices, bool lit, bool fly = false) noexcept {
-    const std::size_t floatsPerVertex = lit ? 6 : 3;
+    const std::size_t floatsPerVertex = fly ? 10 : lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
     qhwi::Context::Description contextDescription;
     contextDescription.setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12);
@@ -76,8 +76,8 @@ bool RunGeometry(std::span<const float> positions,
         input.read(reinterpret_cast<char*>(bytes.data()), size);
         return bytes;
     };
-    const auto vertexDxil = readShader(lit ? "scene_vs.dxil" : "triangle_vs.dxil");
-    const auto pixelDxil = readShader(lit ? "scene_ps.dxil" : "triangle_ps.dxil");
+    const auto vertexDxil = readShader(fly ? "material_vs.dxil" : lit ? "scene_vs.dxil" : "triangle_vs.dxil");
+    const auto pixelDxil = readShader(fly ? "material_ps.dxil" : lit ? "scene_ps.dxil" : "triangle_ps.dxil");
     if (vertexDxil.empty() || pixelDxil.empty()) return false;
     auto vertexShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"), vertexDxil.data(), vertexDxil.size());
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
@@ -87,6 +87,8 @@ bool RunGeometry(std::span<const float> positions,
         .format = qhwi::Format::eRgb32Float, .offset = 0, .stride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex)});
     if (lit) inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "NORMAL", .semanticIndex = 0, .binding = 0,
         .format = qhwi::Format::eRgb32Float, .offset = sizeof(float) * 3, .stride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex)});
+    if (fly) inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "COLOR", .semanticIndex = 0, .binding = 0,
+        .format = qhwi::Format::eRgba32Float, .offset = sizeof(float) * 6, .stride = sizeof(float) * 10});
     auto pipeline = device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
@@ -199,7 +201,7 @@ bool RunGeometry(std::span<const float> positions,
             if (GetAsyncKeyState('D') & 0x8000) { cameraX+=std::cos(yaw)*speed; cameraZ+=std::sin(yaw)*speed; }
             if (GetAsyncKeyState('Q') & 0x8000) cameraY-=speed; if (GetAsyncKeyState('E') & 0x8000) cameraY+=speed;
             }
-            if (fly) { flyVertices.resize(positions.size()); const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch); for(std::size_t i=0;i<positions.size();i+=6){ const float dx=positions[i]-cameraX,dy=positions[i+1]-cameraY,dz=positions[i+2]-cameraZ; const float vx=cy*dx+sy*dz, vy=-sy*sp*dx+cp*dy+cy*sp*dz, depth=sy*cp*dx+sp*dy-cy*cp*dz; const float inv=1.f/std::max(depth,.05f); flyVertices[i]=vx*inv/(.75f*(pendingWidth/(float)pendingHeight)); flyVertices[i+1]=vy*inv/.75f; flyVertices[i+2]=std::clamp((depth-.05f)/5.f,0.f,1.f); flyVertices[i+3]=cy*positions[i+3]+sy*positions[i+5]; flyVertices[i+4]=-sy*sp*positions[i+3]+cp*positions[i+4]+cy*sp*positions[i+5]; flyVertices[i+5]=sy*cp*positions[i+3]+sp*positions[i+4]-cy*cp*positions[i+5]; } }
+            if (fly) { flyVertices.assign(positions.begin(), positions.end()); const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch); for(std::size_t i=0;i<positions.size();i+=floatsPerVertex){ const float dx=positions[i]-cameraX,dy=positions[i+1]-cameraY,dz=positions[i+2]-cameraZ; const float vx=cy*dx+sy*dz, vy=-sy*sp*dx+cp*dy+cy*sp*dz, depth=sy*cp*dx+sp*dy-cy*cp*dz; const float inv=1.f/std::max(depth,.05f); flyVertices[i]=vx*inv/(.75f*(pendingWidth/(float)pendingHeight)); flyVertices[i+1]=vy*inv/.75f; flyVertices[i+2]=std::clamp((depth-.05f)/5.f,0.f,1.f); flyVertices[i+3]=cy*positions[i+3]+sy*positions[i+5]; flyVertices[i+4]=-sy*sp*positions[i+3]+cp*positions[i+4]+cy*sp*positions[i+5]; flyVertices[i+5]=sy*cp*positions[i+3]+sp*positions[i+4]-cy*cp*positions[i+5]; } }
             swapchain->acquireNextImage();
             auto frameCommandList = device->createCommandList(queue.Get(),
                 {.name = "clear_frame_loop", .supportsAutomaticBarriers = true});

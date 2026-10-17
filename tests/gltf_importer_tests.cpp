@@ -21,6 +21,7 @@ TEST_CASE("glTF importer registers ready CPU assets and dependency references", 
     REQUIRE(imported.Value().materials.size() == 1);
     REQUIRE(imported.Value().meshes.size() == 1);
     REQUIRE(imported.Value().primitive_count == 1);
+    REQUIRE(imported.Value().base_colors == std::vector<float>{1,0,0,1, 1,0,0,1, 1,0,0,1});
 
     const auto texture = imported.Value().textures.front();
     const auto material = imported.Value().materials.front();

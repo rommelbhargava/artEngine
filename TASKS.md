@@ -497,7 +497,7 @@ Evidence: `art_scene_core` supplies scene-scoped generation handles, recursive h
 
 **Build render scene and PBR baseline**
 
-Milestone: M4 · Priority: P0 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: In Progress · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: SCENE-001, IMPORT-001, RG-002.
 
@@ -507,7 +507,7 @@ Acceptance criteria:
 - metallic/roughness/base-color/normal/occlusion/emissive/alpha data renders using documented Cook-Torrance/GGX/Smith/Schlick baseline
 - tone mapping and presentation work.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `RenderScene` owns validated geometry, normals and per-vertex glTF base-color factors. The QHWI viewer supports fly input, depth and a Slang material-factor shader with Reinhard tone mapping and sRGB output. The importer fixture verifies exact RGBA factor preservation (18 assertions across two tests). Sponza runs on the W7800 without console debug warnings after enabling QHWI buffer-state tracking. Material textures, the full PBR baseline and incremental GPU scene caches remain open.
 
 ### REN-002
 

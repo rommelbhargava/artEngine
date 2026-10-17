@@ -23,6 +23,8 @@ struct GltfImportReport {
     // Packed XYZ normals aligned with positions. Missing source normals use an
     // explicit up-vector fallback so renderers can always form a shaded input.
     std::vector<float> normals;
+    // Linear RGBA base-color factors expanded per vertex for the preview.
+    std::vector<float> base_colors;
     std::vector<std::uint32_t> indices;
 };
 

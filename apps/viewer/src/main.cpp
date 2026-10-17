@@ -10,19 +10,20 @@
 #include <vector>
 
 namespace {
-std::vector<float> MakePreviewVertices(const std::vector<float>& source, const std::vector<float>& normals) {
-    if (source.empty() || normals.size() != source.size()) return {};
+std::vector<float> MakePreviewVertices(const std::vector<float>& source, const std::vector<float>& normals, const std::vector<float>& colors) {
+    if (source.empty() || normals.size() != source.size() || colors.size() != source.size() / 3 * 4) return {};
     std::array<float, 3> minimum{source[0], source[1], source[2]}, maximum = minimum;
     for (std::size_t i = 0; i < source.size(); i += 3) for (int axis = 0; axis < 3; ++axis) {
         minimum[axis] = std::min(minimum[axis], source[i + axis]); maximum[axis] = std::max(maximum[axis], source[i + axis]);
     }
     const float scale = std::max({maximum[0]-minimum[0], maximum[1]-minimum[1], maximum[2]-minimum[2], 0.001f});
-    std::vector<float> preview; preview.reserve(source.size() * 2);
+    std::vector<float> preview; preview.reserve(source.size() / 3 * 10);
     for (std::size_t i=0;i<source.size();i+=3) {
         preview.push_back((source[i]-(minimum[0]+maximum[0])*.5f)/scale);
         preview.push_back((source[i+1]-(minimum[1]+maximum[1])*.5f)/scale);
         preview.push_back((source[i+2]-(minimum[2]+maximum[2])*.5f)/scale);
         preview.insert(preview.end(), normals.begin()+i, normals.begin()+i+3);
+        preview.insert(preview.end(), colors.begin()+i/3*4, colors.begin()+i/3*4+4);
     }
     return preview;
 }
@@ -53,13 +54,13 @@ int main() {
         return 1;
     }
     art::renderer::RenderScene render_scene;
-    const auto synchronized = render_scene.ReplaceGeometry(imported.Value().positions, imported.Value().normals, imported.Value().indices);
+    const auto synchronized = render_scene.ReplaceGeometry(imported.Value().positions, imported.Value().normals, imported.Value().indices, imported.Value().base_colors);
     if (!synchronized) {
         std::cerr << "Renderer rejected glTF geometry\n";
         return 1;
     }
     const auto& geometry = render_scene.Geometry();
-    const auto preview = MakePreviewVertices(geometry.positions, geometry.normals);
+    const auto preview = MakePreviewVertices(geometry.positions, geometry.normals, geometry.base_colors);
     if (!art::qhwi_adapter::RunIndexedFlyGeometry(preview, geometry.indices)) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;

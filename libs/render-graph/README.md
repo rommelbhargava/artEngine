@@ -1,6 +1,6 @@
 # render-graph
 
-Status: Planned implementation. Layer: 4. Proposed target: `art_render_graph`.
+Status: RG-001 in progress. Layer: 4. Target: `art_render_graph`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,10 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: RG-001, RG-002. Acceptance: Compiler tests detect undefined reads and cycles; graphics-queue execution has correct barriers and safe retirement.
 
-ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
+`RenderGraph` now compiles imported and transient resource access declarations
+into a stable topological pass plan. It rejects unknown resources, transient
+reads before a write, invalid explicit dependencies and dependency cycles.
+Barrier planning, physical allocation and queue execution remain RG-002 work.
 
 ## References
 

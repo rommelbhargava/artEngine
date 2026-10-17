@@ -11,9 +11,11 @@ public:
     art::Result<art::rhi::BufferHandle> CreateBuffer(const art::rhi::BufferDesc&) override {
         return art::Result<art::rhi::BufferHandle>::Success({1, ++next_buffer, 1});
     }
-    art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { return art::Result<art::rhi::TextureHandle>::Failure(art::Error{art::ErrorCode::Unsupported}); }
+    art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override {
+        return art::Result<art::rhi::TextureHandle>::Success({1, ++next_texture, 1});
+    }
     art::Result<void> DestroyBuffer(art::rhi::BufferHandle buffer) override { destroyed.push_back(buffer); return art::Result<void>::Success(); }
-    art::Result<void> DestroyTexture(art::rhi::TextureHandle) override { return art::Result<void>::Success(); }
+    art::Result<void> DestroyTexture(art::rhi::TextureHandle texture) override { destroyed_textures.push_back(texture); return art::Result<void>::Success(); }
     art::Result<void> WriteBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<const std::byte>) override { return art::Result<void>::Success(); }
     art::Result<void> ReadBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<std::byte>) override { return art::Result<void>::Success(); }
     art::Result<std::unique_ptr<art::rhi::ICommandList>> CreateCommandList(art::rhi::QueueHandle) override { return art::Result<std::unique_ptr<art::rhi::ICommandList>>::Failure(art::Error{art::ErrorCode::Unsupported}); }
@@ -24,8 +26,10 @@ public:
     art::rhi::Capabilities capabilities{};
     art::rhi::QueueHandle queue{1, 1, 1};
     std::uint32_t next_buffer = 0;
+    std::uint32_t next_texture = 0;
     std::uint64_t completed = 0;
     std::vector<art::rhi::BufferHandle> destroyed;
+    std::vector<art::rhi::TextureHandle> destroyed_textures;
 };
 }
 
@@ -51,4 +55,21 @@ TEST_CASE("GPU memory rejects allocations beyond their memory-class budget", "[g
     auto overflow = memory.AllocateBuffer({.size_bytes = 1, .memory = art::rhi::MemoryType::DeviceLocal});
     REQUIRE_FALSE(overflow);
     REQUIRE(overflow.GetError().code == art::ErrorCode::OutOfMemory);
+}
+
+
+TEST_CASE("GPU memory budgets and retires textures after their fence", "[gpu-memory]") {
+    FakeDevice device;
+    art::gpu_memory::GpuMemory memory(device, {.device_local_bytes = 80});
+    auto texture = memory.AllocateTexture({.width = 4, .height = 4, .mip_levels = 2,
+        .format = art::rhi::Format::RGBA8Unorm, .usage = art::rhi::TextureUsage::ColorAttachment});
+    REQUIRE(texture);
+    REQUIRE(texture.Value().size_bytes == 80);
+    REQUIRE_FALSE(memory.AllocateTexture({.width = 1, .height = 1, .usage = art::rhi::TextureUsage::Sampled}));
+    REQUIRE(memory.Retire(texture.Value(), {device.queue, 3}));
+    REQUIRE(memory.Collect());
+    REQUIRE(device.destroyed_textures.empty());
+    device.completed = 3;
+    REQUIRE(memory.Collect());
+    REQUIRE(device.destroyed_textures == std::vector<art::rhi::TextureHandle>{texture.Value().texture});
 }

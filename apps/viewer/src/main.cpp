@@ -26,7 +26,9 @@ std::vector<float> MakePreviewPositions(const std::vector<float>& source) {
         const float z = (source[i + 2] - (minimum[2] + maximum[2]) * 0.5f) * 1.65f / scale;
         preview.push_back(0.78f * x + 0.45f * z);
         preview.push_back(0.72f * y - 0.20f * x - 0.35f * z);
-        preview.push_back(0.0f);
+        // Preserve a stable pseudo-camera depth so the QHWI depth attachment
+        // resolves overlapping Sponza triangles instead of painter-ordering them.
+        preview.push_back(std::clamp(0.5f - 0.32f * z + 0.08f * x - 0.05f * y, 0.0f, 1.0f));
     }
     return preview;
 }

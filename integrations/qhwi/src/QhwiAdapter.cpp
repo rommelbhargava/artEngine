@@ -85,14 +85,22 @@ bool RunIndexedGeometry(std::span<const float> positions,
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
         .setRasterizerState({.cullMode = qhwi::CullMode::eNone})
+        .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = true})
         // QHWI's D3D12 swapchain currently exposes UNORM render targets.
-        .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}));
+        .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm})
+        .setDepthStencilFormat(qhwi::Format::eD32Float));
     if (!vertexShader || !pixelShader || !layout || !pipeline) return false;
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size_bytes()));
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()));
     if (!vertexBuffer || !indexBuffer) return false;
+    auto depthTexture = device->createTexture(qhwi::TextureDesc()
+        .setName("gltf_preview_depth").setWidth(960).setHeight(540)
+        .setFormat(qhwi::Format::eD32Float)
+        .setUsage(qhwi::TextureUsage_DepthStencilAttachment)
+        .setAutomaticBarriers(true));
+    if (!depthTexture) return false;
     auto upload = device->createCommandList(queue.Get(), {.name = "upload_gltf_geometry", .supportsAutomaticBarriers = true});
     if (!upload) return false;
     upload->begin(); upload->beginTransferPass();
@@ -120,7 +128,10 @@ bool RunIndexedGeometry(std::span<const float> positions,
         .storeOp = qhwi::AttachmentStoreOp::eStore};
     attachment.setTexture(swapchain->getCurrentImage());
     attachment.setClearValue({.rgba = {0.05f, 0.15f, 0.35f, 1.0f}});
-    commandList->beginRenderPass(1, &attachment, nullptr);
+    qhwi::DepthStencilAttachmentDescription depthAttachment;
+    depthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
+        .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
+    commandList->beginRenderPass(1, &attachment, &depthAttachment);
     commandList->setViewport({.w = 960.0f, .h = 540.0f});
     commandList->setScissor({.w = 960, .h = 540});
     commandList->endRenderPass();
@@ -173,7 +184,10 @@ bool RunIndexedGeometry(std::span<const float> positions,
             frameAttachment.setTexture(swapchain->getCurrentImage());
             const float phase = static_cast<float>(GetTickCount64() % 2000) / 2000.0f;
             frameAttachment.setClearValue({.rgba = {0.05f + phase * 0.15f, 0.15f, 0.35f, 1.0f}});
-            frameCommandList->beginRenderPass(1, &frameAttachment, nullptr);
+            qhwi::DepthStencilAttachmentDescription frameDepthAttachment;
+            frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
+                .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
+            frameCommandList->beginRenderPass(1, &frameAttachment, &frameDepthAttachment);
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
                                             .h = static_cast<float>(pendingHeight)});
             frameCommandList->setScissor({.w = pendingWidth, .h = pendingHeight});

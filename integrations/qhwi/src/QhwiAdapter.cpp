@@ -228,17 +228,13 @@ bool RunBufferRoundTrip() noexcept {
     constexpr std::size_t size = 64;
     std::array<std::byte, size> expected{};
     for (std::size_t i = 0; i < expected.size(); ++i) expected[i] = static_cast<std::byte>(i + 1);
-    auto upload = device->createBuffer(qhwi::BufferDesc().setName("roundtrip_upload")
-        .setHeapType(qhwi::HeapType::eUpload).setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(size));
     auto gpu = device->createBuffer(qhwi::BufferDesc().setName("roundtrip_gpu")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(size));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_ByteAddressBuffer)
+        .setSize(size).setAutomaticBarriers(true));
     auto download = device->createBuffer(qhwi::BufferDesc().setName("roundtrip_download")
-        .setHeapType(qhwi::HeapType::eDownload).setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(size));
-    if (!upload || !gpu || !download) return false;
-    void* mapped = upload->map(0, size);
-    if (!mapped) return false;
-    std::memcpy(mapped, expected.data(), size);
-    upload->unmap();
+        .setHeapType(qhwi::HeapType::eDownload).setUsage(qhwi::BufferUsage_ByteAddressBuffer)
+        .setSize(size).setAutomaticBarriers(true));
+    if (!gpu || !download) return false;
 
     auto commandList = device->createCommandList(queue.Get(),
         {.name = "buffer_roundtrip", .supportsAutomaticBarriers = true});
@@ -247,14 +243,14 @@ bool RunBufferRoundTrip() noexcept {
     commandList->begin();
     commandList->beginTransferPass();
     const qhwi::CopyBufferRegion region{0, 0, size};
-    commandList->copyBuffer(gpu.Get(), upload.Get(), region);
+    commandList->updateBuffer(gpu.Get(), 0, expected.data(), size);
     commandList->copyBuffer(download.Get(), gpu.Get(), region);
     commandList->endTransferPass();
     commandList->end();
     qhwi::CommandList* commands[] = {commandList.Get()};
     queue->executeCommandLists(1, commands, fence.Get());
     if (fence->wait().code != qhwi::ResultCode::eSuccess) return false;
-    mapped = download->map(0, size);
+    void* mapped = download->map(0, size);
     if (!mapped) return false;
     const bool matches = std::memcmp(mapped, expected.data(), size) == 0;
     download->unmap();

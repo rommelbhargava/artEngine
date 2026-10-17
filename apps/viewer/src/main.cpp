@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdlib>
 #include <filesystem>
+#include <iostream>
 #include <vector>
 
 namespace {
@@ -39,7 +40,29 @@ int main() {
     const char* scene_path = std::getenv("ART_SCENE_PATH");
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
-    if (!imported || imported.Value().primitive_count == 0 || imported.Value().indices.empty()) return 1;
+    if (!imported) {
+        std::cerr << "glTF import failed\n";
+        return 1;
+    }
+    if (imported.Value().primitive_count == 0 || imported.Value().indices.empty()) {
+        std::cerr << "glTF has no drawable triangle geometry\n";
+        return 1;
+    }
+    std::cout << "glTF loaded: " << imported.Value().primitive_count << " primitives, "
+              << imported.Value().positions.size() / 3 << " vertices, "
+              << imported.Value().indices.size() << " indices\n";
+    if (!art::qhwi_adapter::RunDeviceProbe()) {
+        std::cerr << "QHWI device probe failed\n";
+        return 1;
+    }
+    if (!art::qhwi_adapter::RunBufferRoundTrip()) {
+        std::cerr << "QHWI upload/readback validation failed\n";
+        return 1;
+    }
     const auto preview = MakePreviewPositions(imported.Value().positions);
-    return art::qhwi_adapter::RunIndexedGeometry(preview, imported.Value().indices) ? 0 : 1;
+    if (!art::qhwi_adapter::RunIndexedGeometry(preview, imported.Value().indices)) {
+        std::cerr << "QHWI glTF presentation failed\n";
+        return 1;
+    }
+    return 0;
 }

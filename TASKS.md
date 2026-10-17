@@ -346,7 +346,7 @@ Acceptance criteria:
 - Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
 - capability matrix and permanent-adoption or replacement ADR are published.
 
-Evidence: artEngine vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface, compiles Slang shaders, uploads glTF positions/indices and presents indexed geometry. `ART_SCENE_PATH` selects an external scene, including the Sponza glTF validation asset. Upload/readback, capability reporting, depth, materials and the complete hardware matrix remain open.
+Evidence: artEngine vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface, compiles Slang shaders, validates deterministic upload/readback, uploads glTF positions/indices and presents indexed geometry with depth. `ART_SCENE_PATH` selects an external scene. On 2026-10-17, the Sponza validation asset imported 103 primitives, 192,496 vertices and 786,801 indices; QHWI selected an AMD Radeon PRO W7800 (device ID `0x745e`). Capability reporting, resize validation, materials and the complete hardware matrix remain open.
 
 ### D3D12-001
 

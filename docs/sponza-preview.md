@@ -12,5 +12,18 @@ $env:ART_VIEWER_DURATION_MS = '60000'
 ```
 
 This is a geometry milestone, not the final Sponza renderer. It has no scene
-node transforms, depth buffer, camera controls, textures, material binding or
+node transforms, perspective camera controls, textures, material binding or
 lighting yet. Those are renderer and render-graph follow-up work.
+
+## Recorded validation
+
+On 2026-10-17, the viewer imported the supplied `Sponza.gltf` on Windows x64:
+
+- 103 primitives, 192,496 vertices and 786,801 indices;
+- QHWI selected AMD Radeon PRO W7800 (`0x745e`);
+- device enumeration and deterministic GPU upload/readback completed before
+  the indexed presentation path ran.
+
+The preview now uses a depth attachment. Node transforms, a perspective camera,
+materials, textures and lighting are still renderer work, so this evidence does
+not claim PBR-complete Sponza rendering.

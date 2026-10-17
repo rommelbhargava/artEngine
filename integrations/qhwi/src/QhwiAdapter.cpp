@@ -73,6 +73,7 @@ bool RunClearFrame() noexcept {
         .loadOp = qhwi::AttachmentLoadOp::eClear,
         .storeOp = qhwi::AttachmentStoreOp::eStore};
     attachment.setTexture(swapchain->getCurrentImage());
+    attachment.setClearValue({.rgba = {0.05f, 0.15f, 0.35f, 1.0f}});
     commandList->beginRenderPass(1, &attachment, nullptr);
     commandList->setViewport({.w = 960.0f, .h = 540.0f});
     commandList->setScissor({.w = 960, .h = 540});
@@ -86,12 +87,28 @@ bool RunClearFrame() noexcept {
 
     const ULONGLONG deadline = GetTickCount64() + 3000;
     bool running = true;
+    bool resized = false;
+    UINT pendingWidth = 960;
+    UINT pendingHeight = 540;
     while (running && GetTickCount64() < deadline) {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) running = false;
+            if (message.message == WM_SIZE && message.wParam != SIZE_MINIMIZED) {
+                pendingWidth = LOWORD(message.lParam);
+                pendingHeight = HIWORD(message.lParam);
+                resized = pendingWidth > 0 && pendingHeight > 0;
+            }
             TranslateMessage(&message);
             DispatchMessageW(&message);
+        }
+        if (resized) {
+            queue->waitForIdle();
+            const auto surface = qhwi::ext::toWindowSurface(window,
+                static_cast<int>(pendingWidth), static_cast<int>(pendingHeight));
+            device->setWindowSurface(surface);
+            swapchain->resize(surface);
+            resized = false;
         }
         Sleep(10);
     }

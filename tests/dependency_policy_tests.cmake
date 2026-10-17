@@ -36,6 +36,8 @@ function(expect_policy name data expected)
 endfunction()
 
 expect_policy(valid "${valid}" pass)
+string(REPLACE "1.2.3" "1.2.3b" maintenance "${valid}")
+expect_policy(maintenance "${maintenance}" pass)
 string(REPLACE "1.2.3" "main" floating "${valid}")
 expect_policy(floating "${floating}" "exact release version")
 string(REPLACE "${fixture_hash}" "abc" missing_hash "${valid}")

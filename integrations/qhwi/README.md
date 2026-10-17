@@ -32,3 +32,10 @@ The viewer runs device and upload/readback preflight before presentation, report
 - [Architecture rules](../../docs/architecture/ARC-002-module-boundaries.md)
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
+
+## Viewer instrumentation
+
+The private Dear ImGui renderer uses QHWI command lists and Slang shaders.
+Tracy CPU/GPU instrumentation is on demand and restricted to localhost.
+Dependency source archives are pinned and retained for offline builds.
+See [viewer profiling](../../docs/viewer-profiling.md) for metrics and validation.

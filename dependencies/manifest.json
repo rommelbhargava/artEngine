@@ -28,6 +28,34 @@
       "configurations": [
         "engine"
       ]
+    },
+    {
+      "name": "imgui",
+      "version": "1.91.9b",
+      "url": "https://codeload.github.com/ocornut/imgui/tar.gz/f5befd2d29e66809cd1110a152e375a7f1981f06",
+      "sha256": "85f4ce357df05bcc331b587f01976f47fb55f19fadf477a7907289686bc3f4c8",
+      "license": "MIT",
+      "license_file": "licenses/imgui.txt",
+      "owner": "qhwi-adapter",
+      "purpose": "Private Dear ImGui QHWI performance overlay",
+      "update_policy": "Verify immutable upstream revision, archive hash and retained license; run offline viewer builds and profiling/overlay validation.",
+      "configurations": [
+        "engine"
+      ]
+    },
+    {
+      "name": "tracy",
+      "version": "0.11.1",
+      "url": "https://codeload.github.com/wolfpld/tracy/tar.gz/5d542dc09f3d9378d005092a4ad446bd405f819a",
+      "sha256": "ab47dbd7c7f1364015f0fb2e5afe767bb86997783bbfdd6cb6d366b47f0a94ac",
+      "license": "BSD-3-Clause",
+      "license_file": "licenses/tracy.txt",
+      "owner": "qhwi-adapter",
+      "purpose": "Private Tracy viewer CPU/GPU profiling client",
+      "update_policy": "Verify immutable upstream revision, archive hash and retained license; run offline viewer builds and profiling/overlay validation.",
+      "configurations": [
+        "engine"
+      ]
     }
   ],
   "ci_actions": [

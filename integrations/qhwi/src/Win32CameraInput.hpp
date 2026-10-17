@@ -38,6 +38,7 @@ public:
             registered_ = false;
         }
     }
+    bool IsLooking() const noexcept { return looking_; }
     CameraFrameInput Consume() {
         frame_.focused = window_ && GetFocus() == window_ && !IsIconic(window_);
         const auto held=[&](unsigned key) { return keys_[key] ? 1.f : 0.f; };

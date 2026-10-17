@@ -20,7 +20,9 @@ set(QHWI_ENABLE_VULKAN_BACKEND OFF CACHE BOOL "" FORCE)
 set(QHWI_ENABLE_PIX_SUPPORT OFF CACHE BOOL "" FORCE)
 set(QHWI_ENABLE_SER OFF CACHE BOOL "" FORCE)
 set(QHWI_ENABLE_COMPRESSED_STORAGE OFF CACHE BOOL "" FORCE)
-set(QHWI_ENABLE_TRACY OFF CACHE BOOL "" FORCE)
+include("${CMAKE_CURRENT_SOURCE_DIR}/ViewerDependencies.cmake")
+set(QHWI_ENABLE_TRACY ${ART_ENABLE_TRACY} CACHE BOOL "" FORCE)
+set(QHWI_TRACY_GPU_BACKEND "dx12" CACHE STRING "" FORCE)
 set(QHWI_BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 set(QHWI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(QHWI_BUILD_SHADERS OFF CACHE BOOL "" FORCE)
@@ -74,11 +76,26 @@ foreach(stage IN ITEMS vs ps)
             -o "${ART_QHWI_SHADER_DIR}/pbr_${stage}.dxil"
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang")
 endforeach()
+foreach(stage IN ITEMS vs ps)
+    if(stage STREQUAL "vs")
+        set(entry vertexMain)
+        set(shader_stage vertex)
+    else()
+        set(entry fragmentMain)
+        set(shader_stage fragment)
+    endif()
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/overlay_${stage}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/overlay.slang"
+            -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
+            -o "${ART_QHWI_SHADER_DIR}/overlay_${stage}.dxil"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/overlay.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang")
+endforeach()
 add_custom_target(art_qhwi_shaders DEPENDS
     "${ART_QHWI_SHADER_DIR}/triangle_vs.dxil" "${ART_QHWI_SHADER_DIR}/triangle_ps.dxil"
     "${ART_QHWI_SHADER_DIR}/scene_vs.dxil" "${ART_QHWI_SHADER_DIR}/scene_ps.dxil"
     "${ART_QHWI_SHADER_DIR}/material_vs.dxil" "${ART_QHWI_SHADER_DIR}/material_ps.dxil"
-    "${ART_QHWI_SHADER_DIR}/pbr_vs.dxil" "${ART_QHWI_SHADER_DIR}/pbr_ps.dxil")
+    "${ART_QHWI_SHADER_DIR}/pbr_vs.dxil" "${ART_QHWI_SHADER_DIR}/pbr_ps.dxil"
+    "${ART_QHWI_SHADER_DIR}/overlay_vs.dxil" "${ART_QHWI_SHADER_DIR}/overlay_ps.dxil")
 
 foreach(sdk_library IN ITEMS windowscodecs ole32)
     add_library(art_windows_${sdk_library} UNKNOWN IMPORTED GLOBAL)
@@ -109,4 +126,19 @@ target_compile_features(art_qhwi_camera_check PRIVATE cxx_std_20)
 if(BUILD_TESTING)
     set_target_properties(art_qhwi_camera_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
     add_test(NAME art.qhwi_camera_check COMMAND art_qhwi_camera_check)
+endif()
+
+if(ART_ENABLE_VIEWER_UI)
+    target_sources(art_qhwi_adapter PRIVATE src/PerformanceOverlay.cpp)
+    target_link_libraries(art_qhwi_adapter PRIVATE art_imgui)
+    if(MSVC)
+        target_compile_options(art_qhwi_adapter PRIVATE "/I${ART_IMGUI_SOURCE}" "/I${ART_IMGUI_SOURCE}/backends")
+    else()
+        target_compile_options(art_qhwi_adapter PRIVATE "-isystem${ART_IMGUI_SOURCE}" "-isystem${ART_IMGUI_SOURCE}/backends")
+    endif()
+    target_compile_definitions(art_qhwi_adapter PRIVATE ART_VIEWER_UI=1)
+endif()
+if(ART_ENABLE_TRACY)
+    target_link_libraries(art_qhwi_adapter PRIVATE Tracy::TracyClient)
+    target_compile_definitions(art_qhwi_adapter PRIVATE ART_VIEWER_TRACY=1)
 endif()

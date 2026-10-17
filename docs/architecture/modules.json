@@ -208,7 +208,7 @@
         "diagnostics",
         "rhi"
       ],
-      "external": ["qhwi", "art_windows_windowscodecs", "art_windows_ole32"],
+      "external": ["qhwi", "art_windows_windowscodecs", "art_windows_ole32", "Tracy::TracyClient", "Threads::Threads", "art_windows_dwmapi"],
       "required": "optional"
     },
     {

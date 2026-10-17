@@ -2899,7 +2899,7 @@ void qhwi::D3dCommandList::dispatchRaysIndirect(Buffer* buffer)
 
 void qhwi::D3dCommandList::pushConstants(PipelineLayout* pipelineLayout, PipelineBindPoint pipelineBindPoint, const void* data, uint32_t index)
 {
-    QHWI_PROFILE_SCOPE_NAMED_COLOR("CommandList::pushConstants", QHWI_COLOR_COMMAND_LIST)
+    QHWI_PROFILE_SCOPE_NAMED_COLOR("CommandList::pushConstants", QHWI_COLOR_COMMAND_LIST);
     QHWI_ASSERT(pipelineLayout);
 
     if (pipelineBindPoint == PipelineBindPoint::eGraphics)
@@ -3217,7 +3217,7 @@ void qhwi::D3dCommandList::resetState()
 
 void qhwi::D3dCommandList::copyBuffer(Buffer* dst, Buffer* src, std::span<const CopyBufferRegion> regions)
 {
-    QHWI_PROFILE_SCOPE_NAMED_COLOR("CommandList::copyBuffer", QHWI_COLOR_TRANSFER)
+    QHWI_PROFILE_SCOPE_NAMED_COLOR("CommandList::copyBuffer", QHWI_COLOR_TRANSFER);
     QHWI_ASSERT(m_inTransferPass);
     QHWI_ASSERT(dst);
     QHWI_ASSERT(src);

@@ -23,3 +23,13 @@ actions/checkout v4.4.0 is referenced by immutable commit 11d5960a326750d5838078
 Installed compiler standard libraries, SDKs, Git, CMake and hosted runner images are toolchain/platform components rather than adopted source packages. Record actual versions in validation evidence.
 
 QHWI, Dear ImGui, JSON libraries and neural providers remain candidates. Their versions, licenses and notices will be assessed when selected.
+
+## Dear ImGui and Tracy
+
+Dear ImGui 1.91.9b (MIT), upstream revision
+`f5befd2d29e66809cd1110a152e375a7f1981f06`. Tracy 0.11.1 (BSD-3-Clause),
+upstream revision `5d542dc09f3d9378d005092a4ad446bd405f819a`. Immutable
+archives are retained under third_party/packages; SHA256 and origin are recorded
+in dependencies/manifest.json. Complete license texts are retained in
+dependencies/licenses/imgui.txt and dependencies/licenses/tracy.txt. These
+dependencies remain private to the viewer/QHWI integration.

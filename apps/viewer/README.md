@@ -74,3 +74,10 @@ slots replace per-frame queue-idle waits. Filtering uses supported anisotropy.
 See [measured validation](../../docs/viewer-performance.md) for results and launch
 settings. `ART_VIEWER_WIDTH`/`ART_VIEWER_HEIGHT` override the initial client size;
 `ART_VSYNC=0` permits uncapped frame-rate measurement.
+
+## Performance overlay and Tracy
+
+Dear ImGui now displays frame history, CPU recording/wait/present timings, GPU
+timestamps, scene counts and payload estimates. The renderer uses QHWI and Slang.
+See [profiling instructions](../../docs/viewer-profiling.md) for Tracy connection,
+capture commands, configuration and measured validation.

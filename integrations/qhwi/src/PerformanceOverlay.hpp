@@ -1,0 +1,40 @@
+#pragma once
+#include <qhwi/qhwi.h>
+#include <windows.h>
+#include <array>
+#include <vector>
+namespace art::qhwi_adapter {
+struct ViewerMetrics {
+    float frame_ms=0, record_ms=0, fence_ms=0, present_ms=0, gpu_ms=0;
+    bool gpu_ready=false;
+    unsigned width=0,height=0;
+    std::size_t draws=0,vertices=0,triangles=0,textures=0;
+    std::size_t geometry_bytes=0,texture_bytes=0;
+};
+class PerformanceOverlay {
+public:
+    ~PerformanceOverlay();
+    bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window);
+    void NewFrame(const ViewerMetrics& metrics,bool mouseLook);
+    bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
+    void Render(qhwi::CommandList* commands,std::size_t frameSlot);
+    static bool HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook);
+    static bool WantsKeyboard();
+private:
+    qhwi::Device* device_=nullptr;
+    bool initialized_=false,freeze_=false;
+    float dpi_=1;
+    std::array<float,240> history_{};
+    std::size_t cursor_=0;
+    struct Slot { qre::RefCountPtr<qhwi::Buffer> vertices,indices; std::size_t vertex_capacity=0,index_capacity=0; };
+    std::array<Slot,2> frames_;
+    std::vector<std::byte> vertices_,indices_;
+    qre::RefCountPtr<qhwi::Texture> font_;
+    qre::RefCountPtr<qhwi::Sampler> sampler_;
+    qre::RefCountPtr<qhwi::DescriptorSetLayout> descriptor_layout_;
+    qre::RefCountPtr<qhwi::DescriptorSet> descriptor_;
+    qre::RefCountPtr<qhwi::Shader> vertex_shader_,pixel_shader_;
+    qre::RefCountPtr<qhwi::PipelineLayout> layout_;
+    qre::RefCountPtr<qhwi::GraphicsPipeline> pipeline_;
+};
+}

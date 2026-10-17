@@ -1,0 +1,164 @@
+#include "PerformanceOverlay.hpp"
+#include <imgui.h>
+#include <imgui_impl_win32.h>
+#ifdef ART_VIEWER_TRACY
+#include <tracy/Tracy.hpp>
+#endif
+#include <fstream>
+#include <cstring>
+#include <algorithm>
+#include <cstddef>
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND,UINT,WPARAM,LPARAM);
+namespace art::qhwi_adapter {
+namespace {
+std::vector<std::byte> ShaderBytes(const char* name) {
+    std::ifstream input(std::string(ART_QHWI_SHADER_DIR)+"/"+name,std::ios::binary|std::ios::ate);
+    if(!input)return {};
+    const auto length=input.tellg();std::vector<std::byte> bytes(static_cast<std::size_t>(length));
+    input.seekg(0);input.read(reinterpret_cast<char*>(bytes.data()),length);return bytes;
+}
+}
+PerformanceOverlay::~PerformanceOverlay() {
+    if(initialized_) ImGui_ImplWin32_Shutdown();
+    if(ImGui::GetCurrentContext()) ImGui::DestroyContext();
+}
+bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window) {
+    device_=device;
+    IMGUI_CHECKVERSION(); ImGui::CreateContext();
+    auto& io=ImGui::GetIO(); io.IniFilename=nullptr;
+    io.BackendRendererName="artEngine QHWI";
+    io.BackendFlags|=ImGuiBackendFlags_RendererHasVtxOffset;
+    dpi_=ImGui_ImplWin32_GetDpiScaleForHwnd(window);
+    ImGui::StyleColorsDark();ImGui::GetStyle().ScaleAllSizes(dpi_);
+    ImFontConfig config; config.SizePixels=18*dpi_;io.Fonts->AddFontDefault(&config);
+    if(!ImGui_ImplWin32_Init(window))return false;
+    initialized_=true;
+    unsigned char* pixels=nullptr;int width=0,height=0;
+    io.Fonts->GetTexDataAsRGBA32(&pixels,&width,&height);
+    font_=device->createTexture(qhwi::TextureDesc().setWidth(width).setHeight(height).setFormat(qhwi::Format::eRgba8Unorm)
+        .setUsage(qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
+    if(!font_)return false;
+    auto upload=device->createCommandList(queue,{.name="ImGui font upload",.supportsAutomaticBarriers=true});
+    if(!upload)return false;
+    upload->begin();upload->beginTransferPass();
+    upload->updateTexture(font_.Get(),0,0,pixels,width*4,std::size_t(width)*height*4);
+    upload->endTransferPass();upload->end();
+    qhwi::CommandList* commands[]{upload.Get()};queue->executeCommandLists(1,commands);queue->waitForIdle();
+    io.Fonts->SetTexID(static_cast<ImTextureID>(1));
+    sampler_=device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear));
+    descriptor_layout_=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(0,qhwi::ShaderStage_Pixel).addSampler(0,qhwi::ShaderStage_Pixel));
+    if(!sampler_||!descriptor_layout_)return false;
+    descriptor_=device->createDescriptorSet(qhwi::DescriptorSetDesc(descriptor_layout_.Get()).addTexture(0,font_.Get()).addSampler(0,sampler_.Get()));
+    layout_=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(descriptor_layout_.Get())
+        .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Vertex,.size=16}));
+    const auto vs=ShaderBytes("overlay_vs.dxil"),ps=ShaderBytes("overlay_ps.dxil");
+    if(vs.empty()||ps.empty()||!descriptor_||!layout_)return false;
+    vertex_shader_=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
+    pixel_shader_=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"),ps.data(),ps.size());
+    qhwi::VertexInputState input;
+    input.vertexInputAttributeDescriptions.push_back({.semanticName="POSITION",.format=qhwi::Format::eRg32Float,.offset=offsetof(ImDrawVert,pos),.stride=sizeof(ImDrawVert)});
+    input.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD",.format=qhwi::Format::eRg32Float,.offset=offsetof(ImDrawVert,uv),.stride=sizeof(ImDrawVert)});
+    input.vertexInputAttributeDescriptions.push_back({.semanticName="COLOR",.format=qhwi::Format::eRgba8Unorm,.offset=offsetof(ImDrawVert,col),.stride=sizeof(ImDrawVert)});
+    qhwi::BlendState blend;
+    blend.colorAttachmentBlendStates.push_back({.enableBlend=true,.srcColorBlendFactor=qhwi::BlendFactor::eSrcAlpha,
+        .dstColorBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha,.srcAlphaBlendFactor=qhwi::BlendFactor::eOne,
+        .dstAlphaBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha});
+    pipeline_=device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc().setLayout(layout_).setVertexShader(vertex_shader_).setPixelShader(pixel_shader_)
+        .setVertexInputState(input).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList).setRasterizerState({.cullMode=qhwi::CullMode::eNone})
+        .setBlendState(blend).setDepthStencilState({.enableDepthTest=false,.enableDepthWrite=false})
+        .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
+    return bool(vertex_shader_&&pixel_shader_&&pipeline_);
+}
+void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook) {
+    auto& io=ImGui::GetIO();
+    if(mouseLook)io.ConfigFlags|=ImGuiConfigFlags_NoMouseCursorChange;
+    else io.ConfigFlags&=~ImGuiConfigFlags_NoMouseCursorChange;
+    ImGui_ImplWin32_NewFrame();ImGui::NewFrame();
+    if(!freeze_) {history_[cursor_]=m.frame_ms;cursor_=(cursor_+1)%history_.size();}
+    ImGui::SetNextWindowPos(ImVec2(18*dpi_,18*dpi_),ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(520*dpi_,0),ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowBgAlpha(0.94f);
+    ImGui::Begin("artEngine | Performance");
+    ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
+    ImGui::Text("%.1f FPS | %.2f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
+    ImGui::PlotLines("Frame ms",history_.data(),int(history_.size()),int(cursor_),nullptr,0,50,ImVec2(0,80*dpi_));
+    ImGui::Checkbox("Freeze chart",&freeze_);
+    ImGui::Separator();
+    ImGui::Text("CPU record:       %7.3f ms",m.record_ms);
+    ImGui::Text("CPU fence wait:   %7.3f ms",m.fence_ms);
+    ImGui::Text("CPU present call: %7.3f ms",m.present_ms);
+    if(m.gpu_ready)ImGui::Text("GPU render:       %7.3f ms",m.gpu_ms);
+    else ImGui::TextUnformatted("GPU render: waiting for timestamp sample");
+    ImGui::TextWrapped("GPU timestamps: scene + overlay, up to two frames delayed.");
+    ImGui::Separator();
+    ImGui::Text("Scene draws: %zu | triangles: %zu",m.draws,m.triangles);
+    ImGui::Text("Vertices: %zu | material textures: %zu",m.vertices,m.textures);
+    ImGui::Text("Geometry: %.1f MiB | textures: %.1f MiB",m.geometry_bytes/1048576.,m.texture_bytes/1048576.);
+    ImGui::TextWrapped("Memory values estimate resource payloads, not driver VRAM usage.");
+    ImGui::Separator();
+#ifdef ART_VIEWER_TRACY
+    ImGui::Text("Tracy: %s",TracyIsConnected ? "connected" : "ready (localhost:8086)");
+    ImGui::TextWrapped("Connect Tracy 0.11.1 for CPU/GPU timelines and plots.");
+#else
+    ImGui::TextUnformatted("Tracy: disabled in this build");
+#endif
+    if(ImGui::CollapsingHeader("Camera controls")) {
+        ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");
+    }
+    ImGui::End();ImGui::Render();
+}
+bool PerformanceOverlay::Upload(qhwi::CommandList* cmd,std::size_t slotIndex) {
+    auto* data=ImGui::GetDrawData();if(!data||data->TotalVtxCount<=0)return true;
+    auto& slot=frames_[slotIndex];
+    const auto vb=std::size_t(data->TotalVtxCount)*sizeof(ImDrawVert),ib=std::size_t(data->TotalIdxCount)*sizeof(ImDrawIdx);
+    if(vb>slot.vertex_capacity) {
+        slot.vertex_capacity=vb+65536;
+        slot.vertices=device_->createBuffer(qhwi::BufferDesc().setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer)
+            .setSize(slot.vertex_capacity).setAutomaticBarriers(true));
+    }
+    if(ib>slot.index_capacity) {
+        slot.index_capacity=ib+32768;
+        slot.indices=device_->createBuffer(qhwi::BufferDesc().setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer)
+            .setSize(slot.index_capacity).setAutomaticBarriers(true));
+    }
+    if(!slot.vertices||!slot.indices)return false;
+    vertices_.resize(vb);indices_.resize(ib);std::size_t vo=0,io=0;
+    for(const auto* list:data->CmdLists) {
+        const auto vbytes=std::size_t(list->VtxBuffer.Size)*sizeof(ImDrawVert),ibytes=std::size_t(list->IdxBuffer.Size)*sizeof(ImDrawIdx);
+        std::memcpy(vertices_.data()+vo,list->VtxBuffer.Data,vbytes);std::memcpy(indices_.data()+io,list->IdxBuffer.Data,ibytes);vo+=vbytes;io+=ibytes;
+    }
+    cmd->beginTransferPass();cmd->updateBuffer(slot.vertices.Get(),0,vertices_.data(),vb);cmd->updateBuffer(slot.indices.Get(),0,indices_.data(),ib);cmd->endTransferPass();
+    cmd->setState(slot.vertices.Get(),qhwi::BufferState_VertexInput);cmd->setState(slot.indices.Get(),qhwi::BufferState_IndexInput);
+    return true;
+}
+void PerformanceOverlay::Render(qhwi::CommandList* cmd,std::size_t slotIndex) {
+    const auto* data=ImGui::GetDrawData();if(!data||!data->TotalVtxCount||data->DisplaySize.x<=0||data->DisplaySize.y<=0)return;
+    auto& slot=frames_[slotIndex];
+    const float constants[]{2.f/data->DisplaySize.x,-2.f/data->DisplaySize.y,-1.f-data->DisplayPos.x*2.f/data->DisplaySize.x,1.f+data->DisplayPos.y*2.f/data->DisplaySize.y};
+    const auto bind=[&] {
+        cmd->bindGraphicsPipeline(pipeline_.Get());cmd->bindGraphicsDescriptorSet(descriptor_.Get());cmd->pushGraphicsConstants(layout_.Get(),constants);
+        cmd->bindVertexBuffer(slot.vertices.Get(),0,0,sizeof(ImDrawVert));cmd->bindIndexBuffer(slot.indices.Get(),sizeof(ImDrawIdx)==2?qhwi::IndexFormat::eUint16:qhwi::IndexFormat::eUint32);
+        cmd->setViewport({.w=data->DisplaySize.x*data->FramebufferScale.x,.h=data->DisplaySize.y*data->FramebufferScale.y});
+    };
+    bind();int vertexOffset=0,indexOffset=0;
+    for(const auto* list:data->CmdLists) {
+        for(const auto& draw:list->CmdBuffer) {
+            if(draw.UserCallback) { if(draw.UserCallback==ImDrawCallback_ResetRenderState)bind();else draw.UserCallback(list,&draw);continue; }
+            const float left=std::max(0.f,(draw.ClipRect.x-data->DisplayPos.x)*data->FramebufferScale.x);
+            const float top=std::max(0.f,(draw.ClipRect.y-data->DisplayPos.y)*data->FramebufferScale.y);
+            const float right=std::min(data->DisplaySize.x*data->FramebufferScale.x,(draw.ClipRect.z-data->DisplayPos.x)*data->FramebufferScale.x);
+            const float bottom=std::min(data->DisplaySize.y*data->FramebufferScale.y,(draw.ClipRect.w-data->DisplayPos.y)*data->FramebufferScale.y);
+            if(right<=left||bottom<=top)continue;
+            cmd->setScissor({.x=static_cast<unsigned>(left),.y=static_cast<unsigned>(top),.w=static_cast<unsigned>(right-left),.h=static_cast<unsigned>(bottom-top)});
+            cmd->drawIndexed(draw.ElemCount,1,indexOffset+draw.IdxOffset,vertexOffset+draw.VtxOffset);
+        }
+        indexOffset+=list->IdxBuffer.Size;vertexOffset+=list->VtxBuffer.Size;
+    }
+}
+bool PerformanceOverlay::HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook) {
+    if(!ImGui::GetCurrentContext())return false;
+    ImGui_ImplWin32_WndProcHandler(window,message,wParam,lParam);
+    return !mouseLook && ImGui::GetIO().WantCaptureMouse && message==WM_RBUTTONDOWN;
+}
+bool PerformanceOverlay::WantsKeyboard() {return ImGui::GetCurrentContext()&&ImGui::GetIO().WantCaptureKeyboard;}
+}

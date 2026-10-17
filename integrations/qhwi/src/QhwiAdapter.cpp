@@ -2,6 +2,13 @@
 #include <qhwi/qhwi_d3d12.h>
 #include "ImageDecode.hpp"
 #include "Win32CameraInput.hpp"
+#ifdef ART_VIEWER_UI
+#include "PerformanceOverlay.hpp"
+#endif
+#ifdef ART_VIEWER_TRACY
+#include <tracy/Tracy.hpp>
+#include <qhwi/qhwi_profiling.h>
+#endif
 #include <iostream>
 #include <map>
 #include <cwchar>
@@ -25,6 +32,9 @@ LRESULT CALLBACK ViewerWindowProc(HWND window, UINT message, WPARAM wParam, LPAR
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create->lpCreateParams));
     }
     auto* input = reinterpret_cast<Win32CameraInput*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+#ifdef ART_VIEWER_UI
+    if(PerformanceOverlay::HandleMessage(window,message,wParam,lParam,input&&input->IsLooking())) return 0;
+#endif
     if (input && input->Handle(window,message,wParam,lParam)) return 0;
     if (message == WM_DPICHANGED) {
         const auto* suggested=reinterpret_cast<const RECT*>(lParam);
@@ -69,6 +79,10 @@ bool RunGeometry(std::span<const float> positions,
     contextDescription.setDebug(true);
 #else
     contextDescription.setDebug(std::getenv("ART_GPU_DEBUG") != nullptr);
+#endif
+#ifdef ART_VIEWER_TRACY
+    ZoneScopedN("QHWI viewer lifetime");
+    tracy::SetThreadName("artEngine viewer");
 #endif
     auto context = qhwi::createContext(contextDescription);
     if (!context) return false;
@@ -193,6 +207,7 @@ bool RunGeometry(std::span<const float> positions,
     };
     auto depthTexture = createDepthTexture(initialWidth, initialHeight);
     if (!depthTexture) return false;
+    std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
     std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> materialSets;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
@@ -227,6 +242,7 @@ bool RunGeometry(std::span<const float> positions,
                     if (!texture) return false;
                     for(std::uint32_t mip=0;mip<mips.size();++mip) {
                         const auto& level=mips[mip];
+                        materialTextureBytes+=level.pixels.size();
                         upload->updateTexture(texture.Get(),0,mip,level.pixels.data(),level.width*4,level.pixels.size());
                     }
                     found=cache.emplace(key,texture).first;
@@ -278,6 +294,10 @@ bool RunGeometry(std::span<const float> positions,
     queue->executeCommandLists(1, submitted, nullptr, swapchain.get());
     swapchain->presentImage(queue.Get());
     queue->waitForIdle();
+    // Initialization lists retain resource references too. Release the clear
+    // list now so it cannot keep an old swapchain image alive on resize.
+    commandList=nullptr;
+    queue->reclaimResources();
 
     const char* durationText = std::getenv("ART_VIEWER_DURATION_MS");
     const auto duration = durationText ? std::strtoul(durationText, nullptr, 10) : 3000UL;
@@ -285,7 +305,24 @@ bool RunGeometry(std::span<const float> positions,
     bool running = true;
     UINT pendingWidth = initialWidth;
     UINT pendingHeight = initialHeight;
+#ifdef ART_VIEWER_UI
+    PerformanceOverlay overlay;
+    if(!overlay.Initialize(device.Get(),queue.Get(),window)) {
+        std::cerr << "Dear ImGui QHWI overlay initialization failed\n";
+        DestroyWindow(window); return false;
+    }
+    std::cout << "Dear ImGui performance overlay initialized (QHWI)\n";
+    ViewerMetrics metrics;
+    metrics.draws=pbrDraws.size();metrics.vertices=positions.size()/floatsPerVertex;
+    metrics.triangles=indices.size()/3;metrics.textures=materialTextures.size();
+    metrics.geometry_bytes=positions.size_bytes()+indices.size_bytes();metrics.texture_bytes=materialTextureBytes;
+#else
+    struct { float frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
+#endif
     auto previousTick = std::chrono::steady_clock::now();
+    std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> gpuQueries;
+    std::array<bool,2> querySubmitted{};
+    for(auto& query:gpuQueries) query=device->createTimerQuery();
     std::array<qre::RefCountPtr<qhwi::Fence>,2> frameFences;
     std::array<qre::RefCountPtr<qhwi::CommandList>,2> frameLists;
     for (auto& fence : frameFences) {
@@ -304,8 +341,12 @@ bool RunGeometry(std::span<const float> positions,
     }
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0, titleFrames=0;
+    const bool resizeSelfTest=std::getenv("ART_VIEWER_RESIZE_TEST")!=nullptr;
     auto titleStart=measurementStart;
     while (running && GetTickCount64() < deadline) {
+#ifdef ART_VIEWER_TRACY
+        ZoneScopedN("Viewer frame");
+#endif
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) running = false;
@@ -322,6 +363,8 @@ bool RunGeometry(std::span<const float> positions,
         if (!IsIconic(window) && currentWidth && currentHeight && (currentWidth!=pendingWidth || currentHeight!=pendingHeight)) {
             pendingWidth=currentWidth; pendingHeight=currentHeight;
             queue->waitForIdle();
+            frameLists={};
+            queue->reclaimResources();
             const auto surface = qhwi::ext::toWindowSurface(window,
                 static_cast<int>(pendingWidth), static_cast<int>(pendingHeight));
             device->setWindowSurface(surface);
@@ -341,7 +384,16 @@ bool RunGeometry(std::span<const float> positions,
             const auto now = std::chrono::steady_clock::now();
             const float step = std::chrono::duration<float>(now - previousTick).count();
             previousTick = now;
-            if (fly) camera.Update(cameraInput.Consume(),step);
+            if (fly) {
+                auto input=cameraInput.Consume();
+#ifdef ART_VIEWER_UI
+                if(PerformanceOverlay::WantsKeyboard()) {
+                    input.forward=input.right=input.up=input.look_right=input.look_up=0;input.reset=false;
+                }
+#endif
+                camera.Update(input,step);
+            }
+            metrics.frame_ms=step*1000;metrics.width=pendingWidth;metrics.height=pendingHeight;
             const auto [cameraX,cameraY,cameraZ] = camera.position;
             const float yaw = camera.yaw, pitch = camera.pitch;
             const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch);
@@ -350,8 +402,33 @@ bool RunGeometry(std::span<const float> positions,
                 cy,0,sy,0,
                 -sy*sp,cp,cy*sp,0,
                 sy*cp,sp,-cy*cp,0};
-            if (frameFences[frameSlot]->wait().code!=qhwi::ResultCode::eSuccess) { DestroyWindow(window); return false; }
+            const auto fenceStart=std::chrono::steady_clock::now();
+            {
+#ifdef ART_VIEWER_TRACY
+                ZoneScopedN("Frame fence wait");
+#endif
+                if (frameFences[frameSlot]->wait().code!=qhwi::ResultCode::eSuccess) { DestroyWindow(window); return false; }
+            }
+            metrics.fence_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-fenceStart).count();
+            if(gpuQueries[frameSlot] && querySubmitted[frameSlot]) {
+                float seconds=0;
+                if(device->getTimerQueryTimeInSec(gpuQueries[frameSlot].Get(),queue.Get(),false,seconds)) {
+                    metrics.gpu_ms=seconds*1000;metrics.gpu_ready=true;
+                }
+            }
             frameFences[frameSlot]->reset();
+            const auto recordStart=std::chrono::steady_clock::now();
+#ifdef ART_VIEWER_UI
+            {
+#ifdef ART_VIEWER_TRACY
+                ZoneScopedN("Dear ImGui build");
+#endif
+                overlay.NewFrame(metrics,cameraInput.IsLooking());
+            }
+#endif
+#ifdef ART_VIEWER_TRACY
+            QHWI_GPU_NEWFRAME(queue.Get());
+#endif
             swapchain->acquireNextImage();
             frameLists[frameSlot] = device->createCommandList(queue.Get(),
                 {.name = "viewer_frame", .supportsAutomaticBarriers = true});
@@ -361,6 +438,17 @@ bool RunGeometry(std::span<const float> positions,
                 return false;
             }
             frameCommandList->begin();
+#ifdef ART_VIEWER_UI
+            if(!overlay.Upload(frameCommandList.Get(),frameSlot)) {queue->waitForIdle();DestroyWindow(window);return false;}
+#endif
+            if(gpuQueries[frameSlot]) {
+                frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
+                frameCommandList->beginTimerQuery(gpuQueries[frameSlot].Get());
+            }
+            {
+#ifdef ART_VIEWER_TRACY
+            QHWI_GPU_ZONE_SCOPED(queue.Get(),frameCommandList.Get(),"PBR scene + Dear ImGui");
+#endif
             qhwi::ColorAttachmentDescription frameAttachment{
                 .loadOp = qhwi::AttachmentLoadOp::eClear,
                 .storeOp = qhwi::AttachmentStoreOp::eStore};
@@ -396,14 +484,47 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->drawIndexed(static_cast<int>(pbrDraws[draw].index_count),1,static_cast<int>(pbrDraws[draw].first_index));
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
+#ifdef ART_VIEWER_UI
+            overlay.Render(frameCommandList.Get(),frameSlot);
+#endif
             frameCommandList->endRenderPass();
+            }
+            if(gpuQueries[frameSlot]) {
+                frameCommandList->endTimerQuery(gpuQueries[frameSlot].Get());
+                frameCommandList->resolveTimerQueryData(gpuQueries[frameSlot].Get());
+                querySubmitted[frameSlot]=true;
+            }
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
             frameCommandList->end();
+            metrics.record_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-recordStart).count();
             qhwi::CommandList* frameCommands[] = {frameCommandList.Get()};
             queue->executeCommandLists(1, frameCommands, frameFences[frameSlot].Get(), swapchain.get());
-            swapchain->presentImage(queue.Get());
+            const auto presentStart=std::chrono::steady_clock::now();
+            {
+#ifdef ART_VIEWER_TRACY
+                ZoneScopedN("Present");
+#endif
+                swapchain->presentImage(queue.Get());
+            }
+            metrics.present_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-presentStart).count();
+#ifdef ART_VIEWER_TRACY
+            TracyPlot("Frame ms",double(metrics.frame_ms));
+            TracyPlot("CPU record ms",double(metrics.record_ms));
+            TracyPlot("Fence wait ms",double(metrics.fence_ms));
+            TracyPlot("Present CPU ms",double(metrics.present_ms));
+            if(metrics.gpu_ready)TracyPlot("GPU render ms",double(metrics.gpu_ms));
+            FrameMark;
+#endif
             frameSlot=(frameSlot+1)%frameFences.size();
             ++measuredFrames; ++titleFrames;
+            if(resizeSelfTest && (measuredFrames==15 || measuredFrames==30)) {
+                const LONG testWidth=measuredFrames==15 ? 1024 : 800;
+                const LONG testHeight=measuredFrames==15 ? 768 : 600;
+                RECT testBounds{0,0,testWidth,testHeight};
+                AdjustWindowRectExForDpi(&testBounds,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForWindow(window));
+                SetWindowPos(window,nullptr,0,0,testBounds.right-testBounds.left,testBounds.bottom-testBounds.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+            }
+            if(resizeSelfTest && measuredFrames>=45)running=false;
             const auto titleNow=std::chrono::steady_clock::now();
             const float titleSeconds=std::chrono::duration<float>(titleNow-titleStart).count();
             if(titleSeconds>=0.5f) {
@@ -416,6 +537,13 @@ bool RunGeometry(std::span<const float> positions,
         }
     }
     queue->waitForIdle();
+    if(resizeSelfTest && (pendingWidth!=800 || pendingHeight!=600 || measuredFrames<45)) {
+        std::cerr << "Viewer resize self-test did not reach expected final size/frame count\n";
+        DestroyWindow(window); return false;
+    }
+    if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy)\n";
+    std::cout << "Performance metrics: record=" << metrics.record_ms << "ms, fence=" << metrics.fence_ms
+        << "ms, present=" << metrics.present_ms << "ms, GPU=" << metrics.gpu_ms << "ms, GPU timestamp valid=" << metrics.gpu_ready << "\n";
     const float measuredSeconds=std::chrono::duration<float>(std::chrono::steady_clock::now()-measurementStart).count();
     std::cout << "Frame throughput: " << measuredFrames << " frames / " << measuredSeconds << " seconds = " << measuredFrames/measuredSeconds << " FPS at " << pendingWidth << "x" << pendingHeight << "\n";
     DestroyWindow(window);

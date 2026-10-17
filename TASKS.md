@@ -605,7 +605,7 @@ Acceptance criteria:
 - resize and close safely
 - selected backend factory is owned at composition root.
 
-Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. The viewer now renders at DPI-aware physical client resolution with GPU camera transforms, bounded frame fences and FPS reporting; a short W7800 run measured about 60 FPS at 3840x2054 (docs/viewer-performance.md). Interactive capture/Alt-Tab/DPI evaluation, frame capture and runtime composition remain open.
+Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. The viewer now renders at DPI-aware physical client resolution with GPU camera transforms, bounded frame fences and FPS reporting; a short W7800 run measured about 60 FPS at 3840x2054 (docs/viewer-performance.md). Dear ImGui now displays CPU/GPU timings, frame history and scene counts through QHWI/Slang; Tracy CPU/GPU instrumentation and a connected Sponza two-resize regression pass (docs/viewer-profiling.md). Interactive capture/Alt-Tab/DPI evaluation, frame capture and runtime composition remain open.
 
 ### MCP-001
 
@@ -671,7 +671,7 @@ Acceptance criteria:
 - Fixed configurations export revision/hardware/backend, warmup/sample counts, CPU/GPU timing percentiles and memory
 - captures are reproducible with documented tolerances.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: Viewer instrumentation is available early to support ongoing renderer work: Dear ImGui metrics, QHWI GPU timestamps and connected Tracy captures are verified (docs/viewer-profiling.md). This is a diagnostic prerequisite delivered ahead of DEMO-001, not completion of the benchmark gate. Fixed scenes, warmup/sample counts, percentiles, revision/hardware exports and tolerances remain pending.
 
 ### ANIM-001
 

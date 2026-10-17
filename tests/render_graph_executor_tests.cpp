@@ -30,7 +30,7 @@ public:
     art::Result<art::rhi::QueueHandle> GetQueue(art::rhi::QueueType) override { return art::Result<art::rhi::QueueHandle>::Success(queue); }
     art::Result<art::rhi::BufferHandle> CreateBuffer(const art::rhi::BufferDesc&) override { return art::Result<art::rhi::BufferHandle>::Success(buffer); }
     art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { return art::Result<art::rhi::TextureHandle>::Failure(art::Error{art::ErrorCode::Unsupported}); }
-    art::Result<void> DestroyBuffer(art::rhi::BufferHandle) override { return art::Result<void>::Success(); }
+    art::Result<void> DestroyBuffer(art::rhi::BufferHandle value) override { destroyed.push_back(value); return art::Result<void>::Success(); }
     art::Result<void> DestroyTexture(art::rhi::TextureHandle) override { return art::Result<void>::Success(); }
     art::Result<void> WriteBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<const std::byte>) override { return art::Result<void>::Success(); }
     art::Result<void> ReadBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<std::byte>) override { return art::Result<void>::Success(); }
@@ -43,7 +43,7 @@ public:
         if (commands.size() == 1) recorded_barriers = static_cast<FakeCommandList*>(commands[0])->barriers;
         return art::Result<art::rhi::FencePoint>::Success({queue, 1});
     }
-    art::Result<std::uint64_t> CompletedValue(art::rhi::QueueHandle) override { return art::Result<std::uint64_t>::Success(1); }
+    art::Result<std::uint64_t> CompletedValue(art::rhi::QueueHandle) override { return art::Result<std::uint64_t>::Success(completed); }
     art::Result<bool> Wait(art::rhi::FencePoint, std::chrono::milliseconds) override { return art::Result<bool>::Success(true); }
     art::Result<void> WaitIdle() override { return art::Result<void>::Success(); }
     art::rhi::Capabilities capabilities{};
@@ -51,6 +51,8 @@ public:
     art::rhi::BufferHandle buffer{1, 1, 1};
     FakeCommandList* last_list = nullptr;
     std::vector<art::rhi::BufferBarrier> recorded_barriers;
+    std::vector<art::rhi::BufferHandle> destroyed;
+    std::uint64_t completed = 0;
     std::size_t submit_count = 0, submitted_commands = 0;
     art::rhi::QueueHandle submitted_queue{};
 };
@@ -58,17 +60,27 @@ public:
 
 TEST_CASE("Render graph executor records derived transitions on one queue", "[render-graph]") {
     art::render_graph::RenderGraph graph;
-    const auto resource = graph.CreateTransient("geometry");
+    const auto resource = graph.CreateTransientBuffer("geometry", {.size_bytes = 32, .usage = art::rhi::BufferUsage::Vertex, .memory = art::rhi::MemoryType::DeviceLocal});
     [[maybe_unused]] const auto upload = graph.AddPass("upload", {{resource, art::render_graph::Access::Write, art::rhi::ResourceState::CopyDestination}});
     [[maybe_unused]] const auto draw = graph.AddPass("draw", {{resource, art::render_graph::Access::Read, art::rhi::ResourceState::Vertex}});
     const auto plan = graph.Compile();
     REQUIRE(plan);
     FakeDevice device;
+    art::gpu_memory::GpuMemory memory(device, {.device_local_bytes = 64});
+    art::render_graph::GraphResources physical;
+    REQUIRE(physical.AllocateTransientBuffers(plan.Value(), memory));
+    REQUIRE(physical.Buffers().size() == 1);
     art::render_graph::GraphExecutor executor;
-    const std::vector<art::render_graph::BufferBinding> bindings{{resource, device.buffer}};
-    const auto submitted = executor.Execute(plan.Value(), device, device.queue, bindings);
+    const auto submitted = executor.Execute(plan.Value(), device, device.queue, physical.Buffers());
     REQUIRE(submitted);
     REQUIRE(submitted.Value().value == 1);
+    REQUIRE(physical.Retire(memory, submitted.Value()));
+    REQUIRE(memory.GetStatistics().pending_retirement_bytes == 32);
+    REQUIRE(memory.Collect());
+    REQUIRE(device.destroyed.empty());
+    device.completed = 1;
+    REQUIRE(memory.Collect());
+    REQUIRE(device.destroyed == std::vector<art::rhi::BufferHandle>{device.buffer});
     REQUIRE(device.submit_count == 1);
     REQUIRE(device.submitted_commands == 1);
     REQUIRE(device.submitted_queue == device.queue);

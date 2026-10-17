@@ -4,8 +4,9 @@
 
 namespace art::render_graph {
 namespace { Error Failure(const char* message) { return Error(ErrorCode::DependencyFailed, message); } }
-ResourceId RenderGraph::CreateTransient(std::string name) { resources_.push_back({std::move(name), false}); return static_cast<ResourceId>(resources_.size() - 1); }
-ResourceId RenderGraph::Import(std::string name) { resources_.push_back({std::move(name), true}); return static_cast<ResourceId>(resources_.size() - 1); }
+ResourceId RenderGraph::CreateTransient(std::string name) { resources_.push_back({std::move(name), false, std::nullopt}); return static_cast<ResourceId>(resources_.size() - 1); }
+ResourceId RenderGraph::CreateTransientBuffer(std::string name, rhi::BufferDesc description) { resources_.push_back({std::move(name), false, description}); return static_cast<ResourceId>(resources_.size() - 1); }
+ResourceId RenderGraph::Import(std::string name) { resources_.push_back({std::move(name), true, std::nullopt}); return static_cast<ResourceId>(resources_.size() - 1); }
 PassId RenderGraph::AddPass(std::string name, std::vector<ResourceUse> uses, std::vector<PassId> after) { passes_.push_back({std::move(name), std::move(uses), std::move(after)}); return static_cast<PassId>(passes_.size() - 1); }
 Result<void> RenderGraph::AddDependency(PassId pass, PassId after) {
     if (pass == InvalidPass || after == InvalidPass || pass >= passes_.size() || after >= passes_.size() || pass == after)
@@ -36,7 +37,7 @@ Result<ExecutionPlan> RenderGraph::Compile() const {
     while (!ready.empty()) { const auto id = ready.front(); ready.pop_front(); const auto& pass = passes_[id]; std::vector<PassId> dependencies; for (PassId before = 1; before <= pass_count; ++before) if (std::find(edges[before].begin(), edges[before].end(), id) != edges[before].end()) dependencies.push_back(before); plan.passes.push_back({id, pass.name, std::move(dependencies), pass.uses}); for (const auto next : edges[id]) if (--indegree[next] == 0) ready.push_back(next); }
     if (plan.passes.size() != pass_count) return Result<ExecutionPlan>::Failure(Failure("Render graph contains a cycle"));
     for (ResourceId resource = 1; resource < resources_.size(); ++resource) {
-        ResourceLifetime lifetime{resource, resources_[resource].name, resources_[resource].imported, plan.passes.size(), 0};
+        ResourceLifetime lifetime{resource, resources_[resource].name, resources_[resource].imported, resources_[resource].buffer, plan.passes.size(), 0};
         for (std::size_t pass_index = 0; pass_index < plan.passes.size(); ++pass_index) {
             if (std::any_of(plan.passes[pass_index].uses.begin(), plan.passes[pass_index].uses.end(), [resource](const ResourceUse& use) { return use.resource == resource; })) {
                 lifetime.first_pass = std::min(lifetime.first_pass, pass_index);

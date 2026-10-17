@@ -20,6 +20,9 @@ struct GltfImportReport {
     // CPU geometry is flattened for the first renderer integration. Positions
     // retain their glTF object-space values; callers choose camera transforms.
     std::vector<float> positions;
+    // Packed XYZ normals aligned with positions. Missing source normals use an
+    // explicit up-vector fallback so renderers can always form a shaded input.
+    std::vector<float> normals;
     std::vector<std::uint32_t> indices;
 };
 

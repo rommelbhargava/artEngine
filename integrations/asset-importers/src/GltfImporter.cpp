@@ -131,12 +131,13 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
             Append(payload, vertices);
             Append(payload, indices);
             const cgltf_accessor* positions = nullptr;
+            const cgltf_accessor* normals = nullptr;
             for (cgltf_size attribute_index = 0; attribute_index < primitive.attributes_count; ++attribute_index) {
                 const auto& attribute = primitive.attributes[attribute_index];
                 if (attribute.type == cgltf_attribute_type_position) {
                     positions = attribute.data;
-                    break;
                 }
+                if (attribute.type == cgltf_attribute_type_normal) normals = attribute.data;
             }
             if (!positions)
                 return Result<GltfImportReport>::Failure(ImportError("Mesh primitive is missing POSITION data", path));
@@ -146,6 +147,10 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 if (!cgltf_accessor_read_float(positions, vertex_index, position, 3))
                     return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF POSITION accessor", path));
                 report.positions.insert(report.positions.end(), std::begin(position), std::end(position));
+                float normal[3]{0.0f, 1.0f, 0.0f};
+                if (normals && !cgltf_accessor_read_float(normals, vertex_index, normal, 3))
+                    return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF NORMAL accessor", path));
+                report.normals.insert(report.normals.end(), std::begin(normal), std::end(normal));
             }
             if (primitive.indices) {
                 for (cgltf_size index_value = 0; index_value < primitive.indices->count; ++index_value)

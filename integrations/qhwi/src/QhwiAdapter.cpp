@@ -38,9 +38,10 @@ bool RunDeviceProbe() noexcept {
     return devices.numResults > 0;
 }
 
-bool RunIndexedGeometry(std::span<const float> positions,
-                        std::span<const std::uint32_t> indices) noexcept {
-    if (positions.empty() || positions.size() % 3 != 0 || indices.empty()) return false;
+bool RunGeometry(std::span<const float> positions,
+                 std::span<const std::uint32_t> indices, bool lit) noexcept {
+    const std::size_t floatsPerVertex = lit ? 6 : 3;
+    if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
     qhwi::Context::Description contextDescription;
     contextDescription.setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12);
     contextDescription.setDebug(true);
@@ -74,13 +75,17 @@ bool RunIndexedGeometry(std::span<const float> positions,
         input.read(reinterpret_cast<char*>(bytes.data()), size);
         return bytes;
     };
-    const auto vertexDxil = readShader("triangle_vs.dxil");
-    const auto pixelDxil = readShader("triangle_ps.dxil");
+    const auto vertexDxil = readShader(lit ? "scene_vs.dxil" : "triangle_vs.dxil");
+    const auto pixelDxil = readShader(lit ? "scene_ps.dxil" : "triangle_ps.dxil");
     if (vertexDxil.empty() || pixelDxil.empty()) return false;
     auto vertexShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"), vertexDxil.data(), vertexDxil.size());
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
     auto layout = device->createPipelineLayout({});
-    qhwi::VertexInputState inputState = { .vertexInputAttributeDescriptions = {{.semanticName = "POSITION", .semanticIndex = 0, .binding = 0, .format = qhwi::Format::eRgb32Float, .stride = sizeof(float) * 3}}};
+    qhwi::VertexInputState inputState;
+    inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "POSITION", .semanticIndex = 0, .binding = 0,
+        .format = qhwi::Format::eRgb32Float, .offset = 0, .stride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex)});
+    if (lit) inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "NORMAL", .semanticIndex = 0, .binding = 0,
+        .format = qhwi::Format::eRgb32Float, .offset = sizeof(float) * 3, .stride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex)});
     auto pipeline = device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
@@ -199,7 +204,7 @@ bool RunIndexedGeometry(std::span<const float> positions,
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
                                             .h = static_cast<float>(pendingHeight)});
             frameCommandList->setScissor({.w = pendingWidth, .h = pendingHeight});
-            frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, sizeof(float) * 3);
+            frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, sizeof(float) * floatsPerVertex);
             frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
             frameCommandList->drawIndexed(static_cast<int>(indices.size()));
@@ -215,6 +220,16 @@ bool RunIndexedGeometry(std::span<const float> positions,
     }
     DestroyWindow(window);
     return true;
+}
+
+bool RunIndexedGeometry(std::span<const float> positions,
+                        std::span<const std::uint32_t> indices) noexcept {
+    return RunGeometry(positions, indices, false);
+}
+
+bool RunIndexedLitGeometry(std::span<const float> vertices,
+                           std::span<const std::uint32_t> indices) noexcept {
+    return RunGeometry(vertices, indices, true);
 }
 
 bool RunClearFrame() noexcept {

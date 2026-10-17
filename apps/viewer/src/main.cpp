@@ -10,8 +10,8 @@
 #include <vector>
 
 namespace {
-std::vector<float> MakePreviewPositions(const std::vector<float>& source) {
-    if (source.empty()) return {};
+std::vector<float> MakePreviewVertices(const std::vector<float>& source, const std::vector<float>& normals) {
+    if (source.empty() || normals.size() != source.size()) return {};
     std::array<float, 3> minimum{source[0], source[1], source[2]};
     std::array<float, 3> maximum = minimum;
     for (std::size_t i = 0; i < source.size(); i += 3) {
@@ -22,7 +22,7 @@ std::vector<float> MakePreviewPositions(const std::vector<float>& source) {
     }
     const float scale = std::max({maximum[0] - minimum[0], maximum[1] - minimum[1], maximum[2] - minimum[2], 0.001f});
     std::vector<float> preview;
-    preview.reserve(source.size());
+    preview.reserve(source.size() * 2);
     for (std::size_t i = 0; i < source.size(); i += 3) {
         const float x = (source[i] - (minimum[0] + maximum[0]) * 0.5f) / scale;
         const float y = (source[i + 1] - (minimum[1] + maximum[1]) * 0.5f) / scale;
@@ -37,6 +37,12 @@ std::vector<float> MakePreviewPositions(const std::vector<float>& source) {
         preview.push_back(view_x * reciprocal_depth / (0.75f * (960.0f / 540.0f)));
         preview.push_back(view_y * reciprocal_depth / 0.75f);
         preview.push_back(std::clamp((depth - 0.05f) / 4.0f, 0.0f, 1.0f));
+        const float nx = normals[i];
+        const float ny = normals[i + 1];
+        const float nz = normals[i + 2];
+        preview.push_back(0.7071068f * nx - 0.7071068f * nz);
+        preview.push_back(-0.2815786f * nx + 0.8983153f * ny - 0.2815786f * nz);
+        preview.push_back(-0.6488857f * nx - 0.3965160f * ny - 0.6488857f * nz);
     }
     return preview;
 }
@@ -67,14 +73,14 @@ int main() {
         return 1;
     }
     art::renderer::RenderScene render_scene;
-    const auto synchronized = render_scene.ReplaceGeometry(imported.Value().positions, imported.Value().indices);
+    const auto synchronized = render_scene.ReplaceGeometry(imported.Value().positions, imported.Value().normals, imported.Value().indices);
     if (!synchronized) {
         std::cerr << "Renderer rejected glTF geometry\n";
         return 1;
     }
     const auto& geometry = render_scene.Geometry();
-    const auto preview = MakePreviewPositions(geometry.positions);
-    if (!art::qhwi_adapter::RunIndexedGeometry(preview, geometry.indices)) {
+    const auto preview = MakePreviewVertices(geometry.positions, geometry.normals);
+    if (!art::qhwi_adapter::RunIndexedLitGeometry(preview, geometry.indices)) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

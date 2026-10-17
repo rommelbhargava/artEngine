@@ -38,8 +38,17 @@ add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/triangle_ps.dxil"
     COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/triangle.slang"
         -target dxil -profile sm_6_6 -entry fragmentMain -stage fragment -o "${ART_QHWI_SHADER_DIR}/triangle_ps.dxil"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/triangle.slang")
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/scene_vs.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene.slang"
+        -target dxil -profile sm_6_6 -entry vertexMain -stage vertex -o "${ART_QHWI_SHADER_DIR}/scene_vs.dxil"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene.slang")
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/scene_ps.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene.slang"
+        -target dxil -profile sm_6_6 -entry fragmentMain -stage fragment -o "${ART_QHWI_SHADER_DIR}/scene_ps.dxil"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene.slang")
 add_custom_target(art_qhwi_shaders DEPENDS
-    "${ART_QHWI_SHADER_DIR}/triangle_vs.dxil" "${ART_QHWI_SHADER_DIR}/triangle_ps.dxil")
+    "${ART_QHWI_SHADER_DIR}/triangle_vs.dxil" "${ART_QHWI_SHADER_DIR}/triangle_ps.dxil"
+    "${ART_QHWI_SHADER_DIR}/scene_vs.dxil" "${ART_QHWI_SHADER_DIR}/scene_ps.dxil")
 
 add_library(art_qhwi_adapter STATIC src/QhwiAdapter.cpp)
 target_include_directories(art_qhwi_adapter PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")

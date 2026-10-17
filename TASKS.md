@@ -384,9 +384,9 @@ Evidence: Superseded by the QHWI presentation path in QHWI-002.
 
 **Implement GPU memory lifecycle**
 
-Milestone: M3 · Priority: P0 · Status: Backlog · Owner: gpu-memory · Assignee: Unassigned.
+Milestone: M3 · Priority: P0 · Status: In Progress · Owner: gpu-memory · Assignee: Unassigned.
 
-Dependencies: D3D12-001.
+Dependencies: QHWI-002.
 
 Acceptance criteria:
 

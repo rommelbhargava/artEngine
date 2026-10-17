@@ -3,6 +3,8 @@
 
 #include <art/asset-importers/GltfImporter.hpp>
 
+#include <array>
+#include <cmath>
 #include <cstring>
 #include <cstdint>
 #include <fstream>
@@ -123,6 +125,30 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
         std::vector<std::byte> payload;
         const auto primitives = static_cast<std::uint32_t>(mesh.primitives_count);
         Append(payload, primitives);
+        // Flatten with the authored world transform of the first scene node that
+        // references this mesh. The first renderer path has one aggregate draw;
+        // instancing is intentionally deferred until it owns per-draw transforms.
+        std::array<float, 16> world{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+        for (cgltf_size node_index = 0; node_index < document->nodes_count; ++node_index) {
+            if (document->nodes[node_index].mesh == &mesh) {
+                cgltf_node_transform_world(&document->nodes[node_index], world.data());
+                break;
+            }
+        }
+        const auto transformPoint = [&world](float value[3]) {
+            const float x = value[0], y = value[1], z = value[2];
+            value[0] = world[0] * x + world[4] * y + world[8] * z + world[12];
+            value[1] = world[1] * x + world[5] * y + world[9] * z + world[13];
+            value[2] = world[2] * x + world[6] * y + world[10] * z + world[14];
+        };
+        const auto transformNormal = [&world](float value[3]) {
+            const float x = value[0], y = value[1], z = value[2];
+            value[0] = world[0] * x + world[4] * y + world[8] * z;
+            value[1] = world[1] * x + world[5] * y + world[9] * z;
+            value[2] = world[2] * x + world[6] * y + world[10] * z;
+            const float length = std::sqrt(value[0] * value[0] + value[1] * value[1] + value[2] * value[2]);
+            if (length > 0.00001f) { value[0] /= length; value[1] /= length; value[2] /= length; }
+        };
         for (cgltf_size primitive_index = 0; primitive_index < mesh.primitives_count; ++primitive_index) {
             const auto& primitive = mesh.primitives[primitive_index];
             const auto vertices = primitive.attributes_count && primitive.attributes[0].data
@@ -146,10 +172,12 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 float position[3]{};
                 if (!cgltf_accessor_read_float(positions, vertex_index, position, 3))
                     return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF POSITION accessor", path));
+                transformPoint(position);
                 report.positions.insert(report.positions.end(), std::begin(position), std::end(position));
                 float normal[3]{0.0f, 1.0f, 0.0f};
                 if (normals && !cgltf_accessor_read_float(normals, vertex_index, normal, 3))
                     return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF NORMAL accessor", path));
+                transformNormal(normal);
                 report.normals.insert(report.normals.end(), std::begin(normal), std::end(normal));
             }
             if (primitive.indices) {

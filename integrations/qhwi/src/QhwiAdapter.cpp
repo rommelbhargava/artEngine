@@ -7,6 +7,7 @@
 #include <vector>
 #include <cstdlib>
 #include <span>
+#include <cmath>
 #include <windows.h>
 
 namespace art::qhwi_adapter {
@@ -39,7 +40,7 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false) noexcept {
     const std::size_t floatsPerVertex = lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
     qhwi::Context::Description contextDescription;
@@ -96,9 +97,9 @@ bool RunGeometry(std::span<const float> positions,
         .setDepthStencilFormat(qhwi::Format::eD32Float));
     if (!vertexShader || !pixelShader || !layout || !pipeline) return false;
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size_bytes()));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size_bytes()).setAutomaticBarriers(true));
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()).setAutomaticBarriers(true));
     if (!vertexBuffer || !indexBuffer) return false;
     auto createDepthTexture = [&](UINT width, UINT height) {
         return device->createTexture(qhwi::TextureDesc()
@@ -157,6 +158,9 @@ bool RunGeometry(std::span<const float> positions,
     bool resized = false;
     UINT pendingWidth = 960;
     UINT pendingHeight = 540;
+    float cameraX = 0.0f, cameraY = 0.1f, cameraZ = 2.4f, yaw = 0.0f, pitch = -0.08f;
+    ULONGLONG previousTick = GetTickCount64();
+    std::vector<float> flyVertices;
     while (running && GetTickCount64() < deadline) {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
@@ -183,6 +187,19 @@ bool RunGeometry(std::span<const float> positions,
             resized = false;
         }
         if (running) {
+            const auto now = GetTickCount64(); const float step = std::min(0.05f, static_cast<float>(now - previousTick) / 1000.0f); previousTick = now;
+            if (fly && GetForegroundWindow() == window) {
+            if (GetAsyncKeyState('R') & 0x8000) { cameraX=0; cameraY=.1f; cameraZ=2.4f; yaw=0; pitch=-.08f; }
+            if (GetAsyncKeyState(VK_LEFT) & 0x8000) yaw -= step; if (GetAsyncKeyState(VK_RIGHT) & 0x8000) yaw += step;
+            if (GetAsyncKeyState(VK_UP) & 0x8000) pitch = std::min(.8f,pitch+step); if (GetAsyncKeyState(VK_DOWN) & 0x8000) pitch = std::max(-.8f,pitch-step);
+            const float forwardX=std::sin(yaw), forwardZ=-std::cos(yaw), speed=1.2f*step;
+            if (GetAsyncKeyState('W') & 0x8000) { cameraX+=forwardX*speed; cameraZ+=forwardZ*speed; }
+            if (GetAsyncKeyState('S') & 0x8000) { cameraX-=forwardX*speed; cameraZ-=forwardZ*speed; }
+            if (GetAsyncKeyState('A') & 0x8000) { cameraX-=std::cos(yaw)*speed; cameraZ-=std::sin(yaw)*speed; }
+            if (GetAsyncKeyState('D') & 0x8000) { cameraX+=std::cos(yaw)*speed; cameraZ+=std::sin(yaw)*speed; }
+            if (GetAsyncKeyState('Q') & 0x8000) cameraY-=speed; if (GetAsyncKeyState('E') & 0x8000) cameraY+=speed;
+            }
+            if (fly) { flyVertices.resize(positions.size()); const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch); for(std::size_t i=0;i<positions.size();i+=6){ const float dx=positions[i]-cameraX,dy=positions[i+1]-cameraY,dz=positions[i+2]-cameraZ; const float vx=cy*dx+sy*dz, vy=-sy*sp*dx+cp*dy+cy*sp*dz, depth=sy*cp*dx+sp*dy-cy*cp*dz; const float inv=1.f/std::max(depth,.05f); flyVertices[i]=vx*inv/(.75f*(pendingWidth/(float)pendingHeight)); flyVertices[i+1]=vy*inv/.75f; flyVertices[i+2]=std::clamp((depth-.05f)/5.f,0.f,1.f); flyVertices[i+3]=cy*positions[i+3]+sy*positions[i+5]; flyVertices[i+4]=-sy*sp*positions[i+3]+cp*positions[i+4]+cy*sp*positions[i+5]; flyVertices[i+5]=sy*cp*positions[i+3]+sp*positions[i+4]-cy*cp*positions[i+5]; } }
             swapchain->acquireNextImage();
             auto frameCommandList = device->createCommandList(queue.Get(),
                 {.name = "clear_frame_loop", .supportsAutomaticBarriers = true});
@@ -191,6 +208,7 @@ bool RunGeometry(std::span<const float> positions,
                 return false;
             }
             frameCommandList->begin();
+            if (fly) { frameCommandList->beginTransferPass(); frameCommandList->updateBuffer(vertexBuffer.Get(), 0, flyVertices.data(), flyVertices.size() * sizeof(float)); frameCommandList->endTransferPass(); frameCommandList->setState(vertexBuffer.Get(), qhwi::BufferState_VertexInput); }
             qhwi::ColorAttachmentDescription frameAttachment{
                 .loadOp = qhwi::AttachmentLoadOp::eClear,
                 .storeOp = qhwi::AttachmentStoreOp::eStore};
@@ -228,9 +246,9 @@ bool RunIndexedGeometry(std::span<const float> positions,
 }
 
 bool RunIndexedLitGeometry(std::span<const float> vertices,
-                           std::span<const std::uint32_t> indices) noexcept {
-    return RunGeometry(vertices, indices, true);
-}
+                           std::span<const std::uint32_t> indices) noexcept { return RunGeometry(vertices, indices, true); }
+bool RunIndexedFlyGeometry(std::span<const float> vertices,
+                           std::span<const std::uint32_t> indices) noexcept { return RunGeometry(vertices, indices, true, true); }
 
 bool RunClearFrame() noexcept {
     constexpr float triangle[] = {0.0f, 0.70f, 0.0f, -0.65f, -0.55f, 0.0f, 0.65f, -0.55f, 0.0f};

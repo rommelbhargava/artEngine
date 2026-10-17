@@ -13,6 +13,9 @@ namespace art::qhwi_adapter {
 // Vertices interleave clip-space XYZ and view-space XYZ normals.
 [[nodiscard]] bool RunIndexedLitGeometry(std::span<const float> vertices,
                                          std::span<const std::uint32_t> indices) noexcept;
+// Object-space XYZ + normals; WASD/QE move, arrow keys look, R resets.
+[[nodiscard]] bool RunIndexedFlyGeometry(std::span<const float> vertices,
+                                         std::span<const std::uint32_t> indices) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 
 } // namespace art::qhwi_adapter

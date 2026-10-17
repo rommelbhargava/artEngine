@@ -16,7 +16,7 @@ endif()
 
 option(ART_ENABLE_ENGINE "Configure the planned engine module scaffolding" OFF)
 option(ART_ENABLE_GLTF_IMPORTER "Build the optional cgltf-backed glTF importer" OFF)
-option(ART_ENABLE_QHWI "Build vendored QHWI through the offline wrapper" OFF)
+option(ART_ENABLE_QHWI "Build vendored QHWI through the offline wrapper" ON)
 include(CTest)
 include(cmake/ArtDependencies.cmake)
 include(cmake/ArtModule.cmake)

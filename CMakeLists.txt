@@ -34,7 +34,9 @@ if(ART_ENABLE_ENGINE)
     else()
         add_subdirectory(integrations/d3d12)
     endif()
-    if(WIN32)
+    # The current viewer is implemented exclusively through the QHWI adapter.
+    # Keep headless engine libraries and tests independently configurable.
+    if(WIN32 AND ART_ENABLE_QHWI)
         add_subdirectory(apps/viewer)
     endif()
     add_subdirectory(libs/rhi)

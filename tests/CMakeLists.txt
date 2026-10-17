@@ -144,6 +144,11 @@ if(ART_ENABLE_ENGINE)
     target_link_libraries(art_asset_registry_tests PRIVATE art_asset_core Catch2::Catch2WithMain)
     catch_discover_tests(art_asset_registry_tests TEST_PREFIX "asset."
         PROPERTIES LABELS "headless" TIMEOUT 30)
+
+    add_executable(art_gpu_memory_tests gpu_memory_tests.cpp)
+    target_link_libraries(art_gpu_memory_tests PRIVATE art_gpu_memory Catch2::Catch2WithMain)
+    catch_discover_tests(art_gpu_memory_tests TEST_PREFIX "gpu_memory."
+        PROPERTIES LABELS "headless;gpu-memory" TIMEOUT 30)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_asset_AssetRegistry.cpp" "#include <art/asset-core/AssetRegistry.hpp>\n")
     add_library(art_asset_header_checks OBJECT "${CMAKE_CURRENT_BINARY_DIR}/header_asset_AssetRegistry.cpp")
     target_link_libraries(art_asset_header_checks PRIVATE art_asset_core)

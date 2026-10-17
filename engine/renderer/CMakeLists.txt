@@ -1,10 +1,5 @@
-art_add_module(art_renderer
-    art_core
-    art_diagnostics
-    art_asset_core
-    art_scene_core
-    art_rhi
-    art_gpu_memory
-    art_render_graph
-    art_engine_command
-)
+add_library(art_renderer STATIC src/RenderScene.cpp)
+target_include_directories(art_renderer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_renderer PUBLIC cxx_std_20)
+target_link_libraries(art_renderer PUBLIC art_core art_asset_core art_scene_core art_rhi art_gpu_memory art_render_graph art_engine_command)
+add_library(art::renderer ALIAS art_renderer)

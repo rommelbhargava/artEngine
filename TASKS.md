@@ -60,7 +60,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [ASSET-001](#asset-001) | M4 | P0 | Done | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
 | [IMPORT-001](#import-001) | M4 | P0 | Done | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
 | [SCENE-001](#scene-001) | M4 | P0 | Done | ASSET-001 | scene-core | Implement authoritative scene |
-| [REN-001](#ren-001) | M4 | P0 | Backlog | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
+| [REN-001](#ren-001) | M4 | P0 | In Progress | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
 | [REN-002](#ren-002) | M4 | P0 | Backlog | REN-001 | renderer | Add lights and basic shadows |
 | [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |

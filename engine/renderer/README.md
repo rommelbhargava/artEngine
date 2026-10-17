@@ -1,6 +1,6 @@
 # renderer
 
-Status: Planned implementation. Layer: 5. Proposed target: `art_renderer`.
+Status: REN-001 in progress. Layer: 5. Target: `art_renderer`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,10 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: REN-001, REN-002, REN-003. Acceptance: glTF PBR scene renders; AO Off/SSAO/GTAO switch without restart; logical outputs remain valid.
 
-ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
+`RenderScene` owns validated draw-ready geometry arrays and aggregate bounds. It
+accepts plain CPU positions and indices, so glTF importers can feed it without
+leaking importer or backend types across the renderer boundary. GPU upload,
+materials, camera transforms and PBR passes remain REN-001 work.
 
 ## References
 

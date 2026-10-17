@@ -1,4 +1,4 @@
-add_library(art_render_graph STATIC src/RenderGraph.cpp src/GraphExecutor.cpp src/GraphResources.cpp)
+add_library(art_render_graph STATIC src/RenderGraph.cpp src/GraphExecutor.cpp src/GraphResources.cpp src/RenderGraphDiagnostics.cpp)
 target_include_directories(art_render_graph PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(art_render_graph PUBLIC cxx_std_20)
 target_link_libraries(art_render_graph PUBLIC art_core art_rhi art_gpu_memory)

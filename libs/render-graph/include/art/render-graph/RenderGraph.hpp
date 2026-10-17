@@ -17,6 +17,7 @@ struct ResourceUse { ResourceId resource = InvalidResource; Access access = Acce
 struct CompiledPass { PassId id = InvalidPass; std::string name; std::vector<PassId> dependencies; std::vector<ResourceUse> uses; };
 struct ResourceLifetime { ResourceId id = InvalidResource; std::string name; bool imported = false; std::optional<rhi::BufferDesc> buffer; std::size_t first_pass = 0, last_pass = 0; };
 struct ExecutionPlan { std::vector<CompiledPass> passes; std::vector<ResourceLifetime> resources; };
+[[nodiscard]] std::string Describe(const ExecutionPlan& plan);
 
 class RenderGraph {
 public:

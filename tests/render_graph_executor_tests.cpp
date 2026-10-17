@@ -124,6 +124,9 @@ TEST_CASE("Graph resources reuse one buffer for disjoint lifetimes", "[render-gr
     REQUIRE(physical.Buffers().size() == 2);
     REQUIRE(physical.Buffers()[0].buffer == physical.Buffers()[1].buffer);
     REQUIRE(memory.GetStatistics().live_bytes == 32);
+    const auto dump = art::render_graph::Describe(plan.Value());
+    REQUIRE(dump.find("resource " + std::to_string(first) + " first transient lifetime=0-0 buffer=32") != std::string::npos);
+    REQUIRE(dump.find("pass " + std::to_string(second_pass) + " second") != std::string::npos);
 }
 
 

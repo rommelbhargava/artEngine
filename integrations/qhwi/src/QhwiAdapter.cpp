@@ -4,6 +4,7 @@
 #include "Win32CameraInput.hpp"
 #include <iostream>
 #include <map>
+#include <cwchar>
 #include <memory>
 #include <array>
 #include <cstring>
@@ -25,6 +26,12 @@ LRESULT CALLBACK ViewerWindowProc(HWND window, UINT message, WPARAM wParam, LPAR
     }
     auto* input = reinterpret_cast<Win32CameraInput*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (input && input->Handle(window,message,wParam,lParam)) return 0;
+    if (message == WM_DPICHANGED) {
+        const auto* suggested=reinterpret_cast<const RECT*>(lParam);
+        SetWindowPos(window,nullptr,suggested->left,suggested->top,suggested->right-suggested->left,
+            suggested->bottom-suggested->top,SWP_NOZORDER|SWP_NOACTIVATE);
+        return 0;
+    }
     if (message == WM_DESTROY) {
         PostQuitMessage(0);
         return 0;
@@ -55,13 +62,21 @@ bool RunGeometry(std::span<const float> positions,
     const bool pbr = !pbrDraws.empty();
     const std::size_t floatsPerVertex = pbr ? 21 : fly ? 10 : lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
-    const std::uint32_t gpuStride = sizeof(float) * (pbr ? 25 : fly ? 11 : floatsPerVertex);
+    const std::uint32_t gpuStride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex);
     qhwi::Context::Description contextDescription;
     contextDescription.setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12);
+#ifndef NDEBUG
     contextDescription.setDebug(true);
+#else
+    contextDescription.setDebug(std::getenv("ART_GPU_DEBUG") != nullptr);
+#endif
     auto context = qhwi::createContext(contextDescription);
     if (!context) return false;
 
+    struct DpiScope {
+        DPI_AWARENESS_CONTEXT previous=SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        ~DpiScope() { if(previous) SetThreadDpiAwarenessContext(previous); }
+    } dpiScope;
     Win32CameraInput cameraInput(fly);
     FlyCamera camera;
     const wchar_t* className = L"artEngineQhwiViewer";
@@ -70,10 +85,19 @@ bool RunGeometry(std::span<const float> positions,
     windowClass.hInstance = GetModuleHandleW(nullptr);
     windowClass.lpszClassName = className;
     RegisterClassW(&windowClass);
-    HWND window = CreateWindowExW(0, className, L"artEngine — QHWI glTF preview",
-        WS_OVERLAPPEDWINDOW | WS_VISIBLE, 120, 120, 960, 540,
+    const auto* widthText=std::getenv("ART_VIEWER_WIDTH");
+    const auto* heightText=std::getenv("ART_VIEWER_HEIGHT");
+    UINT initialWidth=widthText ? std::clamp(std::strtoul(widthText,nullptr,10),320UL,7680UL) : 1600;
+    UINT initialHeight=heightText ? std::clamp(std::strtoul(heightText,nullptr,10),240UL,4320UL) : 900;
+    RECT requested{0,0,static_cast<LONG>(initialWidth),static_cast<LONG>(initialHeight)};
+    AdjustWindowRectExForDpi(&requested,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForSystem());
+    HWND window = CreateWindowExW(0, className, L"artEngine | QHWI PBR viewer",
+        WS_OVERLAPPEDWINDOW | WS_VISIBLE, 40, 40, requested.right-requested.left, requested.bottom-requested.top,
         nullptr, nullptr, windowClass.hInstance, &cameraInput);
     if (!window) return false;
+    if (!widthText && !heightText) ShowWindow(window,SW_MAXIMIZE);
+    RECT client{}; GetClientRect(window,&client);
+    initialWidth=static_cast<UINT>(client.right); initialHeight=static_cast<UINT>(client.bottom);
     if (!cameraInput.Register(window)) {
         std::cerr << "Raw mouse registration failed\n";
         DestroyWindow(window); return false;
@@ -82,7 +106,7 @@ bool RunGeometry(std::span<const float> positions,
 
     auto device = context->createDevice({});
     if (!device) return false;
-    device->setWindowSurface(qhwi::ext::toWindowSurface(window, 960, 540));
+    device->setWindowSurface(qhwi::ext::toWindowSurface(window, initialWidth, initialHeight));
     auto queue = device->createCommandQueue();
     if (!queue) return false;
 
@@ -103,6 +127,8 @@ bool RunGeometry(std::span<const float> positions,
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
     qre::RefCountPtr<qhwi::DescriptorSetLayout> materialLayout;
     qhwi::PipelineLayoutDesc layoutDescription;
+    if (fly) layoutDescription.addPushConstantRange({.shaderRegister=0, .registerSpace=0,
+        .shaderStages=qhwi::ShaderStage_Vertex, .offset=0, .size=64});
     if (pbr) {
         qhwi::DescriptorSetLayoutDesc description;
         for (unsigned slot=0; slot<5; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
@@ -114,17 +140,16 @@ bool RunGeometry(std::span<const float> positions,
     auto layout = device->createPipelineLayout(layoutDescription);
     qhwi::VertexInputState inputState;
     inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "POSITION", .semanticIndex = 0, .binding = 0,
-        .format = fly ? qhwi::Format::eRgba32Float : qhwi::Format::eRgb32Float, .offset = 0, .stride = gpuStride});
+        .format = qhwi::Format::eRgb32Float, .offset = 0, .stride = gpuStride});
     if (lit) inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "NORMAL", .semanticIndex = 0, .binding = 0,
-        .format = qhwi::Format::eRgb32Float, .offset = static_cast<std::uint32_t>(sizeof(float) * (fly ? 4 : 3)), .stride = gpuStride});
+        .format = qhwi::Format::eRgb32Float, .offset = sizeof(float) * 3, .stride = gpuStride});
     if (fly) inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "COLOR", .semanticIndex = 0, .binding = 0,
-        .format = qhwi::Format::eRgba32Float, .offset = sizeof(float) * 7, .stride = gpuStride});
+        .format = qhwi::Format::eRgba32Float, .offset = sizeof(float) * 6, .stride = gpuStride});
     if (pbr) {
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=0, .binding=0, .format=qhwi::Format::eRgb32Float, .offset=sizeof(float)*11, .stride=gpuStride});
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=1, .binding=0, .format=qhwi::Format::eRg32Float, .offset=sizeof(float)*14, .stride=gpuStride});
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=2, .binding=0, .format=qhwi::Format::eRgba32Float, .offset=sizeof(float)*16, .stride=gpuStride});
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=3, .binding=0, .format=qhwi::Format::eRgb32Float, .offset=sizeof(float)*20, .stride=gpuStride});
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=4, .binding=0, .format=qhwi::Format::eRg32Float, .offset=sizeof(float)*23, .stride=gpuStride});
+        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=1, .binding=0, .format=qhwi::Format::eRg32Float, .offset=sizeof(float)*10, .stride=gpuStride});
+        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=2, .binding=0, .format=qhwi::Format::eRgba32Float, .offset=sizeof(float)*12, .stride=gpuStride});
+        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=3, .binding=0, .format=qhwi::Format::eRgb32Float, .offset=sizeof(float)*16, .stride=gpuStride});
+        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=4, .binding=0, .format=qhwi::Format::eRg32Float, .offset=sizeof(float)*19, .stride=gpuStride});
     }
     auto pipelineDescription = qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
@@ -166,11 +191,13 @@ bool RunGeometry(std::span<const float> positions,
             .setUsage(qhwi::TextureUsage_DepthStencilAttachment)
             .setAutomaticBarriers(true));
     };
-    auto depthTexture = createDepthTexture(960, 540);
+    auto depthTexture = createDepthTexture(initialWidth, initialHeight);
     if (!depthTexture) return false;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
     std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> materialSets;
-    auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear).setAllAddressModes(qhwi::SamplerAddressMode::eRepeat));
+    const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
+    auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
+        .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
     auto upload = device->createCommandList(queue.Get(), {.name = "upload_gltf_geometry", .supportsAutomaticBarriers = true});
     if (!upload) return false;
     upload->begin(); upload->beginTransferPass();
@@ -217,11 +244,13 @@ bool RunGeometry(std::span<const float> positions,
     upload->endTransferPass(); upload->end();
     qhwi::CommandList* uploads[] = {upload.Get()}; queue->executeCommandLists(1, uploads); queue->waitForIdle();
 
+    const auto* vsyncText=std::getenv("ART_VSYNC");
+    const bool vsync=!vsyncText || std::strcmp(vsyncText,"0")!=0;
     auto swapchainDescription = qhwi::ext::SwapchainDesc()
         .setNumImages(2)
         .setName("artEngine_qhwi_swapchain")
         .setAutomaticBarriers(true)
-        .setVsync(true);
+        .setVsync(vsync);
     std::unique_ptr<qhwi::ext::Swapchain> swapchain(
         device->createSwapchain(queue.Get(), swapchainDescription));
     if (!swapchain) return false;
@@ -240,8 +269,8 @@ bool RunGeometry(std::span<const float> positions,
     depthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
         .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
     commandList->beginRenderPass(1, &attachment, &depthAttachment);
-    commandList->setViewport({.w = 960.0f, .h = 540.0f});
-    commandList->setScissor({.w = 960, .h = 540});
+    commandList->setViewport({.w = static_cast<float>(initialWidth), .h = static_cast<float>(initialHeight)});
+    commandList->setScissor({.w = initialWidth, .h = initialHeight});
     commandList->endRenderPass();
     commandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
     commandList->end();
@@ -254,24 +283,44 @@ bool RunGeometry(std::span<const float> positions,
     const auto duration = durationText ? std::strtoul(durationText, nullptr, 10) : 3000UL;
     const ULONGLONG deadline = GetTickCount64() + duration;
     bool running = true;
-    bool resized = false;
-    UINT pendingWidth = 960;
-    UINT pendingHeight = 540;
+    UINT pendingWidth = initialWidth;
+    UINT pendingHeight = initialHeight;
     auto previousTick = std::chrono::steady_clock::now();
-    std::vector<float> flyVertices;
+    std::array<qre::RefCountPtr<qhwi::Fence>,2> frameFences;
+    std::array<qre::RefCountPtr<qhwi::CommandList>,2> frameLists;
+    for (auto& fence : frameFences) {
+        fence=device->createFence(qhwi::FenceState_Signaled,"viewer_frame_fence");
+        if(!fence) { DestroyWindow(window); return false; }
+    }
+    std::size_t frameSlot=0;
+    std::vector<std::array<float,3>> drawCenters(pbrDraws.size());
+    std::vector<std::size_t> drawOrder(pbrDraws.size());
+    std::vector<float> drawDepths(pbrDraws.size());
+    for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
+        drawOrder[draw]=draw;
+        const auto& range=pbrDraws[draw];
+        for(std::size_t index=range.first_index;index<range.first_index+range.index_count;++index)
+            for(std::size_t axis=0;axis<3;++axis) drawCenters[draw][axis]+=positions[std::size_t(indices[index])*floatsPerVertex+axis]/range.index_count;
+    }
+    const auto measurementStart=std::chrono::steady_clock::now();
+    std::uint64_t measuredFrames=0, titleFrames=0;
+    auto titleStart=measurementStart;
     while (running && GetTickCount64() < deadline) {
         MSG message{};
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) running = false;
-            if (message.message == WM_SIZE && message.wParam != SIZE_MINIMIZED) {
-                pendingWidth = LOWORD(message.lParam);
-                pendingHeight = HIWORD(message.lParam);
-                resized = pendingWidth > 0 && pendingHeight > 0;
-            }
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
-        if (resized) {
+        if (!running) break;
+        RECT currentClient{};
+        GetClientRect(window,&currentClient);
+        const UINT currentWidth=static_cast<UINT>(currentClient.right);
+        const UINT currentHeight=static_cast<UINT>(currentClient.bottom);
+        // WM_SIZE is often sent synchronously, so inspect the real client size
+        // instead of assuming it will appear in PeekMessage's posted messages.
+        if (!IsIconic(window) && currentWidth && currentHeight && (currentWidth!=pendingWidth || currentHeight!=pendingHeight)) {
+            pendingWidth=currentWidth; pendingHeight=currentHeight;
             queue->waitForIdle();
             const auto surface = qhwi::ext::toWindowSurface(window,
                 static_cast<int>(pendingWidth), static_cast<int>(pendingHeight));
@@ -282,7 +331,11 @@ bool RunGeometry(std::span<const float> positions,
                 DestroyWindow(window);
                 return false;
             }
-            resized = false;
+        }
+        if(IsIconic(window)) {
+            camera.Update({.focused=false},0);
+            previousTick=std::chrono::steady_clock::now();
+            Sleep(10); continue;
         }
         if (running) {
             const auto now = std::chrono::steady_clock::now();
@@ -291,47 +344,23 @@ bool RunGeometry(std::span<const float> positions,
             if (fly) camera.Update(cameraInput.Consume(),step);
             const auto [cameraX,cameraY,cameraZ] = camera.position;
             const float yaw = camera.yaw, pitch = camera.pitch;
-            if (fly) {
-                const std::size_t outputFloats = pbr ? 25 : 11;
-                flyVertices.resize(positions.size() / floatsPerVertex * outputFloats);
-                const float cy = std::cos(yaw), sy = std::sin(yaw);
-                const float cp = std::cos(pitch), sp = std::sin(pitch);
-                constexpr float nearPlane = 0.005f, farPlane = 20.0f;
-                const float zScale = farPlane / (farPlane - nearPlane);
-                const float aspect = static_cast<float>(pendingWidth) / pendingHeight;
-                for (std::size_t i = 0, out = 0; i < positions.size(); i += floatsPerVertex, out += outputFloats) {
-                    const float dx = positions[i] - cameraX;
-                    const float dy = positions[i + 1] - cameraY;
-                    const float dz = positions[i + 2] - cameraZ;
-                    const float viewX = cy * dx + sy * dz;
-                    const float viewY = -sy * sp * dx + cp * dy + cy * sp * dz;
-                    const float depth = sy * cp * dx + sp * dy - cy * cp * dz;
-                    // Preserve W: hardware clips against the near plane and performs
-                    // perspective-correct interpolation after rasterization.
-                    flyVertices[out] = viewX / (0.75f * aspect);
-                    flyVertices[out + 1] = viewY / 0.75f;
-                    flyVertices[out + 2] = zScale * (depth - nearPlane);
-                    flyVertices[out + 3] = depth;
-                    flyVertices[out + 4] = cy * positions[i + 3] + sy * positions[i + 5];
-                    flyVertices[out + 5] = -sy * sp * positions[i + 3] + cp * positions[i + 4] + cy * sp * positions[i + 5];
-                    flyVertices[out + 6] = sy * cp * positions[i + 3] + sp * positions[i + 4] - cy * cp * positions[i + 5];
-                    for (std::size_t channel = 0; channel < 4; ++channel)
-                        flyVertices[out + 7 + channel] = positions[i + 6 + channel];
-                    if (pbr) {
-                        flyVertices[out+11]=viewX; flyVertices[out+12]=viewY; flyVertices[out+13]=depth;
-                        for (std::size_t value=0; value<11; ++value) flyVertices[out+14+value]=positions[i+10+value];
-                    }
-                }
-            }
+            const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch);
+            const std::array<float,16> cameraConstants{
+                cameraX,cameraY,cameraZ,static_cast<float>(pendingWidth)/pendingHeight,
+                cy,0,sy,0,
+                -sy*sp,cp,cy*sp,0,
+                sy*cp,sp,-cy*cp,0};
+            if (frameFences[frameSlot]->wait().code!=qhwi::ResultCode::eSuccess) { DestroyWindow(window); return false; }
+            frameFences[frameSlot]->reset();
             swapchain->acquireNextImage();
-            auto frameCommandList = device->createCommandList(queue.Get(),
-                {.name = "clear_frame_loop", .supportsAutomaticBarriers = true});
+            frameLists[frameSlot] = device->createCommandList(queue.Get(),
+                {.name = "viewer_frame", .supportsAutomaticBarriers = true});
+            auto& frameCommandList=frameLists[frameSlot];
             if (!frameCommandList) {
                 DestroyWindow(window);
                 return false;
             }
             frameCommandList->begin();
-            if (fly) { frameCommandList->beginTransferPass(); frameCommandList->updateBuffer(vertexBuffer.Get(), 0, flyVertices.data(), flyVertices.size() * sizeof(float)); frameCommandList->endTransferPass(); frameCommandList->setState(vertexBuffer.Get(), qhwi::BufferState_VertexInput); }
             qhwi::ColorAttachmentDescription frameAttachment{
                 .loadOp = qhwi::AttachmentLoadOp::eClear,
                 .storeOp = qhwi::AttachmentStoreOp::eStore};
@@ -347,23 +376,17 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, gpuStride);
             frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
+            if (fly) frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
             if (pbr) {
-                std::vector<std::size_t> order(pbrDraws.size());
-                for (std::size_t draw=0; draw<order.size(); ++draw) order[draw]=draw;
-                auto depthForDraw = [&](std::size_t draw) {
-                    const auto& range=pbrDraws[draw];
-                    float depth=0;
-                    for (std::size_t index=range.first_index; index<range.first_index+range.index_count; ++index)
-                        depth+=flyVertices[std::size_t(indices[index])*25+13];
-                    return depth/std::max(1u,range.index_count);
-                };
-                std::vector<float> drawDepths(order.size());
-                for (std::size_t draw=0; draw<order.size(); ++draw) if (pbrDraws[draw].alpha_blend) drawDepths[draw]=depthForDraw(draw);
-                std::stable_sort(order.begin(),order.end(),[&](auto a,auto b) {
-                    if (pbrDraws[a].alpha_blend != pbrDraws[b].alpha_blend) return !pbrDraws[a].alpha_blend;
+                for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
+                    const auto& center=drawCenters[draw];
+                    drawDepths[draw]=(center[0]-cameraX)*sy*cp+(center[1]-cameraY)*sp-(center[2]-cameraZ)*cy*cp;
+                }
+                std::stable_sort(drawOrder.begin(),drawOrder.end(),[&](auto a,auto b) {
+                    if(pbrDraws[a].alpha_blend!=pbrDraws[b].alpha_blend) return !pbrDraws[a].alpha_blend;
                     return pbrDraws[a].alpha_blend && drawDepths[a]>drawDepths[b];
                 });
-                for (const auto draw : order) {
+                for (const auto draw : drawOrder) {
                     const auto& material=pbrDraws[draw];
                     auto* selected=material.double_sided
                         ? (material.alpha_blend ? blendedPipeline.Get() : pipeline.Get())
@@ -377,12 +400,24 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
             frameCommandList->end();
             qhwi::CommandList* frameCommands[] = {frameCommandList.Get()};
-            queue->executeCommandLists(1, frameCommands, nullptr, swapchain.get());
+            queue->executeCommandLists(1, frameCommands, frameFences[frameSlot].Get(), swapchain.get());
             swapchain->presentImage(queue.Get());
-            queue->waitForIdle();
+            frameSlot=(frameSlot+1)%frameFences.size();
+            ++measuredFrames; ++titleFrames;
+            const auto titleNow=std::chrono::steady_clock::now();
+            const float titleSeconds=std::chrono::duration<float>(titleNow-titleStart).count();
+            if(titleSeconds>=0.5f) {
+                wchar_t title[256];
+                swprintf_s(title,L"artEngine | %ux%u | %.1f FPS | %.2f ms | RMB look | WASD fly | Shift boost | Wheel speed",
+                    pendingWidth,pendingHeight,titleFrames/titleSeconds,1000.f*titleSeconds/titleFrames);
+                SetWindowTextW(window,title);
+                titleFrames=0;titleStart=titleNow;
+            }
         }
-        Sleep(10);
     }
+    queue->waitForIdle();
+    const float measuredSeconds=std::chrono::duration<float>(std::chrono::steady_clock::now()-measurementStart).count();
+    std::cout << "Frame throughput: " << measuredFrames << " frames / " << measuredSeconds << " seconds = " << measuredFrames/measuredSeconds << " FPS at " << pendingWidth << "x" << pendingHeight << "\n";
     DestroyWindow(window);
     return true;
 }

@@ -1,5 +1,6 @@
+#include "camera.slang"
 struct VertexInput {
-    float4 position : POSITION;
+    float3 position : POSITION;
     float3 normal : NORMAL;
     float4 baseColor : COLOR0;
 };
@@ -11,8 +12,8 @@ struct VertexOutput {
 [shader("vertex")]
 VertexOutput vertexMain(VertexInput input) {
     VertexOutput output;
-    output.position = input.position;
-    output.normal = input.normal;
+    output.position = ProjectView(ToView(input.position-cameraPositionAndAspect.xyz));
+    output.normal = ToView(input.normal);
     output.baseColor = input.baseColor;
     return output;
 }

@@ -1,3 +1,4 @@
+#include "camera.slang"
 Texture2D<float4> baseMap : register(t0);
 Texture2D<float4> metalRoughMap : register(t1);
 Texture2D<float4> normalMap : register(t2);
@@ -5,10 +6,9 @@ Texture2D<float4> occlusionMap : register(t3);
 Texture2D<float4> emissiveMap : register(t4);
 SamplerState materialSampler : register(s0);
 struct VertexInput {
-    float4 position : POSITION;
+    float3 position : POSITION;
     float3 normal : NORMAL;
     float4 baseColor : COLOR0;
-    float3 viewPosition : TEXCOORD0;
     float2 uv : TEXCOORD1;
     float4 factors : TEXCOORD2;
     float3 emissive : TEXCOORD3;
@@ -27,8 +27,10 @@ struct VertexOutput {
 [shader("vertex")]
 VertexOutput vertexMain(VertexInput input) {
     VertexOutput output;
-    output.position=input.position; output.normal=input.normal; output.baseColor=input.baseColor;
-    output.viewPosition=input.viewPosition; output.uv=input.uv; output.factors=input.factors;
+    output.viewPosition=ToView(input.position-cameraPositionAndAspect.xyz);
+    output.position=ProjectView(output.viewPosition);
+    output.normal=ToView(input.normal); output.baseColor=input.baseColor;
+    output.uv=input.uv; output.factors=input.factors;
     output.emissive=input.emissive; output.alpha=input.alpha;
     return output;
 }

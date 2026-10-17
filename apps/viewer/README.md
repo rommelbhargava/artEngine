@@ -63,3 +63,14 @@ Interactive mouse capture/Alt-Tab feel still needs hands-on evaluation.
 - [Architecture rules](../../docs/architecture/ARC-002-module-boundaries.md)
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
+
+## Resolution and performance
+
+Use the Release viewer for interactive performance. It now starts maximized with
+per-monitor DPI awareness and renders at the physical client resolution. The title
+shows resolution, FPS and average frame time. Slang transforms static geometry on
+the GPU from 64 bytes of camera constants per frame; two fence-protected frame
+slots replace per-frame queue-idle waits. Filtering uses supported anisotropy.
+See [measured validation](../../docs/viewer-performance.md) for results and launch
+settings. `ART_VIEWER_WIDTH`/`ART_VIEWER_HEIGHT` override the initial client size;
+`ART_VSYNC=0` permits uncapped frame-rate measurement.

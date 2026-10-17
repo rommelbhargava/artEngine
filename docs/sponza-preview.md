@@ -9,14 +9,15 @@ still pending.
 ```powershell
 $env:ART_SCENE_PATH = 'D:\git\engine\assets\sponza\glTF\Sponza.gltf'
 $env:ART_VIEWER_DURATION_MS = '600000'
-.\out\build\windows-gltf-qhwi\apps\viewer\Debug\art_viewer.exe
+.\out\build\windows-gltf-qhwi\apps\viewer\Release\art_viewer.exe
 ```
 
 Hold right mouse for smooth raw mouse look. Use WASD to fly, Q/E for height,
 Shift to boost, Ctrl for precision, the wheel for speed, arrow keys to look and R
 to reset. Escape releases capture. Input clears on focus loss.
-The perspective projection preserves homogeneous clip W. Vertex uploads and
-resource transitions use QHWI automatic state tracking.
+The perspective projection preserves homogeneous clip W. Geometry uploads once;
+the Slang vertex shader transforms it from 64-byte camera root constants per frame.
+Two fence-protected frame slots avoid full queue waits between frames.
 
 ## Material model
 
@@ -31,7 +32,7 @@ resource transitions use QHWI automatic state tracking.
   Blended draws are sorted by primitive mean depth and use a separate pipeline
   without depth writes. Material double-sided flags select culling behavior.
 - Color mipmaps filter in linear light; normal mips are renormalized. The current
-  sampler is linear/repeat for all materials. Authored glTF sampler states are
+  sampler uses mip filtering, supported anisotropy (up to 16x), and repeat addressing. Authored glTF sampler states are
   not yet applied. Missing maps bind neutral defaults. Required images that
   cannot decode fail visibly with their path.
 - Reinhard tone mapping and sRGB encoding target the UNORM swapchain.
@@ -40,7 +41,7 @@ resource transitions use QHWI automatic state tracking.
 
 This is the textured metallic/roughness material path, not completion of the
 entire REN-001 ticket. Environment IBL, shadows, graph-driven physical resources,
-incremental GPU scene caches and a renderer-owned camera-uniform contract remain.
+incremental GPU scene caches and a renderer-owned camera contract remain.
 Ambient lighting is fixed. Blend ordering is per primitive, and transparent
 composition currently happens after tone mapping rather than in an HDR target.
 The importer preview requires external image URIs, TEXCOORD_0 and no texture
@@ -61,3 +62,6 @@ The image decoder is Windows WIC (PNG/JPEG support), private to the integration.
 
 These are build, data and hardware smoke checks. A reference-image comparison
 and interactive evaluation of all material modes remain outstanding.
+
+The native-resolution/FPS improvements and measurements are recorded in
+[viewer performance](viewer-performance.md).

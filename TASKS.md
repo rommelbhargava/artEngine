@@ -605,7 +605,7 @@ Acceptance criteria:
 - resize and close safely
 - selected backend factory is owned at composition root.
 
-Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. Interactive capture/Alt-Tab evaluation, frame capture and runtime composition remain open.
+Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. The viewer now renders at DPI-aware physical client resolution with GPU camera transforms, bounded frame fences and FPS reporting; a short W7800 run measured about 60 FPS at 3840x2054 (docs/viewer-performance.md). Interactive capture/Alt-Tab/DPI evaluation, frame capture and runtime composition remain open.
 
 ### MCP-001
 

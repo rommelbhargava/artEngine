@@ -1,4 +1,4 @@
-#include <art/d3d12-adapter/D3D12Probe.hpp>
+#include <art/qhwi-adapter/QhwiAdapter.hpp>
 int main() {
-    return art::d3d12::RunClearFrameViewer() ? 0 : 1;
+    return art::qhwi_adapter::RunDeviceProbe() ? 0 : 1;
 }

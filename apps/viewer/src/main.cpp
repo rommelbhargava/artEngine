@@ -1,5 +1,6 @@
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <art/asset-importers/GltfImporter.hpp>
+#include <art/renderer/RenderScene.hpp>
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -59,8 +60,15 @@ int main() {
         std::cerr << "QHWI upload/readback validation failed\n";
         return 1;
     }
-    const auto preview = MakePreviewPositions(imported.Value().positions);
-    if (!art::qhwi_adapter::RunIndexedGeometry(preview, imported.Value().indices)) {
+    art::renderer::RenderScene render_scene;
+    const auto synchronized = render_scene.ReplaceGeometry(imported.Value().positions, imported.Value().indices);
+    if (!synchronized) {
+        std::cerr << "Renderer rejected glTF geometry\n";
+        return 1;
+    }
+    const auto& geometry = render_scene.Geometry();
+    const auto preview = MakePreviewPositions(geometry.positions);
+    if (!art::qhwi_adapter::RunIndexedGeometry(preview, geometry.indices)) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

@@ -1,5 +1,5 @@
 add_executable(art_viewer src/main.cpp)
-target_link_libraries(art_viewer PRIVATE art_qhwi_adapter)
+target_link_libraries(art_viewer PRIVATE art_qhwi_adapter art_renderer)
 target_compile_features(art_viewer PRIVATE cxx_std_20)
 
 if(ART_ENABLE_GLTF_IMPORTER)

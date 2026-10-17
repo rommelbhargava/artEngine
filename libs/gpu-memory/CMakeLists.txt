@@ -1,5 +1,5 @@
-art_add_module(art_gpu_memory
-    art_core
-    art_diagnostics
-    art_rhi
-)
+add_library(art_gpu_memory STATIC src/GpuMemory.cpp)
+target_include_directories(art_gpu_memory PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_gpu_memory PUBLIC cxx_std_20)
+target_link_libraries(art_gpu_memory PUBLIC art_core art_rhi)
+add_library(art::gpu_memory ALIAS art_gpu_memory)

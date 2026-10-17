@@ -1,6 +1,6 @@
 # gpu-memory
 
-Status: Planned implementation. Layer: 3. Proposed target: `art_gpu_memory`.
+Status: MEM-001 in progress. Layer: 3. Target: `art_gpu_memory`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,10 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: MEM-001. Acceptance: Upload/readback integrity is verified; in-flight allocations are never reused early; budget failures are explicit.
 
-ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
+`GpuMemory` now allocates backend-neutral RHI buffers under separate device-local,
+upload and readback budgets. It defers `DestroyBuffer` until the supplied queue
+timeline fence is complete and exposes live/pending-retirement statistics.
+Focused lifecycle tests and integration with QHWI resources remain pending.
 
 ## References
 

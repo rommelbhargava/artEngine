@@ -53,7 +53,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [QHWI-002](#qhwi-002) | M2 | P0 | In Progress | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
 | [D3D12-001](#d3d12-001) | M2 | P0 | In Progress | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
 | [D3D12-002](#d3d12-002) | M2 | P0 | Backlog | D3D12-001 | d3d12-adapter, viewer | Present first clear frame |
-| [MEM-001](#mem-001) | M3 | P0 | Backlog | D3D12-001 | gpu-memory | Implement GPU memory lifecycle |
+| [MEM-001](#mem-001) | M3 | P0 | In Progress | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Backlog | TG-001, RHI-001 | render-graph | Compile logical render resources |
 | [RG-002](#rg-002) | M3 | P0 | Backlog | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
 | [RG-003](#rg-003) | M3 | P1 | Backlog | RG-002 | render-graph | Add transient reuse and graph diagnostics |

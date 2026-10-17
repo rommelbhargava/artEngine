@@ -80,7 +80,7 @@ bool RunClearFrame() noexcept {
     auto pipeline = device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
-        .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}));
+        .setColorAttachmentFormats({qhwi::Format::eRgba8Srgb}));
     if (!vertexShader || !pixelShader || !layout || !pipeline) return false;
     const float triangle[] = {0.0f, 0.70f, 0.0f, -0.65f, -0.55f, 0.0f, 0.65f, -0.55f, 0.0f};
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_triangle_positions")

@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <cmath>
 #include <vector>
 
 namespace {
@@ -23,14 +24,19 @@ std::vector<float> MakePreviewPositions(const std::vector<float>& source) {
     std::vector<float> preview;
     preview.reserve(source.size());
     for (std::size_t i = 0; i < source.size(); i += 3) {
-        const float x = (source[i] - (minimum[0] + maximum[0]) * 0.5f) * 1.65f / scale;
-        const float y = (source[i + 1] - (minimum[1] + maximum[1]) * 0.5f) * 1.65f / scale;
-        const float z = (source[i + 2] - (minimum[2] + maximum[2]) * 0.5f) * 1.65f / scale;
-        preview.push_back(0.78f * x + 0.45f * z);
-        preview.push_back(0.72f * y - 0.20f * x - 0.35f * z);
-        // Preserve a stable pseudo-camera depth so the QHWI depth attachment
-        // resolves overlapping Sponza triangles instead of painter-ordering them.
-        preview.push_back(std::clamp(0.5f - 0.32f * z + 0.08f * x - 0.05f * y, 0.0f, 1.0f));
+        const float x = (source[i] - (minimum[0] + maximum[0]) * 0.5f) / scale;
+        const float y = (source[i + 1] - (minimum[1] + maximum[1]) * 0.5f) / scale;
+        const float z = (source[i + 2] - (minimum[2] + maximum[2]) * 0.5f) / scale;
+        // Right, up and forward axes for a stable camera at (1.8, 1.1, 1.8)
+        // looking at the centered glTF bounds. Keep projection CPU-side until
+        // the renderer owns a uniform-buffer camera contract.
+        const float view_x = 0.7071068f * x - 0.7071068f * z;
+        const float view_y = -0.2815786f * x + 0.8983153f * y - 0.2815786f * z;
+        const float depth = -0.6488857f * x - 0.3965160f * y - 0.6488857f * z + 2.45f;
+        const float reciprocal_depth = 1.0f / std::max(depth, 0.05f);
+        preview.push_back(view_x * reciprocal_depth / (0.75f * (960.0f / 540.0f)));
+        preview.push_back(view_y * reciprocal_depth / 0.75f);
+        preview.push_back(std::clamp((depth - 0.05f) / 4.0f, 0.0f, 1.0f));
     }
     return preview;
 }

@@ -40,6 +40,10 @@ function(_art_arch_walk target context stack)
         message(FATAL_ERROR "Architecture: target cycle ${stack} -> ${target}")
     endif()
     get_target_property(directory "${target}" SOURCE_DIR)
+    file(RELATIVE_PATH target_relative "${_art_arch_root}" "${directory}")
+    if(target_relative MATCHES "^(third_party|out|build)/")
+        return()
+    endif()
     _art_arch_owner("${directory}" owner)
     if(owner)
         set(context "${owner}")
@@ -229,7 +233,11 @@ function(art_validate_architecture root manifest)
     string(JSON restricted_count LENGTH "${data}" restricted_headers)
     foreach(source IN LISTS files)
         file(RELATIVE_PATH relative "${_art_arch_root}" "${source}")
-        if(relative MATCHES "^(out|build|[.]git|[.]dependency-cache)/")
+        # Vendored sources are validated by their own build rules.  They are
+        # intentionally outside artEngine's first-party header policy; some
+        # upstream headers contain very large documentation comments that can
+        # exceed CMake's regex stack while being scanned here.
+        if(relative MATCHES "^(out|build|[.]git|[.]dependency-cache|third_party)/")
             continue()
         endif()
         get_filename_component(directory "${source}" DIRECTORY)

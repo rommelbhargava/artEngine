@@ -208,7 +208,7 @@
         "diagnostics",
         "rhi"
       ],
-      "external": [],
+      "external": ["qhwi"],
       "required": "optional"
     },
     {
@@ -307,7 +307,9 @@
     },
     {
       "prefix": "qhwi/",
-      "allowed_directories": []
+        "allowed_directories": [
+          "integrations/qhwi"
+        ]
     },
     {
       "prefix": "vulkan/",

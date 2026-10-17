@@ -20,6 +20,8 @@ public:
     explicit GpuMemory(rhi::IDevice& device, Budget budget);
     [[nodiscard]] Result<BufferLease> AllocateBuffer(rhi::BufferDesc description);
     [[nodiscard]] Result<void> Retire(BufferLease lease, rhi::FencePoint after);
+    // Releases an allocation that was never submitted to a device queue.
+    [[nodiscard]] Result<void> Cancel(BufferLease lease);
     [[nodiscard]] Result<void> Collect();
     [[nodiscard]] Statistics GetStatistics() const noexcept;
 private:

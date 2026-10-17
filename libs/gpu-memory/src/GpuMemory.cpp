@@ -18,6 +18,16 @@ Result<void> GpuMemory::Retire(BufferLease lease, rhi::FencePoint after) {
     if (found == records_.end() || found->retiring) return Result<void>::Failure(Failure(ErrorCode::NotFound, "GPU lease is not live"));
     found->retiring = true; found->retire_after = after; return Result<void>::Success();
 }
+Result<void> GpuMemory::Cancel(BufferLease lease) {
+    if (!lease) return Result<void>::Failure(Failure(ErrorCode::InvalidArgument, "Cancellation requires a live lease"));
+    const auto found = std::find_if(records_.begin(), records_.end(), [&](const Record& record) { return record.lease.buffer == lease.buffer; });
+    if (found == records_.end() || found->retiring) return Result<void>::Failure(Failure(ErrorCode::NotFound, "GPU lease cannot be cancelled after submission"));
+    auto destroyed = device_.DestroyBuffer(found->lease.buffer);
+    if (!destroyed) return destroyed;
+    Used(found->lease.memory) -= found->lease.size_bytes;
+    records_.erase(found);
+    return Result<void>::Success();
+}
 Result<void> GpuMemory::Collect() {
     for (auto it = records_.begin(); it != records_.end();) {
         if (!it->retiring) { ++it; continue; }

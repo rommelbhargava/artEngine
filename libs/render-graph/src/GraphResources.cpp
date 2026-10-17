@@ -8,7 +8,12 @@ Result<void> GraphResources::AllocateTransientBuffers(const ExecutionPlan& plan,
     for (const auto& resource : plan.resources) {
         if (resource.imported || !resource.buffer) continue;
         auto lease = memory.AllocateBuffer(*resource.buffer);
-        if (!lease) return Result<void>::Failure(std::move(lease).GetError());
+        if (!lease) {
+            for (const auto& allocated : allocations_) [[maybe_unused]] const auto cancelled = memory.Cancel(allocated.lease);
+            allocations_.clear();
+            buffers_.clear();
+            return Result<void>::Failure(std::move(lease).GetError());
+        }
         allocations_.push_back({resource.id, lease.Value()});
         buffers_.push_back({resource.id, lease.Value().buffer});
     }

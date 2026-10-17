@@ -90,3 +90,19 @@ TEST_CASE("Render graph executor records derived transitions on one queue", "[re
     CHECK(device.recorded_barriers[1].before == art::rhi::ResourceState::CopyDestination);
     CHECK(device.recorded_barriers[1].after == art::rhi::ResourceState::Vertex);
 }
+
+
+TEST_CASE("Graph resource allocation cancels unsubmitted buffers after a budget failure", "[render-graph]") {
+    art::render_graph::RenderGraph graph;
+    [[maybe_unused]] const auto first = graph.CreateTransientBuffer("first", {.size_bytes = 32, .usage = art::rhi::BufferUsage::Vertex, .memory = art::rhi::MemoryType::DeviceLocal});
+    [[maybe_unused]] const auto second = graph.CreateTransientBuffer("second", {.size_bytes = 32, .usage = art::rhi::BufferUsage::Vertex, .memory = art::rhi::MemoryType::DeviceLocal});
+    const auto plan = graph.Compile();
+    REQUIRE(plan);
+    FakeDevice device;
+    art::gpu_memory::GpuMemory memory(device, {.device_local_bytes = 48});
+    art::render_graph::GraphResources physical;
+    REQUIRE_FALSE(physical.AllocateTransientBuffers(plan.Value(), memory));
+    REQUIRE(physical.Buffers().empty());
+    REQUIRE(memory.GetStatistics().live_allocations == 0);
+    REQUIRE(device.destroyed == std::vector<art::rhi::BufferHandle>{device.buffer});
+}

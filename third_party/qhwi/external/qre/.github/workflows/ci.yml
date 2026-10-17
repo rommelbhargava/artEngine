@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows / MSVC
+            os: windows-2022
+            cmake_flags: -G "Visual Studio 17 2022" -DQRE_BUILD_UNIT_TESTS=ON
+
+          - name: Windows / Clang
+            os: windows-2022
+            cmake_flags: -G "Ninja Multi-Config" -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DQRE_BUILD_UNIT_TESTS=ON
+            setup_msvc: true
+
+          - name: Linux / GCC
+            os: ubuntu-latest
+            cmake_flags: -G "Ninja Multi-Config" -DQRE_BUILD_UNIT_TESTS=ON
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y ninja-build libbsd-dev
+
+      - name: Install LLVM (Windows / Clang)
+        if: matrix.setup_msvc == true
+        run: choco install llvm -y
+
+      - name: Install Ninja (Windows / Clang)
+        if: matrix.setup_msvc == true
+        run: choco install ninja -y
+
+      - name: Set up MSVC environment (Windows / Clang)
+        if: matrix.setup_msvc == true
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $vcvarsall = "$vsPath\VC\Auxiliary\Build\vcvarsall.bat"
+          $cmdOutput = cmd /c "`"$vcvarsall`" x64 && set"
+          foreach ($line in $cmdOutput) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($Matches[1])=$($Matches[2])"
+            }
+          }
+
+      - name: Configure CMake
+        shell: bash
+        run: cmake -S . -B build ${{ matrix.cmake_flags }}
+
+      - name: Build Debug
+        shell: bash
+        run: cmake --build build --target qre_test --config Debug
+
+      - name: Test Debug
+        shell: bash
+        run: ctest --test-dir build --output-on-failure -C Debug
+
+      - name: Build Release
+        shell: bash
+        run: cmake --build build --target qre_test --config Release
+
+      - name: Test Release
+        shell: bash
+        run: ctest --test-dir build --output-on-failure -C Release

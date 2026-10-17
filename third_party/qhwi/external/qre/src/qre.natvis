@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+    <Type Name="qre::RelPtr&lt;*&gt;">
+        <DisplayString Condition="ofs == 0">(null)</DisplayString>
+        <DisplayString Condition="ofs != 0">{($T1 *)((char *)this + ofs)}</DisplayString>
+        <Expand>
+            <ExpandedItem>*($T1 *)((char *)this + ofs)</ExpandedItem>
+        </Expand>
+    </Type>
+
+    <Type Name="qre::RelArray&lt;*&gt;">
+        <DisplayString Condition="sz == 0">(empty)</DisplayString>
+        <DisplayString Condition="sz != 0">{{ size={sz} }}</DisplayString>
+        <Expand>
+            <Item Name="[size]" ExcludeView="simple">sz</Item>
+            <ArrayItems>
+                <Size>sz</Size>
+                <ValuePointer>($T1 *)((char *)&amp;ptr + ptr.ofs)</ValuePointer>
+            </ArrayItems>
+        </Expand>
+    </Type>
+
+    <Type Name="qre::StaticVector&lt;*&gt;">
+        <DisplayString Condition="m_size == 0">(empty)</DisplayString>
+        <DisplayString Condition="m_size != 0">{{ size={m_size} }}</DisplayString>
+        <Expand>
+            <Item Name="[size]" ExcludeView="simple">m_size</Item>
+            <ArrayItems>
+                <Size>m_size</Size>
+                <ValuePointer>($T1 *)m_data</ValuePointer>
+            </ArrayItems>
+        </Expand>
+    </Type>
+
+    <Type Name="qre::StaticQueue&lt;*&gt;">
+        <DisplayString Condition="m_size == 0">(empty)</DisplayString>
+        <DisplayString Condition="m_size != 0">{{ size={m_size} }}</DisplayString>
+        <Expand>
+            <Item Name="[size]" ExcludeView="simple">m_size</Item>
+            <CustomListItems>
+                <Variable Name="idx" InitialValue="0"/>
+                <Size>m_size</Size>
+
+                <Loop Condition="idx &lt; m_size">
+                    <If Condition="m_get + idx &lt; $T2">
+                        <Item>*reinterpret_cast&lt;$T1*&gt;(&amp;m_data[(m_get + idx) * sizeof($T1)])</Item>
+                    </If>
+                    <Else>
+                        <Item>*reinterpret_cast&lt;$T1*&gt;(&amp;m_data[(m_get + idx - $T2) * sizeof($T1)])</Item>
+                    </Else>
+                    <Exec>idx = idx + 1</Exec>
+                </Loop>
+            </CustomListItems>
+        </Expand>
+    </Type>
+</AutoVisualizer>

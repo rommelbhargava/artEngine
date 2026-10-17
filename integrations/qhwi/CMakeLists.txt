@@ -1,0 +1,28 @@
+if(NOT WIN32)
+    return()
+endif()
+
+set(ART_QHWI_ROOT "${PROJECT_SOURCE_DIR}/third_party/qhwi")
+set(ART_QHWI_PACKAGES "${PROJECT_SOURCE_DIR}/third_party/packages")
+set(ART_QHWI_EXTRACTED "${CMAKE_BINARY_DIR}/_deps/qhwi-packages")
+foreach(package IN ITEMS Microsoft.Direct3D.D3D12.1.618.4 WinPixEventRuntime.1.0.231030001)
+    if(NOT EXISTS "${ART_QHWI_EXTRACTED}/${package}")
+        file(ARCHIVE_EXTRACT INPUT "${ART_QHWI_PACKAGES}/${package}.nupkg"
+            DESTINATION "${ART_QHWI_EXTRACTED}/${package}")
+    endif()
+endforeach()
+
+# FetchContent sees fixed local source trees and performs no network operation.
+set(ART_QHWI_D3D12_SOURCE "${ART_QHWI_EXTRACTED}/Microsoft.Direct3D.D3D12.1.618.4")
+set(ART_QHWI_PIX_SOURCE "${ART_QHWI_EXTRACTED}/WinPixEventRuntime.1.0.231030001")
+set(QHWI_ENABLE_D3D12_BACKEND ON CACHE BOOL "" FORCE)
+set(QHWI_ENABLE_VULKAN_BACKEND OFF CACHE BOOL "" FORCE)
+set(QHWI_ENABLE_PIX_SUPPORT OFF CACHE BOOL "" FORCE)
+set(QHWI_ENABLE_SER OFF CACHE BOOL "" FORCE)
+set(QHWI_ENABLE_COMPRESSED_STORAGE OFF CACHE BOOL "" FORCE)
+set(QHWI_ENABLE_TRACY OFF CACHE BOOL "" FORCE)
+set(QHWI_BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+set(QHWI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(QHWI_BUILD_SHADERS OFF CACHE BOOL "" FORCE)
+set(QHWI_DOWNLOAD_DXC OFF CACHE BOOL "" FORCE)
+add_subdirectory("${ART_QHWI_ROOT}" "${CMAKE_BINARY_DIR}/third_party/qhwi")

@@ -1,0 +1,18 @@
+PROJECT_NAME           = "QRE"
+PROJECT_BRIEF          = "Real-time graphics utility library"
+OUTPUT_DIRECTORY       = docs/api
+INPUT                  = README.md include/qre
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.inl
+USE_MDFILE_AS_MAINPAGE = README.md
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HTML_OUTPUT            = html
+
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+JAVADOC_AUTOBRIEF      = YES
+MARKDOWN_SUPPORT       = YES
+WARN_IF_UNDOCUMENTED   = YES
+QUIET                  = YES

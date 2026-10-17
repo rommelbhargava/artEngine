@@ -1,0 +1,8 @@
+# Lines starting with '#' are comments.
+# Each line is a file pattern followed by one or more owners.
+
+# These owners will be the default owners for everything in the repo.
+# TODO: Replace with the public-facing GitHub team or individual maintainer handles
+# for the qcom-qre organization once the org is established.
+# Example: *   @qcom-qre/maintainers
+*       @qcom-qre/maintainers

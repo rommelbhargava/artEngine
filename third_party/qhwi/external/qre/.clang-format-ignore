@@ -1,0 +1,4 @@
+(.*)?thirdparty.*
+./src/stb_image.h
+./src/stb_image_write.h
+./src/wuffs-v0.4.h

@@ -15,7 +15,7 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_VERSION VERS
 endif()
 
 option(ART_ENABLE_ENGINE "Configure the planned engine module scaffolding" OFF)
-option(ART_ENABLE_GLTF_IMPORTER "Build the optional cgltf-backed glTF importer" OFF)
+option(ART_ENABLE_GLTF_IMPORTER "Build the optional cgltf-backed glTF importer" ON)
 option(ART_ENABLE_QHWI "Build vendored QHWI through the offline wrapper" ON)
 include(CTest)
 include(cmake/ArtDependencies.cmake)

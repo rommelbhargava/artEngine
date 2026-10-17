@@ -43,6 +43,7 @@ bool RunGeometry(std::span<const float> positions,
                  std::span<const std::uint32_t> indices, bool lit, bool fly = false) noexcept {
     const std::size_t floatsPerVertex = fly ? 10 : lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
+    const std::uint32_t gpuStride = sizeof(float) * (fly ? 11 : floatsPerVertex);
     qhwi::Context::Description contextDescription;
     contextDescription.setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12);
     contextDescription.setDebug(true);
@@ -84,11 +85,11 @@ bool RunGeometry(std::span<const float> positions,
     auto layout = device->createPipelineLayout({});
     qhwi::VertexInputState inputState;
     inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "POSITION", .semanticIndex = 0, .binding = 0,
-        .format = qhwi::Format::eRgb32Float, .offset = 0, .stride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex)});
+        .format = fly ? qhwi::Format::eRgba32Float : qhwi::Format::eRgb32Float, .offset = 0, .stride = gpuStride});
     if (lit) inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "NORMAL", .semanticIndex = 0, .binding = 0,
-        .format = qhwi::Format::eRgb32Float, .offset = sizeof(float) * 3, .stride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex)});
+        .format = qhwi::Format::eRgb32Float, .offset = static_cast<std::uint32_t>(sizeof(float) * (fly ? 4 : 3)), .stride = gpuStride});
     if (fly) inputState.vertexInputAttributeDescriptions.push_back({.semanticName = "COLOR", .semanticIndex = 0, .binding = 0,
-        .format = qhwi::Format::eRgba32Float, .offset = sizeof(float) * 6, .stride = sizeof(float) * 10});
+        .format = qhwi::Format::eRgba32Float, .offset = sizeof(float) * 7, .stride = gpuStride});
     auto pipeline = device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
@@ -99,7 +100,7 @@ bool RunGeometry(std::span<const float> positions,
         .setDepthStencilFormat(qhwi::Format::eD32Float));
     if (!vertexShader || !pixelShader || !layout || !pipeline) return false;
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size_bytes()).setAutomaticBarriers(true));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()).setAutomaticBarriers(true));
     if (!vertexBuffer || !indexBuffer) return false;
@@ -201,7 +202,33 @@ bool RunGeometry(std::span<const float> positions,
             if (GetAsyncKeyState('D') & 0x8000) { cameraX+=std::cos(yaw)*speed; cameraZ+=std::sin(yaw)*speed; }
             if (GetAsyncKeyState('Q') & 0x8000) cameraY-=speed; if (GetAsyncKeyState('E') & 0x8000) cameraY+=speed;
             }
-            if (fly) { flyVertices.assign(positions.begin(), positions.end()); const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch); for(std::size_t i=0;i<positions.size();i+=floatsPerVertex){ const float dx=positions[i]-cameraX,dy=positions[i+1]-cameraY,dz=positions[i+2]-cameraZ; const float vx=cy*dx+sy*dz, vy=-sy*sp*dx+cp*dy+cy*sp*dz, depth=sy*cp*dx+sp*dy-cy*cp*dz; const float inv=1.f/std::max(depth,.05f); flyVertices[i]=vx*inv/(.75f*(pendingWidth/(float)pendingHeight)); flyVertices[i+1]=vy*inv/.75f; flyVertices[i+2]=std::clamp((depth-.05f)/5.f,0.f,1.f); flyVertices[i+3]=cy*positions[i+3]+sy*positions[i+5]; flyVertices[i+4]=-sy*sp*positions[i+3]+cp*positions[i+4]+cy*sp*positions[i+5]; flyVertices[i+5]=sy*cp*positions[i+3]+sp*positions[i+4]-cy*cp*positions[i+5]; } }
+            if (fly) {
+                flyVertices.resize(positions.size() / floatsPerVertex * 11);
+                const float cy = std::cos(yaw), sy = std::sin(yaw);
+                const float cp = std::cos(pitch), sp = std::sin(pitch);
+                constexpr float nearPlane = 0.005f, farPlane = 20.0f;
+                const float zScale = farPlane / (farPlane - nearPlane);
+                const float aspect = static_cast<float>(pendingWidth) / pendingHeight;
+                for (std::size_t i = 0, out = 0; i < positions.size(); i += floatsPerVertex, out += 11) {
+                    const float dx = positions[i] - cameraX;
+                    const float dy = positions[i + 1] - cameraY;
+                    const float dz = positions[i + 2] - cameraZ;
+                    const float viewX = cy * dx + sy * dz;
+                    const float viewY = -sy * sp * dx + cp * dy + cy * sp * dz;
+                    const float depth = sy * cp * dx + sp * dy - cy * cp * dz;
+                    // Preserve W: hardware clips against the near plane and performs
+                    // perspective-correct interpolation after rasterization.
+                    flyVertices[out] = viewX / (0.75f * aspect);
+                    flyVertices[out + 1] = viewY / 0.75f;
+                    flyVertices[out + 2] = zScale * (depth - nearPlane);
+                    flyVertices[out + 3] = depth;
+                    flyVertices[out + 4] = cy * positions[i + 3] + sy * positions[i + 5];
+                    flyVertices[out + 5] = -sy * sp * positions[i + 3] + cp * positions[i + 4] + cy * sp * positions[i + 5];
+                    flyVertices[out + 6] = sy * cp * positions[i + 3] + sp * positions[i + 4] - cy * cp * positions[i + 5];
+                    for (std::size_t channel = 0; channel < 4; ++channel)
+                        flyVertices[out + 7 + channel] = positions[i + 6 + channel];
+                }
+            }
             swapchain->acquireNextImage();
             auto frameCommandList = device->createCommandList(queue.Get(),
                 {.name = "clear_frame_loop", .supportsAutomaticBarriers = true});
@@ -224,7 +251,7 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
                                             .h = static_cast<float>(pendingHeight)});
             frameCommandList->setScissor({.w = pendingWidth, .h = pendingHeight});
-            frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, sizeof(float) * floatsPerVertex);
+            frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, gpuStride);
             frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
             frameCommandList->drawIndexed(static_cast<int>(indices.size()));

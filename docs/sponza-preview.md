@@ -45,3 +45,8 @@ Validation: the importer fixture preserves red RGBA factors for every vertex
 (18 assertions across two importer tests). A one-second Sponza run completed on
 the W7800 with no QHWI debug warnings in its console output. Keyboard movement
 has not been automatically exercised by that smoke run.
+
+The fly projection now preserves homogeneous W through the Slang vertex shader.
+The GPU performs near-plane clipping and perspective-correct interpolation; the
+preview no longer clamps pre-divided vertices to the near plane. The updated
+path passed a one-second Sponza smoke run with no console debug warnings.

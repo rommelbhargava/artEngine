@@ -1,5 +1,5 @@
 struct VertexInput {
-    float3 position : POSITION;
+    float4 position : POSITION;
     float3 normal : NORMAL;
     float4 baseColor : COLOR0;
 };
@@ -11,7 +11,7 @@ struct VertexOutput {
 [shader("vertex")]
 VertexOutput vertexMain(VertexInput input) {
     VertexOutput output;
-    output.position = float4(input.position, 1.0);
+    output.position = input.position;
     output.normal = input.normal;
     output.baseColor = input.baseColor;
     return output;

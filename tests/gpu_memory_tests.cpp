@@ -11,13 +11,13 @@ public:
     art::Result<art::rhi::BufferHandle> CreateBuffer(const art::rhi::BufferDesc&) override {
         return art::Result<art::rhi::BufferHandle>::Success({1, ++next_buffer, 1});
     }
-    art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { return art::Result<art::rhi::TextureHandle>::Failure({art::ErrorCode::Unsupported}); }
+    art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { return art::Result<art::rhi::TextureHandle>::Failure(art::Error{art::ErrorCode::Unsupported}); }
     art::Result<void> DestroyBuffer(art::rhi::BufferHandle buffer) override { destroyed.push_back(buffer); return art::Result<void>::Success(); }
     art::Result<void> DestroyTexture(art::rhi::TextureHandle) override { return art::Result<void>::Success(); }
     art::Result<void> WriteBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<const std::byte>) override { return art::Result<void>::Success(); }
     art::Result<void> ReadBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<std::byte>) override { return art::Result<void>::Success(); }
-    art::Result<std::unique_ptr<art::rhi::ICommandList>> CreateCommandList(art::rhi::QueueHandle) override { return art::Result<std::unique_ptr<art::rhi::ICommandList>>::Failure({art::ErrorCode::Unsupported}); }
-    art::Result<art::rhi::FencePoint> Submit(art::rhi::QueueHandle, std::span<art::rhi::ICommandList* const>, std::span<const art::rhi::FencePoint>) override { return art::Result<art::rhi::FencePoint>::Failure({art::ErrorCode::Unsupported}); }
+    art::Result<std::unique_ptr<art::rhi::ICommandList>> CreateCommandList(art::rhi::QueueHandle) override { return art::Result<std::unique_ptr<art::rhi::ICommandList>>::Failure(art::Error{art::ErrorCode::Unsupported}); }
+    art::Result<art::rhi::FencePoint> Submit(art::rhi::QueueHandle, std::span<art::rhi::ICommandList* const>, std::span<const art::rhi::FencePoint>) override { return art::Result<art::rhi::FencePoint>::Failure(art::Error{art::ErrorCode::Unsupported}); }
     art::Result<std::uint64_t> CompletedValue(art::rhi::QueueHandle) override { return art::Result<std::uint64_t>::Success(completed); }
     art::Result<bool> Wait(art::rhi::FencePoint, std::chrono::milliseconds) override { return art::Result<bool>::Success(true); }
     art::Result<void> WaitIdle() override { return art::Result<void>::Success(); }

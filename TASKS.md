@@ -54,7 +54,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [D3D12-001](#d3d12-001) | M2 | P0 | In Progress | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
 | [D3D12-002](#d3d12-002) | M2 | P0 | Backlog | D3D12-001 | d3d12-adapter, viewer | Present first clear frame |
 | [MEM-001](#mem-001) | M3 | P0 | In Progress | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
-| [RG-001](#rg-001) | M3 | P0 | In Progress | TG-001, RHI-001 | render-graph | Compile logical render resources |
+| [RG-001](#rg-001) | M3 | P0 | Done | TG-001, RHI-001 | render-graph | Compile logical render resources |
 | [RG-002](#rg-002) | M3 | P0 | Backlog | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
 | [RG-003](#rg-003) | M3 | P1 | Backlog | RG-002 | render-graph | Add transient reuse and graph diagnostics |
 | [ASSET-001](#asset-001) | M4 | P0 | Done | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
@@ -400,7 +400,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Compile logical render resources**
 
-Milestone: M3 · Priority: P0 · Status: Backlog · Owner: render-graph · Assignee: Unassigned.
+Milestone: M3 · Priority: P0 · Status: Done · Owner: render-graph · Assignee: Unassigned.
 
 Dependencies: TG-001, RHI-001.
 
@@ -411,7 +411,7 @@ Acceptance criteria:
 - imported resource ownership is explicit
 - compiler tests work headlessly.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_render_graph` compiles imported/transient resource access into a topological plan with explicit resource lifetimes and imported ownership. `art_render_graph_basic` validates normal ordering and rejects undefined transient reads and cycles headlessly.
 
 ### RG-002
 

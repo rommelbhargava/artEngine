@@ -1,6 +1,6 @@
 # render-graph
 
-Status: RG-001 in progress. Layer: 4. Target: `art_render_graph`.
+Status: RG-001 complete; RG-002 pending. Layer: 4. Target: `art_render_graph`.
 
 ## Purpose and ownership
 
@@ -20,10 +20,11 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: RG-001, RG-002. Acceptance: Compiler tests detect undefined reads and cycles; graphics-queue execution has correct barriers and safe retirement.
 
-`RenderGraph` now compiles imported and transient resource access declarations
-into a stable topological pass plan. It rejects unknown resources, transient
-reads before a write, invalid explicit dependencies and dependency cycles.
-Barrier planning, physical allocation and queue execution remain RG-002 work.
+`RenderGraph` compiles imported and transient resource access declarations into
+a stable topological pass plan with explicit per-resource first/last-use
+lifetimes and ownership. It rejects unknown resources, transient reads before a
+write, invalid explicit dependencies and dependency cycles. Barrier planning,
+physical allocation and queue execution remain RG-002 work.
 
 ## References
 

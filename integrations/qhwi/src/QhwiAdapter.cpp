@@ -53,7 +53,7 @@ bool RunIndexedGeometry(std::span<const float> positions,
     windowClass.hInstance = GetModuleHandleW(nullptr);
     windowClass.lpszClassName = className;
     RegisterClassW(&windowClass);
-    HWND window = CreateWindowExW(0, className, L"artEngine — QHWI clear frame",
+    HWND window = CreateWindowExW(0, className, L"artEngine — QHWI glTF preview",
         WS_OVERLAPPEDWINDOW | WS_VISIBLE, 120, 120, 960, 540,
         nullptr, nullptr, windowClass.hInstance, nullptr);
     if (!window) return false;
@@ -95,11 +95,14 @@ bool RunIndexedGeometry(std::span<const float> positions,
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()));
     if (!vertexBuffer || !indexBuffer) return false;
-    auto depthTexture = device->createTexture(qhwi::TextureDesc()
-        .setName("gltf_preview_depth").setWidth(960).setHeight(540)
-        .setFormat(qhwi::Format::eD32Float)
-        .setUsage(qhwi::TextureUsage_DepthStencilAttachment)
-        .setAutomaticBarriers(true));
+    auto createDepthTexture = [&](UINT width, UINT height) {
+        return device->createTexture(qhwi::TextureDesc()
+            .setName("gltf_preview_depth").setWidth(width).setHeight(height)
+            .setFormat(qhwi::Format::eD32Float)
+            .setUsage(qhwi::TextureUsage_DepthStencilAttachment)
+            .setAutomaticBarriers(true));
+    };
+    auto depthTexture = createDepthTexture(960, 540);
     if (!depthTexture) return false;
     auto upload = device->createCommandList(queue.Get(), {.name = "upload_gltf_geometry", .supportsAutomaticBarriers = true});
     if (!upload) return false;
@@ -167,6 +170,11 @@ bool RunIndexedGeometry(std::span<const float> positions,
                 static_cast<int>(pendingWidth), static_cast<int>(pendingHeight));
             device->setWindowSurface(surface);
             swapchain->resize(surface);
+            depthTexture = createDepthTexture(pendingWidth, pendingHeight);
+            if (!depthTexture) {
+                DestroyWindow(window);
+                return false;
+            }
             resized = false;
         }
         if (running) {

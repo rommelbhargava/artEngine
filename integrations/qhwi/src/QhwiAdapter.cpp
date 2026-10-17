@@ -1,6 +1,7 @@
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <qhwi/qhwi_d3d12.h>
 #include "ImageDecode.hpp"
+#include "Win32CameraInput.hpp"
 #include <iostream>
 #include <map>
 #include <memory>
@@ -11,12 +12,19 @@
 #include <cstdlib>
 #include <span>
 #include <cmath>
+#include <chrono>
 #include <windows.h>
 
 namespace art::qhwi_adapter {
 
 namespace {
 LRESULT CALLBACK ViewerWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (message == WM_NCCREATE) {
+        const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lParam);
+        SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create->lpCreateParams));
+    }
+    auto* input = reinterpret_cast<Win32CameraInput*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    if (input && input->Handle(window,message,wParam,lParam)) return 0;
     if (message == WM_DESTROY) {
         PostQuitMessage(0);
         return 0;
@@ -54,6 +62,8 @@ bool RunGeometry(std::span<const float> positions,
     auto context = qhwi::createContext(contextDescription);
     if (!context) return false;
 
+    Win32CameraInput cameraInput(fly);
+    FlyCamera camera;
     const wchar_t* className = L"artEngineQhwiViewer";
     WNDCLASSW windowClass{};
     windowClass.lpfnWndProc = ViewerWindowProc;
@@ -62,8 +72,13 @@ bool RunGeometry(std::span<const float> positions,
     RegisterClassW(&windowClass);
     HWND window = CreateWindowExW(0, className, L"artEngine — QHWI glTF preview",
         WS_OVERLAPPEDWINDOW | WS_VISIBLE, 120, 120, 960, 540,
-        nullptr, nullptr, windowClass.hInstance, nullptr);
+        nullptr, nullptr, windowClass.hInstance, &cameraInput);
     if (!window) return false;
+    if (!cameraInput.Register(window)) {
+        std::cerr << "Raw mouse registration failed\n";
+        DestroyWindow(window); return false;
+    }
+    if (fly) SetWindowTextW(window, L"artEngine | RMB look | WASD fly | Q/E height | Shift boost | Ctrl precision | Wheel speed | R reset");
 
     auto device = context->createDevice({});
     if (!device) return false;
@@ -242,8 +257,7 @@ bool RunGeometry(std::span<const float> positions,
     bool resized = false;
     UINT pendingWidth = 960;
     UINT pendingHeight = 540;
-    float cameraX = 0.0f, cameraY = 0.1f, cameraZ = 2.4f, yaw = 0.0f, pitch = -0.08f;
-    ULONGLONG previousTick = GetTickCount64();
+    auto previousTick = std::chrono::steady_clock::now();
     std::vector<float> flyVertices;
     while (running && GetTickCount64() < deadline) {
         MSG message{};
@@ -271,18 +285,12 @@ bool RunGeometry(std::span<const float> positions,
             resized = false;
         }
         if (running) {
-            const auto now = GetTickCount64(); const float step = std::min(0.05f, static_cast<float>(now - previousTick) / 1000.0f); previousTick = now;
-            if (fly && GetForegroundWindow() == window) {
-            if (GetAsyncKeyState('R') & 0x8000) { cameraX=0; cameraY=.1f; cameraZ=2.4f; yaw=0; pitch=-.08f; }
-            if (GetAsyncKeyState(VK_LEFT) & 0x8000) yaw -= step; if (GetAsyncKeyState(VK_RIGHT) & 0x8000) yaw += step;
-            if (GetAsyncKeyState(VK_UP) & 0x8000) pitch = std::min(.8f,pitch+step); if (GetAsyncKeyState(VK_DOWN) & 0x8000) pitch = std::max(-.8f,pitch-step);
-            const float forwardX=std::sin(yaw), forwardZ=-std::cos(yaw), speed=1.2f*step;
-            if (GetAsyncKeyState('W') & 0x8000) { cameraX+=forwardX*speed; cameraZ+=forwardZ*speed; }
-            if (GetAsyncKeyState('S') & 0x8000) { cameraX-=forwardX*speed; cameraZ-=forwardZ*speed; }
-            if (GetAsyncKeyState('A') & 0x8000) { cameraX-=std::cos(yaw)*speed; cameraZ-=std::sin(yaw)*speed; }
-            if (GetAsyncKeyState('D') & 0x8000) { cameraX+=std::cos(yaw)*speed; cameraZ+=std::sin(yaw)*speed; }
-            if (GetAsyncKeyState('Q') & 0x8000) cameraY-=speed; if (GetAsyncKeyState('E') & 0x8000) cameraY+=speed;
-            }
+            const auto now = std::chrono::steady_clock::now();
+            const float step = std::chrono::duration<float>(now - previousTick).count();
+            previousTick = now;
+            if (fly) camera.Update(cameraInput.Consume(),step);
+            const auto [cameraX,cameraY,cameraZ] = camera.position;
+            const float yaw = camera.yaw, pitch = camera.pitch;
             if (fly) {
                 const std::size_t outputFloats = pbr ? 25 : 11;
                 flyVertices.resize(positions.size() / floatsPerVertex * outputFloats);

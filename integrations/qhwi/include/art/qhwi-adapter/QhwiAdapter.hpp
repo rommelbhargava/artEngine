@@ -16,7 +16,8 @@ namespace art::qhwi_adapter {
 [[nodiscard]] bool RunIndexedLitGeometry(std::span<const float> vertices,
                                          std::span<const std::uint32_t> indices) noexcept;
 // Normalized object-space XYZ, normal XYZ, linear RGBA (10 floats per vertex).
-// WASD/QE move, arrow keys look, R resets while the viewer has focus.
+// Hold RMB for raw mouse look; WASD/QE move, Shift boosts, Ctrl slows,
+// wheel adjusts speed, arrows look, R resets and Escape releases capture.
 [[nodiscard]] bool RunIndexedFlyGeometry(std::span<const float> vertices,
                                          std::span<const std::uint32_t> indices) noexcept;
 struct PbrDraw {

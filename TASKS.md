@@ -66,7 +66,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Backlog | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
-| [APP-001](#app-001) | M5 | P0 | Backlog | RUNTIME-001 | viewer | Deliver minimal viewer |
+| [APP-001](#app-001) | M5 | P0 | In Progress | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Backlog | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Backlog | APP-001, CMD-001 | editor | Add minimal editor shell |
 | [DEMO-001](#demo-001) | M5 | P0 | Backlog | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
@@ -595,7 +595,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Deliver minimal viewer**
 
-Milestone: M5 · Priority: P0 · Status: Backlog · Owner: viewer · Assignee: Unassigned.
+Milestone: M5 · Priority: P0 · Status: In Progress · Owner: viewer · Assignee: Unassigned.
 
 Dependencies: RUNTIME-001.
 
@@ -605,7 +605,7 @@ Acceptance criteria:
 - resize and close safely
 - selected backend factory is owned at composition root.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. Interactive capture/Alt-Tab evaluation, frame capture and runtime composition remain open.
 
 ### MCP-001
 

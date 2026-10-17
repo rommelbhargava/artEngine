@@ -12,7 +12,9 @@ $env:ART_VIEWER_DURATION_MS = '600000'
 .\out\build\windows-gltf-qhwi\apps\viewer\Debug\art_viewer.exe
 ```
 
-Click the window for WASD movement, Q/E height, arrow-key look and R reset.
+Hold right mouse for smooth raw mouse look. Use WASD to fly, Q/E for height,
+Shift to boost, Ctrl for precision, the wheel for speed, arrow keys to look and R
+to reset. Escape releases capture. Input clears on focus loss.
 The perspective projection preserves homogeneous clip W. Vertex uploads and
 resource transitions use QHWI automatic state tracking.
 

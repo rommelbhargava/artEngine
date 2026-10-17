@@ -1,6 +1,6 @@
 # viewer
 
-Status: Planned implementation. Layer: 7. Proposed target: `art_viewer`.
+Status: APP-001 in progress. Layer: 7. Target: `art_viewer`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,42 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: APP-001. Acceptance: Import and view a glTF scene; capture frames; resize/close safely.
 
-Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
+The Windows viewer imports glTF and presents through QHWI with Slang PBR materials.
+The runtime composition, capture contract and complete APP-001 gate remain open.
+
+## Fly-camera controls
+
+Click the viewer to focus it. Movement is relative to the view direction.
+
+| Input | Action |
+|---|---|
+| Hold right mouse + move | Look using relative raw mouse input |
+| W / S | Fly forward / backward |
+| A / D | Strafe left / right |
+| Q / E | Move down / up in world space |
+| Shift | 4x speed boost |
+| Ctrl | 0.2x precision speed |
+| Mouse wheel | Increase / decrease speed (1.2x per notch) |
+| Arrow keys | Keyboard look |
+| R | Reset camera pose and speed |
+| Escape | Release mouse capture |
+
+Movement uses exponential acceleration/deceleration; mouse look uses short
+exponential smoothing. Diagonal input is normalized, and mouse deltas are not
+scaled by frame time. A high-resolution clock drives the controller. Raw mouse
+counts bypass Windows pointer acceleration. Pitch is limited to 89 degrees.
+
+Capture hides/confines the pointer only while RMB is held. Release, focus loss,
+minimize, Escape and close restore normal pointer behavior. Focus loss clears
+held keys and pending mouse input and stops movement immediately. Bindings and
+sensitivity/smoothing defaults are centralized in the private camera input
+component; a settings UI is not yet present.
+
+`art_qhwi_camera_check` verifies controller behavior at 30/240 FPS, equal diagonal
+speed, acceleration/deceleration, mouse mapping, pitch, focus/reset, key mapping,
+autorepeat handling and speed modifiers. A Sponza hardware smoke run verifies
+that input registration and the PBR rendering loop start and exit successfully.
+Interactive mouse capture/Alt-Tab feel still needs hands-on evaluation.
 
 ## References
 

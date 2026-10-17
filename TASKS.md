@@ -394,7 +394,7 @@ Acceptance criteria:
 - no physical allocation is reclaimed before completion
 - statistics and out-of-memory results are observable.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `GpuMemory` enforces separate buffer memory-class budgets and a device-local texture budget, defers both buffer and texture destruction until the supplied fence completes, and supports cancellation before submission. Focused tests cover allocation limits, partial allocation cleanup, mip-aware texture accounting, and retirement. QHWI-backed resource ownership remains open.
 
 ### RG-001
 

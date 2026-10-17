@@ -50,7 +50,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [TG-004](#tg-004) | M1 | P1 | Done | TG-003 | diagnostics | Instrument and benchmark generic tasks |
 | [RHI-001](#rhi-001) | M2 | P0 | Done | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
 | [QHWI-001](#qhwi-001) | M2 | P0 | Done | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
-| [QHWI-002](#qhwi-002) | M2 | P0 | Blocked | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
+| [QHWI-002](#qhwi-002) | M2 | P0 | In Progress | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
 | [D3D12-001](#d3d12-001) | M2 | P0 | In Progress | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
 | [D3D12-002](#d3d12-002) | M2 | P0 | Backlog | D3D12-001 | d3d12-adapter, viewer | Present first clear frame |
 | [MEM-001](#mem-001) | M3 | P0 | Backlog | D3D12-001 | gpu-memory | Implement GPU memory lifecycle |
@@ -337,7 +337,7 @@ Evidence: See docs/qhwi-assessment.md for the Qualcomm upstream identity/revisio
 
 **Implement adapter and adoption gate**
 
-Milestone: M2 · Priority: P0 · Status: Blocked · Owner: qhwi-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: In Progress · Owner: qhwi-adapter · Assignee: Unassigned.
 
 Dependencies: QHWI-001.
 
@@ -346,7 +346,7 @@ Acceptance criteria:
 - Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
 - capability matrix and permanent-adoption or replacement ADR are published.
 
-Evidence: QHWI D3D12 library compiled only after locally supplied shader tooling, but its upstream CMake silently acquired D3D12/PIX packages through FetchContent. This fails DEP-001 before adapter or GPU acceptance can begin. ADR-009 selects the native D3D12 replacement; see docs/qhwi-adoption-gate.md.
+Evidence: QHWI D3D12 library compiled only after locally supplied shader tooling, but its upstream CMake silently acquired D3D12/PIX packages through FetchContent. The QHWI-only direction requires an artEngine-owned offline wrapper before adapter or GPU acceptance can begin; see docs/qhwi-adoption-gate.md.
 
 ### D3D12-001
 

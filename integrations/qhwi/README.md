@@ -22,7 +22,7 @@ Backlog: QHWI-001, QHWI-002. The [assessment](../../docs/qhwi-assessment.md) rec
 
 QHWI-002 began with a D3D12-only build assessment. It found that upstream unconditionally acquires D3D12/Agility and PIX packages through FetchContent, and that normal compilation requires generated shaders and an explicitly supplied DXC. This fails the current offline dependency policy before any adapter/hardware checks can begin. See the [gate result](../../docs/qhwi-adoption-gate.md).
 
-ADR-009 selected a native D3D12 backend instead. This directory remains historical assessment documentation only; no QHWI target will be added unless a later ADR supersedes that decision.
+QHWI is the required production backend. The direct D3D12 prototype is not a production path. QHWI integration starts by constructing an artEngine-owned offline wrapper around the assessed source, then validating device, resource, submission and presentation behavior on recorded hardware.
 
 Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
 

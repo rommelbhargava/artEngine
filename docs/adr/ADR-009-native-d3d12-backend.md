@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted 2026-10-15 for the initial Windows implementation. This supersedes ADR-004's provisional QHWI selection.
+Superseded 2026-10-16 by the explicit QHWI-only direction. This record remains a hardware-prototype history and does not authorize future production renderer work.
 
 ## Context
 
@@ -12,7 +12,7 @@ The immediate product goal is a verifiable first presented frame on the supporte
 
 ## Decision
 
-Implement `integrations/d3d12` as the first concrete adapter using the Windows SDK’s `d3d12`, DXGI and DXGUID import libraries. It is a Windows-only composition dependency, not a public RHI dependency and not a redistributed third-party archive. The adapter owns native devices, queues, resources, fences and presentation objects; public identity, validation and lifetime semantics remain defined by `art::rhi`.
+The direct D3D12 experiment created a first clear frame, but it is no longer the selected production backend. Future implementation uses QHWI exclusively through `integrations/qhwi`; no direct D3D12 renderer features may be added.
 
 The initial implementation sequence is deliberately narrow:
 

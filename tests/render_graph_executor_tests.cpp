@@ -1,0 +1,80 @@
+#include <art/render-graph/GraphExecutor.hpp>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <chrono>
+#include <memory>
+#include <vector>
+
+namespace {
+class FakeCommandList final : public art::rhi::ICommandList {
+public:
+    explicit FakeCommandList(art::rhi::QueueHandle queue) : queue_(queue) {}
+    art::rhi::QueueHandle Queue() const noexcept override { return queue_; }
+    art::rhi::CommandState State() const noexcept override { return state_; }
+    art::Result<void> Begin() override { state_ = art::rhi::CommandState::Recording; return art::Result<void>::Success(); }
+    art::Result<void> End() override { state_ = art::rhi::CommandState::Executable; return art::Result<void>::Success(); }
+    art::Result<void> Reset() override { state_ = art::rhi::CommandState::Initial; return art::Result<void>::Success(); }
+    art::Result<void> Barrier(const art::rhi::BufferBarrier& barrier) override { barriers.push_back(barrier); return art::Result<void>::Success(); }
+    art::Result<void> Barrier(const art::rhi::TextureBarrier&) override { return art::Result<void>::Failure(art::Error{art::ErrorCode::Unsupported}); }
+    art::Result<void> CopyBuffer(const art::rhi::BufferCopy&) override { return art::Result<void>::Success(); }
+    std::vector<art::rhi::BufferBarrier> barriers;
+private:
+    art::rhi::QueueHandle queue_;
+    art::rhi::CommandState state_ = art::rhi::CommandState::Initial;
+};
+
+class FakeDevice final : public art::rhi::IDevice {
+public:
+    const art::rhi::Capabilities& GetCapabilities() const noexcept override { return capabilities; }
+    art::Result<art::rhi::QueueHandle> GetQueue(art::rhi::QueueType) override { return art::Result<art::rhi::QueueHandle>::Success(queue); }
+    art::Result<art::rhi::BufferHandle> CreateBuffer(const art::rhi::BufferDesc&) override { return art::Result<art::rhi::BufferHandle>::Success(buffer); }
+    art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { return art::Result<art::rhi::TextureHandle>::Failure(art::Error{art::ErrorCode::Unsupported}); }
+    art::Result<void> DestroyBuffer(art::rhi::BufferHandle) override { return art::Result<void>::Success(); }
+    art::Result<void> DestroyTexture(art::rhi::TextureHandle) override { return art::Result<void>::Success(); }
+    art::Result<void> WriteBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<const std::byte>) override { return art::Result<void>::Success(); }
+    art::Result<void> ReadBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<std::byte>) override { return art::Result<void>::Success(); }
+    art::Result<std::unique_ptr<art::rhi::ICommandList>> CreateCommandList(art::rhi::QueueHandle requested) override {
+        auto list = std::make_unique<FakeCommandList>(requested); last_list = list.get();
+        return art::Result<std::unique_ptr<art::rhi::ICommandList>>::Success(std::move(list));
+    }
+    art::Result<art::rhi::FencePoint> Submit(art::rhi::QueueHandle submitted, std::span<art::rhi::ICommandList* const> commands, std::span<const art::rhi::FencePoint>) override {
+        ++submit_count; submitted_queue = submitted; submitted_commands = commands.size();
+        if (commands.size() == 1) recorded_barriers = static_cast<FakeCommandList*>(commands[0])->barriers;
+        return art::Result<art::rhi::FencePoint>::Success({queue, 1});
+    }
+    art::Result<std::uint64_t> CompletedValue(art::rhi::QueueHandle) override { return art::Result<std::uint64_t>::Success(1); }
+    art::Result<bool> Wait(art::rhi::FencePoint, std::chrono::milliseconds) override { return art::Result<bool>::Success(true); }
+    art::Result<void> WaitIdle() override { return art::Result<void>::Success(); }
+    art::rhi::Capabilities capabilities{};
+    art::rhi::QueueHandle queue{1, 1, 1};
+    art::rhi::BufferHandle buffer{1, 1, 1};
+    FakeCommandList* last_list = nullptr;
+    std::vector<art::rhi::BufferBarrier> recorded_barriers;
+    std::size_t submit_count = 0, submitted_commands = 0;
+    art::rhi::QueueHandle submitted_queue{};
+};
+}
+
+TEST_CASE("Render graph executor records derived transitions on one queue", "[render-graph]") {
+    art::render_graph::RenderGraph graph;
+    const auto resource = graph.CreateTransient("geometry");
+    [[maybe_unused]] const auto upload = graph.AddPass("upload", {{resource, art::render_graph::Access::Write, art::rhi::ResourceState::CopyDestination}});
+    [[maybe_unused]] const auto draw = graph.AddPass("draw", {{resource, art::render_graph::Access::Read, art::rhi::ResourceState::Vertex}});
+    const auto plan = graph.Compile();
+    REQUIRE(plan);
+    FakeDevice device;
+    art::render_graph::GraphExecutor executor;
+    const std::vector<art::render_graph::BufferBinding> bindings{{resource, device.buffer}};
+    const auto submitted = executor.Execute(plan.Value(), device, device.queue, bindings);
+    REQUIRE(submitted);
+    REQUIRE(submitted.Value().value == 1);
+    REQUIRE(device.submit_count == 1);
+    REQUIRE(device.submitted_commands == 1);
+    REQUIRE(device.submitted_queue == device.queue);
+    REQUIRE(device.recorded_barriers.size() == 2);
+    CHECK(device.recorded_barriers[0].before == art::rhi::ResourceState::Undefined);
+    CHECK(device.recorded_barriers[0].after == art::rhi::ResourceState::CopyDestination);
+    CHECK(device.recorded_barriers[1].before == art::rhi::ResourceState::CopyDestination);
+    CHECK(device.recorded_barriers[1].after == art::rhi::ResourceState::Vertex);
+}

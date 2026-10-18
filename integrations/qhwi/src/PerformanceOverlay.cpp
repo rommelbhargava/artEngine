@@ -121,13 +121,22 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::TextWrapped("Inverse-square falloff with smooth range and cone boundaries. Conservative depth clusters; overflowing cells use all lights. Local shadows remain pending.");
     }
     if(ImGui::CollapsingHeader("Directional lighting",ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox("Shadows (2048, 3x3 PCF)",&lighting.shadows);
+        ImGui::Checkbox(lighting.cascades?"Sun shadows (4 cascades, 2048 each)":"Sun shadows (2048)",&lighting.shadows);
+        if(lighting.cascades){
+            ImGui::Checkbox("Cache stable shadow atlas",&lighting.shadow_cache);
+            ImGui::Checkbox("Cull shadow casters",&lighting.caster_culling);
+            ImGui::Checkbox("Show cascade regions",&lighting.cascade_debug);
+            ImGui::SliderFloat("Shadow distance",&lighting.shadow_distance,.05f,3.f,"%.3f");
+            ImGui::SliderFloat("Cascade split lambda",&lighting.split_lambda,0,1);
+            ImGui::SliderFloat("Cascade blend",&lighting.cascade_blend,0,.3f);
+            ImGui::Text("Shadow casters: %zu in %zu batches; cache %s",lighting.shadow_casters,lighting.shadow_batches,lighting.shadow_cache_hit?"hit":"miss");
+        }
         ImGui::SliderFloat("Sun azimuth",&lighting.azimuth,-180,180,"%.1f deg");
         ImGui::SliderFloat("Sun elevation",&lighting.elevation,5,90,"%.1f deg");
         ImGui::SliderFloat("Sun intensity",&lighting.intensity,0,10);
         if(!lighting.ibl)ImGui::SliderFloat("Ambient preview",&lighting.ambient,0,0.4f);
         ImGui::SliderFloat("Shadow bias",&lighting.bias,0.00005f,0.005f,"%.5f");
-        ImGui::TextWrapped("Scene-fit directional map. Cascades remain pending.");
+        ImGui::TextWrapped("Texel-snapped cascades, blended splits, conservative light-space caster culling. Local light shadows remain pending.");
     }
     if(ImGui::CollapsingHeader("HDR environment IBL",ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Checkbox("Environment lighting",&lighting.ibl);

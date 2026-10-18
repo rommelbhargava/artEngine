@@ -6,7 +6,10 @@ namespace art::qhwi_adapter {
 struct LightingControls {
     bool shadows=true,local_points=true,local_spots=true,clustered=false;
     bool cluster_available=false;
-    bool ibl=false;
+    bool ibl=false,cascades=false,shadow_cache=true,caster_culling=true,cascade_debug=false;
+    float shadow_distance=1.5f,split_lambda=.8f,cascade_blend=.1f;
+    std::size_t shadow_casters=0,shadow_batches=0;
+    bool shadow_cache_hit=false;
     float environment_rotation=0,environment_exposure=0;
     std::size_t local_count=0;
     float local_gain=1;

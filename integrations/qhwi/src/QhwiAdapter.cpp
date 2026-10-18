@@ -2,6 +2,7 @@
 #include <qhwi/qhwi_d3d12.h>
 #include "ImageDecode.hpp"
 #include "DirectionalLighting.hpp"
+#include "ShadowAtlasCache.hpp"
 #include "FrustumCulling.hpp"
 #include "BorrowedCommands.hpp"
 #include "FrameResourceDevice.hpp"
@@ -79,7 +80,7 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={},const PbrResourceFactory& resourceFactory={},const PbrEnvironment& environment={}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={},const PbrResourceFactory& resourceFactory={},const PbrEnvironment& environment={},const PbrShadowPlanner& shadowPlanner={}) noexcept {
     const bool hasEnvironment=!environment.specular.empty();
     auto validImage=[](const PbrEnvironmentImage& image){
         if(!image.width||!image.height||image.width>8192||image.height>4096||image.pixels.size()!=std::size_t(image.width)*image.height*4)return false;
@@ -193,7 +194,12 @@ bool RunGeometry(std::span<const float> positions,
     if (vertexDxil.empty() || pixelDxil.empty()) return false;
     auto vertexShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"), vertexDxil.data(), vertexDxil.size());
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
+    const bool hideOverlay=EnvironmentEnabled("ART_VIEWER_HIDE_UI");
     LightingControls lighting;
+    lighting.cascades=bool(shadowPlanner);
+    if(const char* v=std::getenv("ART_SHADOW_CACHE"))lighting.shadow_cache=std::strcmp(v,"0")!=0;
+    if(const char* v=std::getenv("ART_SHADOW_CULLING"))lighting.caster_culling=std::strcmp(v,"0")!=0;
+    lighting.cascade_debug=EnvironmentEnabled("ART_CASCADE_DEBUG");
     lighting.ibl=hasEnvironment;
     if(const char* setting=std::getenv("ART_IBL"))lighting.ibl=hasEnvironment&&std::strcmp(setting,"0")!=0;
     auto setting=[](const char* name,float fallback,float lo,float hi){const char* v=std::getenv(name);if(!v)return fallback;char* end=nullptr;float f=std::strtof(v,&end);return end!=v&&*end==0&&std::isfinite(f)?std::clamp(f,lo,hi):fallback;};
@@ -201,6 +207,12 @@ bool RunGeometry(std::span<const float> positions,
     lighting.environment_exposure=setting("ART_ENVIRONMENT_EXPOSURE",0,-10,10);
     lighting.intensity=setting("ART_SUN_INTENSITY",lighting.intensity,0,10);
     lighting.ambient=setting("ART_AMBIENT",lighting.ambient,0,.4f);
+    lighting.shadow_distance=setting("ART_SHADOW_DISTANCE",1.5f,.02f,20);
+    lighting.split_lambda=setting("ART_CASCADE_LAMBDA",.8f,0,1);
+    lighting.cascade_blend=setting("ART_CASCADE_BLEND",.1f,0,.3f);
+    const unsigned shadowSize=shadowPlanner?4096:2048;
+    lighting.azimuth=setting("ART_SUN_AZIMUTH",lighting.azimuth,-180,180);
+    lighting.elevation=setting("ART_SUN_ELEVATION",lighting.elevation,5,90);
     lighting.local_count=localLights.size();
     lighting.cluster_available=clusterAvailable;lighting.clustered=clusterAvailable;
     if(const auto* setting=std::getenv("ART_CLUSTERED_LIGHTING"))lighting.clustered=clusterAvailable&&std::strcmp(setting,"0")!=0;
@@ -210,7 +222,7 @@ bool RunGeometry(std::span<const float> positions,
     const bool shadowSupported=(device->queryFormatSupport(qhwi::Format::eD32Float)&requiredShadowSupport)==requiredShadowSupport;
     if(pbr && !shadowSupported) {std::cerr<<"Sampled D32 directional shadows unsupported\n";return false;}
     auto shadowTexture=pbr?device->createTexture(qhwi::TextureDesc().setName("directional_shadow_depth")
-        .setWidth(2048).setHeight(2048).setFormat(qhwi::Format::eD32Float)
+        .setWidth(shadowSize).setHeight(shadowSize).setFormat(qhwi::Format::eD32Float)
         .setUsage(qhwi::TextureUsage_DepthStencilAttachment|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true)):nullptr;
     if(pbr&&!shadowTexture)return false;
     LightVector sceneMinimum{positions[0],positions[1],positions[2]},sceneMaximum=sceneMinimum;
@@ -219,7 +231,10 @@ bool RunGeometry(std::span<const float> positions,
         sceneMaximum[axis]=std::max(sceneMaximum[axis],positions[v+axis]);
     }
     const PbrInstance identityInstance;
-    const auto instanceData=instances.empty()?std::span<const PbrInstance>(&identityInstance,1):instances;
+    auto instanceData=instances.empty()?std::span<const PbrInstance>(&identityInstance,1):instances;
+    const bool cascadeSelfTest=EnvironmentEnabled("ART_CASCADE_SELF_TEST")&&bool(shadowPlanner);
+    std::vector<PbrInstance> testInstances;
+    if(cascadeSelfTest){testInstances.assign(instanceData.begin(),instanceData.end());instanceData=testInstances;}
     auto instanceBuffer=pbr?device->createBuffer(qhwi::BufferDesc().setName("scene_instances")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
         .setSize(instanceData.size_bytes()).setAutomaticBarriers(true)):nullptr;
@@ -291,9 +306,9 @@ bool RunGeometry(std::span<const float> positions,
     }
     std::size_t maximumVisibleIds=0;
     for(const auto& draw:pbrDraws)maximumVisibleIds+=draw.instance_count;
-    if(maximumVisibleIds>std::numeric_limits<std::uint32_t>::max())return false;
+    if(maximumVisibleIds>std::numeric_limits<std::uint32_t>::max()/(shadowPlanner?4u:1u))return false;
     std::array<qre::RefCountPtr<qhwi::Buffer>,2> visibleIdBuffers;
-    qre::RefCountPtr<qhwi::Buffer> shadowIdentityIds;
+    std::array<qre::RefCountPtr<qhwi::Buffer>,2> shadowIdentityIds;
     std::vector<std::uint32_t> identityIds(instanceData.size());
     for(std::size_t i=0;i<identityIds.size();++i)identityIds[i]=static_cast<std::uint32_t>(i);
     if(pbr) {
@@ -303,10 +318,10 @@ bool RunGeometry(std::span<const float> positions,
                 .setSize(maximumVisibleIds*sizeof(std::uint32_t)).setAutomaticBarriers(true));
             if(!buffer)return false;
         }
-        shadowIdentityIds=device->createBuffer(qhwi::BufferDesc().setName("shadow_instance_identity_ids")
+        for(auto& buffer:shadowIdentityIds) {buffer=device->createBuffer(qhwi::BufferDesc().setName("shadow_instance_identity_ids")
             .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
-            .setSize(identityIds.size()*sizeof(std::uint32_t)).setAutomaticBarriers(true));
-        if(!shadowIdentityIds)return false;
+            .setSize(std::max(identityIds.size(),maximumVisibleIds*4)*sizeof(std::uint32_t)).setAutomaticBarriers(true));
+        if(!buffer)return false;}
     }
 
     if(pbr&&!instances.empty()) {sceneMinimum={-0.5f,-0.5f,-0.5f};sceneMaximum={0.5f,0.5f,0.5f};}
@@ -411,7 +426,7 @@ bool RunGeometry(std::span<const float> positions,
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
     using FrameMaterialSets=std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2>;
     std::vector<FrameMaterialSets> materialSets;
-    std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> shadowMaterialSets;
+    std::vector<FrameMaterialSets> shadowMaterialSets;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
     auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
         .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
@@ -423,7 +438,7 @@ bool RunGeometry(std::span<const float> positions,
     if(pbr) {
         upload->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());
         upload->updateBuffer(localLightBuffer.Get(),0,uploadLights.data(),uploadLights.size_bytes());
-        upload->updateBuffer(shadowIdentityIds.Get(),0,identityIds.data(),identityIds.size()*sizeof(std::uint32_t));
+        for(auto& buffer:shadowIdentityIds)upload->updateBuffer(buffer.Get(),0,identityIds.data(),identityIds.size()*sizeof(std::uint32_t));
     }
     std::array<qre::RefCountPtr<qhwi::Texture>,3> environmentTextures;
     if(pbr) {
@@ -448,7 +463,7 @@ bool RunGeometry(std::span<const float> positions,
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
         std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
         std::map<std::array<qhwi::Texture*,5>,FrameMaterialSets> descriptorCache;
-        std::map<qhwi::Texture*,qre::RefCountPtr<qhwi::DescriptorSet>> casterDescriptorCache;
+        std::map<qhwi::Texture*,FrameMaterialSets> casterDescriptorCache;
         for (const auto& draw : pbrDraws) {
             if(materialSets.size()%64==0) {
                 MSG pending{};
@@ -525,16 +540,17 @@ bool RunGeometry(std::span<const float> positions,
             materialSets.push_back(existing->second);
             shadowSet.addSampler(0,sampler.Get());
             shadowSet.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
-            shadowSet.addStructuredBuffer(7,shadowIdentityIds.Get(),sizeof(std::uint32_t));
+
             auto caster=casterDescriptorCache.find(textureKey[0]);
             if(caster==casterDescriptorCache.end()) {
-                auto descriptor=device->createDescriptorSet(shadowSet);
-                if(!descriptor)return false;
-                caster=casterDescriptorCache.emplace(textureKey[0],descriptor).first;
+                FrameMaterialSets descriptors;
+                for(unsigned slot=0;slot<2;++slot){auto frameSet=shadowSet;frameSet.addStructuredBuffer(7,shadowIdentityIds[slot].Get(),sizeof(std::uint32_t));
+                    descriptors[slot]=device->createDescriptorSet(frameSet);if(!descriptors[slot])return false;}
+                caster=casterDescriptorCache.emplace(textureKey[0],std::move(descriptors)).first;
             }
             shadowMaterialSets.push_back(caster->second);
         }
-        std::cout<<"Shared descriptor sets: "<<descriptorCache.size()*2<<" receiver (two frame slots), "<<casterDescriptorCache.size()<<" caster\n";
+        std::cout<<"Shared descriptor sets: "<<descriptorCache.size()*2<<" receiver (two frame slots), "<<casterDescriptorCache.size()*2<<" caster\n";
         std::cout << "PBR prepared: " << materialSets.size() << " draws, " << materialTextures.size() << " textures (including defaults)\n";
     }
     upload->endTransferPass(); upload->end();
@@ -660,6 +676,18 @@ bool RunGeometry(std::span<const float> positions,
         for(std::size_t i=draw.first_instance;i<std::size_t(draw.first_instance)+draw.instance_count;++i)
             instanceBounds.push_back(TransformVisibilityBounds(found->second,instanceData[i].values));
     }
+    auto updateCasterBounds=[&](){
+        LightVector lo{1e30f,1e30f,1e30f},hi{-1e30f,-1e30f,-1e30f};bool any=false;
+        for(std::size_t b=0;b<visibilityBatches.size();++b){if(pbrDraws[b].material[10]>.5f)continue;
+            const auto& batch=visibilityBatches[b];for(std::size_t i=0;i<batch.count;++i){const auto& bound=instanceBounds[batch.first_bound+i];
+                for(unsigned d=0;d<3;++d){lo[d]=std::min(lo[d],bound.center[d]-bound.extent[d]);hi[d]=std::max(hi[d],bound.center[d]+bound.extent[d]);}any=true;}}
+        if(any){sceneMinimum=lo;sceneMaximum=hi;}
+    };
+    if(shadowPlanner)updateCasterBounds();
+    ShadowAtlasCache shadowCache;
+    std::uint64_t casterRevision=1,shadowUpdates=0,shadowHits=0,shadowSelected=0,shadowPotential=0,casterOnlyInvalidations=0;
+    std::vector<std::uint32_t> shadowVisibleIds;
+    std::array<std::vector<VisibilityRange>,4> shadowRanges;
     bool frustumCulling=true;
     if(const auto* setting=std::getenv("ART_FRUSTUM_CULLING"))frustumCulling=std::strcmp(setting,"0")!=0;
     std::vector<std::uint32_t> visibleIds;visibleIds.reserve(maximumVisibleIds);
@@ -668,7 +696,7 @@ bool RunGeometry(std::span<const float> positions,
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0,graphFrames=0,titleFrames=0;
     const bool shadowSelfTest=EnvironmentEnabled("ART_VIEWER_SHADOW_TEST");
-    constexpr std::size_t shadowReadbackBytes=2048ull*2048*4;
+    const std::size_t shadowReadbackBytes=std::size_t(shadowSize)*shadowSize*4;
     std::array<qre::RefCountPtr<qhwi::Buffer>,2> shadowReadbacks;
     std::array<bool,2> shadowCopied{};
     if(shadowSelfTest)for(auto& buffer:shadowReadbacks) {
@@ -677,6 +705,12 @@ bool RunGeometry(std::span<const float> positions,
         if(!buffer)return false;
     }
     const bool resizeSelfTest=EnvironmentEnabled("ART_VIEWER_RESIZE_TEST");
+    // Stay within the actual desktop instead of requesting two sizes that Windows
+    // can clamp to the same work-area dimensions on a small/remote display.
+    const std::array<std::array<unsigned,2>,2> resizeTargets{{
+        {std::max(200u,std::min(1024u,initialWidth*3/4)),std::max(150u,std::min(768u,initialHeight*3/4))},
+        {std::max(160u,std::min(800u,initialWidth*5/8)),std::max(120u,std::min(600u,initialHeight/2))}}};
+    std::array<bool,2> verifiedResizes{};
     auto titleStart=measurementStart;
     while (running && GetTickCount64() < deadline) {
 #ifdef ART_VIEWER_TRACY
@@ -697,6 +731,7 @@ bool RunGeometry(std::span<const float> positions,
         // instead of assuming it will appear in PeekMessage's posted messages.
         if (!IsIconic(window) && currentWidth && currentHeight && (currentWidth!=pendingWidth || currentHeight!=pendingHeight)) {
             pendingWidth=currentWidth; pendingHeight=currentHeight;
+            if(resizeSelfTest)for(unsigned i=0;i<2;++i)if(currentWidth==resizeTargets[i][0]&&currentHeight==resizeTargets[i][1])verifiedResizes[i]=true;
             if(!memorySession.backend.Drain()){DestroyWindow(window);return false;}
             queue->waitForIdle();
             frameLists={};
@@ -730,6 +765,11 @@ bool RunGeometry(std::span<const float> positions,
                 if(!lockCamera)camera.Update(input,step);
             }
             metrics.frame_ms=step*1000;metrics.width=pendingWidth;metrics.height=pendingHeight;
+            if(cascadeSelfTest&&measuredFrames==12)camera.position[0]+=.015f;
+            bool casterMoved=cascadeSelfTest&&measuredFrames==18;
+            if(casterMoved){testInstances[testInstances.size()>1?1:0].values[3]+=.03f;++casterRevision;
+                for(const auto& batch:visibilityBatches)for(unsigned i=0;i<batch.count;++i)if(batch.first_instance+i==(testInstances.size()>1?1u:0u))instanceBounds[batch.first_bound+i].center[0]+=.03f;
+                updateCasterBounds();}
             const auto [cameraX,cameraY,cameraZ] = camera.position;
             const float yaw = camera.yaw, pitch = camera.pitch;
             const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch);
@@ -772,7 +812,7 @@ bool RunGeometry(std::span<const float> positions,
 #ifdef ART_VIEWER_TRACY
                 ZoneScopedN("Dear ImGui build");
 #endif
-                overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting,frustumCulling);
+                if(!hideOverlay)overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting,frustumCulling);
             }
 #endif
             const auto cullingStart=std::chrono::steady_clock::now();
@@ -802,6 +842,7 @@ bool RunGeometry(std::span<const float> positions,
                 return false;
             }
             frameCommandList->begin();
+            if(casterMoved){frameCommandList->beginTransferPass();frameCommandList->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());frameCommandList->endTransferPass();frameCommandList->setState(instanceBuffer.Get(),qhwi::BufferState_VertexShader_StorageRead);}
             if(pbr&&!visibleIds.empty()) {
                 frameCommandList->beginTransferPass();
                 frameCommandList->updateBuffer(visibleIdBuffers[frameSlot].Get(),0,visibleIds.data(),visibleIds.size()*sizeof(std::uint32_t));
@@ -809,18 +850,38 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->setState(visibleIdBuffers[frameSlot].Get(),qhwi::BufferState_VertexShader_StorageRead);
             }
 #ifdef ART_VIEWER_UI
-            if(!overlay.Upload(frameCommandList.Get(),frameSlot)) {queue->waitForIdle();DestroyWindow(window);return false;}
+            if(!hideOverlay&&!overlay.Upload(frameCommandList.Get(),frameSlot)) {queue->waitForIdle();DestroyWindow(window);return false;}
 #endif
             if(shadowSelfTest) {
                 lighting.shadows=measuredFrames<15||measuredFrames>=30;
                 lighting.azimuth=measuredFrames<30?35.f:110.f;
             }
-            const std::array<float,16> localConstants{
+            if(cascadeSelfTest&&measuredFrames==24)lighting.azimuth+=25;
+            auto lightConstants=BuildDirectionalConstants(sceneMinimum,sceneMaximum,lighting);
+            PbrShadowPlan cascadePlan;
+            const std::array<float,3> sun{lightConstants[12],lightConstants[13],lightConstants[14]};
+            if(shadowPlanner) {
+                auto fitted=shadowPlanner({cameraConstants,sun,sceneMinimum,sceneMaximum,lighting.shadow_distance,lighting.split_lambda,lighting.cascade_blend});
+                if(!fitted){std::cerr<<"Cascade fitting failed: "<<fitted.GetError().message<<"\n";return false;}
+                cascadePlan=fitted.Value();
+                for(const auto& rows:cascadePlan.rows)for(float f:rows)if(!std::isfinite(f))return false;
+                std::copy(cascadePlan.rows[0].begin(),cascadePlan.rows[0].end(),lightConstants.begin());
+            }
+            const bool reuseShadow=shadowPlanner&&lighting.shadow_cache&&shadowCache.Reusable(cascadePlan,sun,casterRevision);
+            if(casterMoved&&!reuseShadow&&shadowCache.Reusable(cascadePlan,sun,casterRevision-1))++casterOnlyInvalidations;
+            bool atlasRendered=false;
+            lighting.shadow_cache_hit=lighting.shadows&&reuseShadow;
+            std::array<float,60> localConstants{};
+            const std::array<float,16> baseLocalConstants{
                 static_cast<float>(localLights.size()),lighting.local_points?1.f:0.f,lighting.local_spots?1.f:0.f,lighting.local_gain,
                 float(pendingWidth),float(pendingHeight),cameraConstants[7],20.f,
                 lighting.clustered?float(clusters.columns):0.f,float(clusters.rows),float(clusters.slices),float(clusters.capacity),
                 lighting.ibl?std::exp2(lighting.environment_exposure):0.f,lighting.environment_rotation*0.01745329252f,
                 hasEnvironment?float(environment.specular.size()-1):0.f,0.f};
+            std::copy(baseLocalConstants.begin(),baseLocalConstants.end(),localConstants.begin());
+            if(shadowPlanner){for(unsigned c=1;c<4;++c)std::copy(cascadePlan.rows[c].begin(),cascadePlan.rows[c].end(),localConstants.begin()+16+(c-1)*12);
+                std::copy(cascadePlan.splits.begin(),cascadePlan.splits.end(),localConstants.begin()+52);
+                localConstants[56]=4;localConstants[57]=lighting.cascade_blend;localConstants[58]=lighting.cascade_debug?1.f:0.f;localConstants[59]=cameraConstants[7];}
             if(pbr) {
                 // Upload memory is mapped only after this frame slot's fence.
                 void* mapped=localConstantBuffers[frameSlot]->map(0,sizeof(localConstants));
@@ -852,9 +913,28 @@ bool RunGeometry(std::span<const float> positions,
                     clusterSubmitted[frameSlot]=true;
                 }
             };
-            const auto lightConstants=BuildDirectionalConstants(sceneMinimum,sceneMaximum,lighting);
+            if(pbr&&shadowPlanner&&lighting.shadows&&!reuseShadow) {
+                shadowVisibleIds.clear();lighting.shadow_casters=lighting.shadow_batches=0;
+                for(unsigned c=0;c<4;++c) {
+                    const auto& r=cascadePlan.rows[c];FrustumPlanes planes{};
+                    for(unsigned d=0;d<4;++d){planes[0][d]=r[d];planes[1][d]=-r[d];planes[2][d]=r[4+d];planes[3][d]=-r[4+d];planes[4][d]=r[8+d];planes[5][d]=-r[8+d];}
+                    for(unsigned j=0;j<4;++j)planes[j][3]+=1;planes[5][3]+=1;
+                    std::vector<std::uint32_t> ids;
+                    SelectVisibleInstances(planes,visibilityBatches,instanceBounds,lighting.caster_culling,ids,shadowRanges[c]);
+                    const auto offset=static_cast<std::uint32_t>(shadowVisibleIds.size());
+                    for(std::size_t b=0;b<shadowRanges[c].size();++b){auto& range=shadowRanges[c][b];range.first+=offset;
+                        if(!pbrDraws[b].alpha_blend&&pbrDraws[b].material[10]<.5f){lighting.shadow_casters+=range.count;lighting.shadow_batches+=range.count>0;shadowPotential+=pbrDraws[b].instance_count;}}
+                    shadowVisibleIds.insert(shadowVisibleIds.end(),ids.begin(),ids.end());
+                }
+                shadowSelected+=lighting.shadow_casters;
+                if(!shadowVisibleIds.empty()){frameCommandList->beginTransferPass();frameCommandList->updateBuffer(shadowIdentityIds[frameSlot].Get(),0,shadowVisibleIds.data(),shadowVisibleIds.size()*4);frameCommandList->endTransferPass();frameCommandList->setState(shadowIdentityIds[frameSlot].Get(),qhwi::BufferState_VertexShader_StorageRead);}
+            }
+            const auto copyShadowSample=[&](){if(shadowSelfTest&&(measuredFrames==10||measuredFrames==35)) {
+                const unsigned sample=measuredFrames==10?0:1;frameCommandList->beginTransferPass();frameCommandList->copyTextureToBuffer(shadowReadbacks[sample].Get(),shadowTexture.Get());frameCommandList->endTransferPass();shadowCopied[sample]=true;}};
             const auto renderShadow=[&]() {
                 if(!pbr||!lighting.shadows) {shadowSubmitted[frameSlot]=false;return;}
+                if(reuseShadow){++shadowHits;shadowSubmitted[frameSlot]=false;copyShadowSample();if(!graph)frameCommandList->setState(shadowTexture.Get(),qhwi::TextureState_PixelShader_Sample);return;}
+                atlasRendered=true;++shadowUpdates;
 #ifdef ART_VIEWER_TRACY
                 ZoneScopedN("Record directional shadow");
                 QHWI_GPU_ZONE_SCOPED(queue.Get(),frameCommandList.Get(),"Directional shadow");
@@ -866,31 +946,33 @@ bool RunGeometry(std::span<const float> positions,
                 qhwi::DepthStencilAttachmentDescription depth;
                 depth.setTexture(shadowTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
                     .setDepthStoreOp(qhwi::AttachmentStoreOp::eStore).setClearValue({.depth=1});
-                frameCommandList->beginRenderPass(0,nullptr,&depth);
-                frameCommandList->setViewport({.w=2048,.h=2048});
-                frameCommandList->setScissor({.w=2048,.h=2048});
-                frameCommandList->bindVertexBuffer(vertexBuffer.Get(),0,0,gpuStride);
-                frameCommandList->bindIndexBuffer(indexBuffer.Get());
-                frameCommandList->bindGraphicsPipeline(shadowPipeline.Get());
-                frameCommandList->pushGraphicsConstants(shadowLayout.Get(),lightConstants.data());
-                for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
-                    const auto& material=pbrDraws[draw];
-                    // Transparent materials receive shadows but do not cast opaque silhouettes.
-                    if(material.alpha_blend||material.material[10]>0.5f)continue;
-                    frameCommandList->bindGraphicsPipeline(material.double_sided?shadowPipeline.Get():shadowCulledPipeline.Get());
-                    frameCommandList->bindGraphicsDescriptorSet(shadowMaterialSets[draw].Get());
-                    auto constants=material.material;constants[9]=std::bit_cast<float>(material.first_instance);
-                    frameCommandList->pushGraphicsConstants(shadowLayout.Get(),constants.data(),1);
-                    frameCommandList->drawIndexed(int(material.index_count),int(material.instance_count),int(material.first_index),0,0);
+                const unsigned count=shadowPlanner?4:1;
+                for(unsigned c=0;c<count;++c){
+                    // QHWI's deferred encoder has a 4 MiB budget per render pass.
+                    // End each tile pass before recording the next city-sized list.
+                    depth.setDepthLoadOp(c==0?qhwi::AttachmentLoadOp::eClear:qhwi::AttachmentLoadOp::eLoad);
+                    frameCommandList->beginRenderPass(0,nullptr,&depth);
+                    frameCommandList->bindVertexBuffer(vertexBuffer.Get(),0,0,gpuStride);
+                    frameCommandList->bindIndexBuffer(indexBuffer.Get());
+                    const unsigned x=(c%2)*2048,y=(c/2)*2048;
+                    frameCommandList->setViewport({.x=float(x),.y=float(y),.w=2048,.h=2048});
+                    frameCommandList->setScissor({.x=x,.y=y,.w=2048,.h=2048});
+                    auto active=lightConstants;if(shadowPlanner)std::copy(cascadePlan.rows[c].begin(),cascadePlan.rows[c].end(),active.begin());
+                    frameCommandList->bindGraphicsPipeline(shadowPipeline.Get());
+                    frameCommandList->pushGraphicsConstants(shadowLayout.Get(),active.data());
+                    for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
+                        const auto& material=pbrDraws[draw];if(material.alpha_blend||material.material[10]>.5f)continue;
+                        const auto range=shadowPlanner?shadowRanges[c][draw]:VisibilityRange{material.first_instance,material.instance_count};
+                        if(!range.count)continue;
+                        frameCommandList->bindGraphicsPipeline(material.double_sided?shadowPipeline.Get():shadowCulledPipeline.Get());
+                        frameCommandList->bindGraphicsDescriptorSet(shadowMaterialSets[draw][frameSlot].Get());
+                        auto constants=material.material;constants[9]=std::bit_cast<float>(range.first);
+                        frameCommandList->pushGraphicsConstants(shadowLayout.Get(),constants.data(),1);
+                        frameCommandList->drawIndexed(int(material.index_count),int(range.count),int(material.first_index),0,0);
+                    }
+                    frameCommandList->endRenderPass();
                 }
-                frameCommandList->endRenderPass();
-                if(shadowSelfTest&&(measuredFrames==10||measuredFrames==35)) {
-                    const unsigned sample=measuredFrames==10?0:1;
-                    frameCommandList->beginTransferPass();
-                    frameCommandList->copyTextureToBuffer(shadowReadbacks[sample].Get(),shadowTexture.Get());
-                    frameCommandList->endTransferPass();
-                    shadowCopied[sample]=true;
-                }
+                copyShadowSample();
                 if(!graph)frameCommandList->setState(shadowTexture.Get(),qhwi::TextureState_PixelShader_Sample);
                 if(shadowQueries[frameSlot]) {
                     frameCommandList->endTimerQuery(shadowQueries[frameSlot].Get());
@@ -950,7 +1032,7 @@ bool RunGeometry(std::span<const float> positions,
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
 #ifdef ART_VIEWER_UI
-            overlay.Render(frameCommandList.Get(),frameSlot);
+            if(!hideOverlay)overlay.Render(frameCommandList.Get(),frameSlot);
 #endif
             frameCommandList->endRenderPass();
             }
@@ -1004,6 +1086,7 @@ bool RunGeometry(std::span<const float> positions,
             metrics.record_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-recordStart).count();
             qhwi::CommandList* frameCommands[] = {frameCommandList.Get()};
             queue->executeCommandLists(1, frameCommands, frameFences[frameSlot].Get(), swapchain.get());
+            if(atlasRendered&&shadowPlanner)shadowCache.Submitted(cascadePlan,sun,casterRevision);
             auto tracked=memorySession.backend.Submitted(frameSlot,frameFences[frameSlot].Get());
             if(!tracked){queue->waitForIdle();DestroyWindow(window);return false;}
             const auto presentStart=std::chrono::steady_clock::now();
@@ -1035,13 +1118,13 @@ bool RunGeometry(std::span<const float> positions,
             frameSlot=(frameSlot+1)%frameFences.size();
             ++measuredFrames; ++titleFrames;
             if(resizeSelfTest && (measuredFrames==15 || measuredFrames==30)) {
-                const LONG testWidth=measuredFrames==15 ? 1024 : 800;
-                const LONG testHeight=measuredFrames==15 ? 768 : 600;
+                const auto target=resizeTargets[measuredFrames==15?0:1];
+                const LONG testWidth=target[0],testHeight=target[1];
                 RECT testBounds{0,0,testWidth,testHeight};
                 AdjustWindowRectExForDpi(&testBounds,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForWindow(window));
                 SetWindowPos(window,nullptr,0,0,testBounds.right-testBounds.left,testBounds.bottom-testBounds.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
             }
-            if((resizeSelfTest||shadowSelfTest) && measuredFrames>=45)running=false;
+            if((resizeSelfTest||shadowSelfTest||cascadeSelfTest) && measuredFrames>=45)running=false;
             const auto titleNow=std::chrono::steady_clock::now();
             const float titleSeconds=std::chrono::duration<float>(titleNow-titleStart).count();
             if(titleSeconds>=0.5f) {
@@ -1066,6 +1149,8 @@ bool RunGeometry(std::span<const float> positions,
         if(!image)return false;
         std::cout<<"Rendered frame saved: "<<capturePath<<"\n";
     }
+    if(shadowPlanner)std::cout<<"Cascade atlas: 4x2048, updates="<<shadowUpdates<<", cache hits="<<shadowHits<<", caster selections="<<shadowSelected<<"/"<<shadowPotential<<", moving revision="<<casterRevision<<", caster-only invalidations="<<casterOnlyInvalidations<<"\n";
+    if(cascadeSelfTest&&(casterRevision!=2||shadowUpdates<(shadowSelfTest?3u:4u)||shadowHits<1||(testInstances.size()>1&&casterOnlyInvalidations!=1))){std::cerr<<"Cascade invalidation self-test failed\n";return false;}
     if(shadowSelfTest) {
         if(!shadowCopied[0]||!shadowCopied[1]) {std::cerr<<"Shadow test did not collect both maps\n";DestroyWindow(window);return false;}
         const auto* first=static_cast<const float*>(shadowReadbacks[0]->map(0,shadowReadbackBytes));
@@ -1082,11 +1167,11 @@ bool RunGeometry(std::span<const float> positions,
         if(written<100||changed<100||invalid) {DestroyWindow(window);return false;}
         std::cout<<"Shadow self-test passed (depth coverage, sun rotation, disable/re-enable)\n";
     }
-    if(resizeSelfTest && (pendingWidth!=800 || pendingHeight!=600 || measuredFrames<45)) {
+    if(resizeSelfTest && (!verifiedResizes[0]||!verifiedResizes[1]||pendingWidth!=resizeTargets[1][0]||pendingHeight!=resizeTargets[1][1]||measuredFrames<45)) {
         std::cerr << "Viewer resize self-test did not reach expected final size/frame count\n";
         DestroyWindow(window); return false;
     }
-    if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy)\n";
+    if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy): "<<resizeTargets[0][0]<<"x"<<resizeTargets[0][1]<<" -> "<<resizeTargets[1][0]<<"x"<<resizeTargets[1][1]<<"\n";
     std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
     std::cout<<"Shared graph executor: "<<graphFrames<<" recorded frames\n";
     std::cout<<"Clusters: "<<lighting.clustered<<", assignment="<<metrics.cluster_ms<<"ms, scene="<<metrics.scene_ms<<"ms, list bytes per slot="<<clusterBytes<<"\n";
@@ -1119,7 +1204,7 @@ bool RunClearFrame() noexcept {
 }
 
 bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment) noexcept {
+                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment,const PbrShadowPlanner& shadowPlanner) noexcept {
     if (vertices.empty() || vertices.size()%21 || draws.empty()) return false;
     for (const auto index : indices) if (index>=vertices.size()/21) return false;
     for (const auto& draw : draws) {
@@ -1136,11 +1221,11 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
         std::copy_n(vertices.begin()+offset+16,3,draw.material.begin()+4);
         draw.material[7]=vertices[offset+19];draw.material[8]=vertices[offset+20];
     }
-    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph,resourceFactory,environment);
+    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph,resourceFactory,environment,shadowPlanner);
 }
 
 bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std::uint32_t> indices,
-    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment) noexcept {
+    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment,const PbrShadowPlanner& shadowPlanner) noexcept {
     if(vertices.empty()||vertices.size()%12||indices.empty()||draws.empty()||instances.empty())return false;
     if(vertices.size_bytes()>0xffffffffull){std::cerr<<"Scene vertex view exceeds 4 GiB; partitioning required\n";return false;}
     for(auto index:indices)if(index>=vertices.size()/12)return false;
@@ -1149,7 +1234,7 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
     const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
     if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
-    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment);
+    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment,shadowPlanner);
 }
 
 bool RunBufferRoundTrip() noexcept {

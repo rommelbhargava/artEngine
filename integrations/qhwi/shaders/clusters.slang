@@ -6,6 +6,9 @@ cbuffer ClusterSettings : register(b3) {
     float4 clusterViewport; // width, height, near, far
     float4 clusterShape;    // columns (0 selects baseline), rows, slices, capacity
     float4 environmentSettings; // gain (0 disables), rotation radians, max specular mip, reserved
+    float4 cascadeRows[9]; // cascades 1..3; cascade 0 uses b1
+    float4 cascadeSplits;
+    float4 cascadeSettings; // count (0 legacy), blend fraction, debug, camera near
 };
 uint ClusterIndex(uint3 cell) {
     return (cell.z*uint(clusterShape.y)+cell.y)*uint(clusterShape.x)+cell.x;

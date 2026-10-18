@@ -1,5 +1,6 @@
 #include <art/renderer/LocalLighting.hpp>
 #include <art/renderer/Environment.hpp>
+#include <art/renderer/CascadedShadows.hpp>
 #include <art/renderer/ClusteredLighting.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <art/renderer/LightingExecution.hpp>
@@ -48,12 +49,12 @@ int main() {
     auto packed=PackLocalLights(source);if(!packed)return 1;
     std::vector<PbrLocalLight> lights;
     for(const auto& p:packed.Value())lights.push_back({p.values});
-    std::array<float,48> vertices{
+    std::vector<float> vertices{
         -1,-1,0, 0,0,1, 1,1,1,1, 0,1,
          1,-1,0, 0,0,1, 1,1,1,1, 1,1,
          1, 1,0, 0,0,1, 1,1,1,1, 1,0,
         -1, 1,0, 0,0,1, 1,1,1,1, 0,0};
-    const std::array<std::uint32_t,6> indices{0,2,1,0,3,2};
+    std::vector<std::uint32_t> indices{0,2,1,0,3,2};
     PbrDraw draw;draw.index_count=6;draw.double_sided=true;
     draw.material={0,.8f,1,1,0,0,0,0,.5f,0,0,0};
     EnvironmentLighting baked;
@@ -74,7 +75,23 @@ int main() {
         if(const char* m=std::getenv("ART_IBL_METALLIC"))draw.material[0]=std::strtof(m,nullptr);
         for(unsigned i=0;i<4;++i){vertices[i*12+6]=.5f;vertices[i*12+7]=.2f;vertices[i*12+8]=.1f;}
     }
-    const std::array draws{draw};const std::array instances{PbrInstance{}};
+    std::vector<PbrDraw> draws{draw};std::vector<PbrInstance> instances{PbrInstance{}};
+    PbrShadowPlanner planner;
+    if(std::getenv("ART_CASCADE_FIXTURE")) {
+        vertices.clear();indices.clear();draws.clear();
+        auto quad=[&](float x,float y,float z,float halfWidth,float halfDepth,bool cutout){
+            auto first=static_cast<std::uint32_t>(vertices.size()/12),start=static_cast<std::uint32_t>(indices.size());
+            for(const auto p:std::array<std::array<float,3>,4>{{{x-halfWidth,y,z+halfDepth},{x+halfWidth,y,z+halfDepth},{x+halfWidth,y,z-halfDepth},{x-halfWidth,y,z-halfDepth}}}){
+                unsigned corner=static_cast<unsigned>(vertices.size()/12-first);vertices.insert(vertices.end(),{p[0],p[1],p[2],0,1,0,1,1,1,1,float(corner==1||corner==2),float(corner<2)});}
+            for(unsigned i:{0u,2u,1u,0u,3u,2u})indices.push_back(first+i);
+            auto d=draw;d.first_index=start;d.index_count=6;d.material[7]=cutout?1.f:0.f;
+            if(cutout)if(const char* mask=std::getenv("ART_CASCADE_MASK"))d.images[0]=mask;
+            draws.push_back(d);
+        };
+        quad(0,0,0,4,2,false);quad(-3,.8f,-.5f,.2f,.2f,true);quad(10,.5f,0,.1f,.1f,false);
+        instances.resize(draws.size());for(unsigned i=0;i<draws.size();++i)draws[i].first_instance=i;
+        planner=[](const PbrShadowView& v)->art::Result<PbrShadowPlan>{auto fit=FitCascadedShadows({v.camera,v.sun,v.minimum,v.maximum,v.distance,v.lambda,v.blend});if(!fit)return art::Result<PbrShadowPlan>::Failure(fit.GetError());return art::Result<PbrShadowPlan>::Success({fit.Value().rows,fit.Value().splits});};
+    }
     auto plan=BuildClusteredLightingPlan(true,{},!mips.empty());if(!plan)return 1;
     std::vector<PbrFramePass> passes;
     for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?PbrFramePass::ClusterAssignment:
@@ -109,5 +126,5 @@ int main() {
         return art::Result<std::unique_ptr<IPbrResourceOwner>>::Success(std::move(owner));
     };
     std::cout<<"Local-light GPU fixture: "<<mode<<"\n";
-    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder,factory,environment)?0:1;
+    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder,factory,environment,planner)?0:1;
 }

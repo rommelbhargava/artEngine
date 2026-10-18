@@ -9,8 +9,8 @@ exe=root/'out/build/windows-gltf-qhwi/apps/viewer'/configuration/'art_local_ligh
 out=root/'out/captures'/('ibl-'+configuration);out.mkdir(parents=True,exist_ok=True)
 env=os.environ.copy()
 for key in list(env):
-    if key.startswith(('ART_MEMORY_FIXTURE','ART_ENVIRONMENT','ART_IBL','ART_VIEWER','ART_SHADOW','ART_SCENE','ART_LOCAL','ART_CLUSTER','ART_GRAPH','ART_GPU','ART_LIGHT_FIXTURE','ART_SUN','ART_AMBIENT')):env.pop(key)
-env.update(ART_GPU_DEBUG='1',ART_LIGHT_FIXTURE_MODE='off',ART_VIEWER_WIDTH='1920',ART_VIEWER_HEIGHT='1080',ART_VIEWER_DURATION_MS='700',ART_VIEWER_CAMERA='0,0,2,0,0',ART_VIEWER_LOCK_CAMERA='1',ART_VIEWER_LOCK_VIEWPORT='1',ART_SHADOWS='0',ART_SUN_INTENSITY='0',ART_AMBIENT='0',ART_IBL='1',ART_GRAPH_EXECUTOR='1',ART_CLUSTERED_LIGHTING='1')
+    if key.startswith(('ART_MEMORY_FIXTURE','ART_ENVIRONMENT','ART_IBL','ART_VIEWER','ART_SHADOW','ART_SCENE','ART_LOCAL','ART_CLUSTER','ART_GRAPH','ART_GPU','ART_LIGHT_FIXTURE','ART_SUN','ART_AMBIENT','ART_CASCADE')):env.pop(key)
+env.update(ART_GPU_DEBUG='1',ART_VIEWER_HIDE_UI='1',ART_LIGHT_FIXTURE_MODE='off',ART_VIEWER_WIDTH='1920',ART_VIEWER_HEIGHT='1080',ART_VIEWER_DURATION_MS='700',ART_VIEWER_CAMERA='0,0,2,0,0',ART_VIEWER_LOCK_CAMERA='1',ART_VIEWER_LOCK_VIEWPORT='1',ART_SHADOWS='0',ART_SUN_INTENSITY='0',ART_AMBIENT='0',ART_IBL='1',ART_GRAPH_EXECUTOR='1',ART_CLUSTERED_LIGHTING='1')
 def capture(name,**settings):
     e=env.copy();e.update({k:str(v) for k,v in settings.items()});e['ART_VIEWER_CAPTURE']=str(out/(name+'.ppm'))
     result=subprocess.run([str(exe)],env=e,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=90)

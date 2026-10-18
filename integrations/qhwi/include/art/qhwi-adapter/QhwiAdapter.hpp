@@ -32,6 +32,13 @@ struct PbrClusterGrid {std::uint32_t columns=16,rows=9,slices=24,capacity=16;};
 // Borrowed linear RGBA32F startup data. No SDK or renderer-owned types cross here.
 struct PbrEnvironmentImage {unsigned width=0,height=0;std::span<const float> pixels;};
 struct PbrEnvironment {PbrEnvironmentImage diffuse,brdf;std::span<const PbrEnvironmentImage> specular;};
+struct PbrShadowView {
+    std::array<float,16> camera{};
+    std::array<float,3> sun{},minimum{},maximum{};
+    float distance=1.5f,lambda=.8f,blend=.1f;
+};
+struct PbrShadowPlan {std::array<std::array<float,12>,4> rows{};std::array<float,4> splits{};};
+using PbrShadowPlanner=std::function<Result<PbrShadowPlan>(const PbrShadowView&)>;
 enum class PbrFramePass { ClusterAssignment, DirectionalShadow, Scene };
 struct PbrFrameResources {
     rhi::BufferHandle local_lights,lighting_constants,cluster_lists;
@@ -73,13 +80,13 @@ struct PbrInstance {
 // An optional ClusterAssignment precedes DirectionalShadow then Scene.
 // An empty span selects the baseline without clustering.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}) noexcept;
+                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}, const PbrShadowPlanner& shadows = {}) noexcept;
 // Mesh-local XYZ, normal XYZ, linear RGBA, UV (12 floats), shared by instances.
 // World rows must already include common scene normalization.
 [[nodiscard]] bool RunInstancedPbrGeometry(std::span<const float> vertices,
     std::span<const std::uint32_t> indices,std::span<const PbrDraw> draws,
     std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,
-    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}) noexcept;
+    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}, const PbrShadowPlanner& shadows = {}) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 [[nodiscard]] bool RunFrameMemoryCheck() noexcept;
 

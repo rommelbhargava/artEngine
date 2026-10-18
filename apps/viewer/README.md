@@ -86,7 +86,7 @@ capture commands, configuration and measured validation.
 
 The viewer now has world-space sun controls, filtered directional shadows and
 per-pass Tracy timing. See [lighting implementation and verification](../../docs/viewer-lighting.md).
-REN-002 remains open for broader integration and cascades. Point/spot lights, clustered assignment and HDR IBL are delivered as LIGHT-001 through LIGHT-003.
+REN-002 remains open for broader integration. Point/spot lights, clustered assignment, HDR IBL and cascaded shadows are delivered as LIGHT-001 through LIGHT-004.
 
 ## Multipart glTF scenes
 
@@ -95,3 +95,5 @@ instances and shared geometry/material resources. See
 [city launch and validation](../../docs/downtownwest.md).
 
 HDR environment lighting is enabled by default with a generated studio map. Set `ART_ENVIRONMENT_PATH` to a Radiance `.hdr` file; use the ImGui HDR environment IBL controls for rotation and exposure. See [environment lighting](../../docs/environment-ibl.md).
+
+The sun now uses four stable cascades with conservative caster culling and a reusable atlas cache. See [controls and validation](../../docs/cascaded-shadows.md).

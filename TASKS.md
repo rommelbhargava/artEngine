@@ -22,8 +22,8 @@ and record its acceptance evidence before moving to the next lighting feature.
 3. **Done - LIGHT-003 HDR IBL:** linear HDR environment loading,
    diffuse irradiance, GGX prefilter and BRDF integration, rotation/exposure and
    material-reference validation, through QHWI and Slang.
-4. **NEXT - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
-5. **LIGHT-005:** LTC area lights.
+4. **Done - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
+5. **NEXT - LIGHT-005:** LTC area lights.
 6. **LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path).
 7. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
@@ -41,7 +41,7 @@ inserted ahead of it. Milestones and uncompleted parent issues keep their status
 | M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Done (graph, executors, tracing and repeatable benchmarks verified) |
 | M2 | RHI and backend validation | Backend-neutral RHI and QHWI device, upload and indexed-presentation validation; resource retirement and capability matrix evidence remains. | In Progress (QHWI geometry preview complete) |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | In Progress (memory lifecycle and buffer-transition executor verified) |
-| M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | In Progress (glTF/PBR/direct clustered lighting validated; IBL next) |
+| M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | In Progress (glTF/PBR, clustered direct lighting, HDR IBL and cascaded sun shadows validated; broader renderer integration remains) |
 | M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
 | M6 | Animation extension | Known-pose CPU clips/blending/morph tests and optional GPU skinning match reference; previous-frame data is correct. | Planned |
 | M7 | Large-world streaming extension | Cell residency, LOD, budgets and camera-relative/double-precision coordinates demonstrated under constrained memory. | Planned |
@@ -92,7 +92,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-001](#light-001) | M4 | P1 | Done | REN-001 (PBR preview validated) | renderer | Validated point/spot lighting baseline |
 | [LIGHT-002](#light-002) | M4 | P1 | Done | LIGHT-001, RG-002 lighting subset validated | renderer | GPU clustered light assignment |
 | [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
-| [LIGHT-004](#light-004) | M4 | P1 | Backlog | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
+| [LIGHT-004](#light-004) | M4 | P1 | Done | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
 | [LIGHT-005](#light-005) | M4 | P2 | Backlog | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
 | [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
@@ -874,11 +874,13 @@ Evidence (2026-10-18): Linear RGBE HDR loading and API-independent startup diffu
 
 **Cascaded sun shadows, caster culling and caching**
 
-Milestone: M4 · Priority: P1 · Status: Backlog · Owner: renderer.
+Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
 
-Dependencies: REN-002.
+Dependencies: REN-002; safe overlap with its remaining reusable renderer/runtime integration is accepted for this bounded cascade feature.
 
 Acceptance criteria: Stable cascade fitting/splits/blends; conservative offscreen caster selection; cache invalidation for moving casters and sun; resize/camera motion and alpha-cutout regressions; measured shadow cost and quality. Cascades are the first implementation; virtual shadow maps are an optional later ADR, not an implied requirement.
+
+Evidence (2026-10-18): Renderer-owned fitting supplies four practical splits, rotation-independent sphere extents, texel snapping and blend overlap; QHWI/Slang renders a 4096-square atlas with 2048-square tiles and tile-clamped PCF. Each cascade is a separate native pass to stay within QHWI deferred encoding capacity. Conservative light-space caster lists and a submission-valid atlas cache retain offscreen casters and invalidate on projection, sun or caster revision changes. Debug/Release pass 144,348 CPU split/coverage/stability checks and seven real-device regression captures each, including exact culling/cache image equality, partial/transparent cutouts and a moving caster that invalidates an unchanged projection. The full 747-part city passes three identical full-image comparisons (reference, culling, cache) with GPU validation and shared-buffer teardown; shadow draw timing is 0 ms on a cache hit versus about 14 ms in these validation redraw runs. This is not a general FPS guarantee: conservative city caster selection retains 98.8% at this pose and whole-atlas redraw/CPU recording remains expensive during movement. Sponza Debug atlas readback/sun-toggle and two actual resize/aspect changes pass; the HDR IBL reference regression passes. Existing parent MEM-001/RG-002/REN-002 work stays open. See docs/cascaded-shadows.md for controls, measured cost and limits.
 
 ### LIGHT-005
 

@@ -1,10 +1,19 @@
 #pragma once
 #include <art/renderer/LightingExecution.hpp>
+#include <art/renderer/CascadedShadows.hpp>
 #include <art/renderer/LightingResources.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <cstdlib>
 #include <string_view>
 namespace art::viewer {
+inline qhwi_adapter::PbrShadowPlanner MakeShadowPlanner() {
+    if(const char* s=std::getenv("ART_CASCADED_SHADOWS");s&&std::string_view(s)=="0")return {};
+    return [](const qhwi_adapter::PbrShadowView& v)->Result<qhwi_adapter::PbrShadowPlan> {
+        auto fitted=renderer::FitCascadedShadows({v.camera,v.sun,v.minimum,v.maximum,v.distance,v.lambda,v.blend});
+        if(!fitted)return Result<qhwi_adapter::PbrShadowPlan>::Failure(fitted.GetError());
+        return Result<qhwi_adapter::PbrShadowPlan>::Success({fitted.Value().rows,fitted.Value().splits});
+    };
+}
 class LightingResourceOwner final:public qhwi_adapter::IPbrResourceOwner {
 public:
     renderer::LightingResources owned;

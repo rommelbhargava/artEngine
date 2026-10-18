@@ -76,17 +76,40 @@ VertexOutput vertexMain(VertexInput input,uint instance : SV_InstanceID) {
     output.uv=input.uv;
     return output;
 }
-float ShadowVisibility(float3 p,float nl) {
-    if(shadowSettings.x<0.5 || any(abs(p.xy)>1) || p.z<=0 || p.z>=1)return 1;
-    float2 uv=p.xy*float2(0.5,-0.5)+0.5;
-    int2 pixel=int2(uv*2048);
-    float bias=shadowSettings.y*(1+2*(1-nl));
-    float visibility=0;
-    [unroll] for(int y=-1;y<=1;++y) [unroll] for(int x=-1;x<=1;++x) {
-        int2 tap=pixel+int2(x,y);
-        visibility+=any(tap<0)||any(tap>=2048)?1:(p.z-bias<=shadowMap.Load(int3(tap,0))?1:0);
+uint CascadeIndex(float depth) {
+    return min(uint(depth>cascadeSplits.x)+uint(depth>cascadeSplits.y)+uint(depth>cascadeSplits.z),3u);
+}
+float CascadeSample(uint cascade,float3 world,float nl) {
+    float3 p=ShadowProject(world);
+    if(cascade>0){const uint row=(cascade-1)*3;float4 w=float4(world,1);p=float3(dot(cascadeRows[row],w),dot(cascadeRows[row+1],w),dot(cascadeRows[row+2],w));}
+    if(any(abs(p.xy)>1)||p.z<=0||p.z>=1)return 1;
+    float2 uv=p.xy*float2(.5,-.5)+.5;
+    int2 pixel=clamp(int2(uv*2048),int2(0),int2(2047));
+    const int2 tile=cascadeSettings.x>0?int2(cascade%2,cascade/2)*2048:int2(0);
+    const float bias=shadowSettings.y*(1+2*(1-nl));float visibility=0;
+    [unroll]for(int y=-1;y<=1;++y)[unroll]for(int x=-1;x<=1;++x){
+        // Clamp taps within the tile: neighboring cascades can never bleed in.
+        int2 tap=clamp(pixel+int2(x,y),int2(0),int2(2047))+tile;
+        visibility+=p.z-bias<=shadowMap.Load(int3(tap,0))?1:0;
     }
     return visibility/9;
+}
+float ShadowVisibility(float3 viewPosition,float nl) {
+    if(shadowSettings.x<.5)return 1;
+    const float3 world=ToWorld(viewPosition)+cameraPositionAndAspect.xyz;
+    if(cascadeSettings.x<.5)return CascadeSample(0,world,nl);
+    const float depth=viewPosition.z;
+    if(depth>cascadeSplits.w)return 1;
+    const uint c=CascadeIndex(depth);
+    float value=CascadeSample(c,world,nl);
+    const float lo=c==0?cascadeSettings.w:cascadeSplits[max(int(c)-1,0)];
+    const float width=(cascadeSplits[c]-lo)*cascadeSettings.y;
+    if(c<3&&width>0&&depth>cascadeSplits[c]-width){
+        float t=smoothstep(cascadeSplits[c]-width,cascadeSplits[c],depth);
+        value=lerp(value,CascadeSample(c+1,world,nl),t);
+    }
+    if(c==3&&width>0)value=lerp(value,1.0,smoothstep(cascadeSplits.w-width,cascadeSplits.w,depth));
+    return value;
 }
 float EncodeSrgb(float x) { return x <= 0.0031308 ? 12.92*x : 1.055*pow(x, 1.0/2.4)-0.055; }
 [shader("fragment")]
@@ -117,7 +140,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float nl=saturate(dot(n,l));
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
     // Material AO affects indirect light only; no screen-space/GI occlusion yet.
-    float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.shadowPosition,nl)
+    float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
         +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao)
             : base.rgb*(1.0-metallic)*shadowSettings.z*ao);
     // Keep the zero-local-light path identical to directional-only shading.
@@ -151,6 +174,10 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
             (light.colorIntensity.w*attenuation*localSettings.w);
     }
     radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*materialEmissiveAndMode.xyz;
+    if(cascadeSettings.z>.5&&cascadeSettings.x>0){
+        const float3 colors[4]={float3(1,.15,.15),float3(.15,1,.15),float3(.15,.3,1),float3(1,.8,.1)};
+        radiance=lerp(radiance,colors[CascadeIndex(input.viewPosition.z)],.65);
+    }
     float3 mapped=radiance/(1.0+radiance);
     return float4(EncodeSrgb(mapped.r),EncodeSrgb(mapped.g),EncodeSrgb(mapped.b),materialEmissiveAndMode.w > 1.5 ? base.a : 1.0);
 }

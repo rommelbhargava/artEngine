@@ -37,7 +37,7 @@ controls and PBR passes remain REN-001 work.
 
 The viewer now has world-space sun controls, filtered directional shadows and
 per-pass Tracy timing. See [lighting implementation and verification](../../docs/viewer-lighting.md).
-REN-002 remains open for broader reusable integration and cascades; LIGHT-003 environment IBL is delivered below.
+REN-002 remains open for broader reusable integration; LIGHT-003 IBL and LIGHT-004 cascades are delivered below.
 
 Point/spot descriptions and normalized packing are in `LocalLighting.hpp`; see
 [local lighting contract](../../docs/local-lighting.md). QHWI transport is composed
@@ -56,3 +56,5 @@ QHWI/adapter type enters the renderer API. See [recording](../../docs/graph-reco
 shared memory budgets. See [ownership and validation](../../docs/lighting-resource-ownership.md).
 
 `Environment.hpp` owns API-independent linear RGBE loading and startup diffuse/GGX/BRDF baking. The viewer composes the resulting images with the QHWI adapter. See [HDR environment IBL](../../docs/environment-ibl.md).
+
+`CascadedShadows.hpp` owns API-independent stable split fitting and overlap. See [cascaded shadows](../../docs/cascaded-shadows.md) for caster selection, cache contracts and validation.

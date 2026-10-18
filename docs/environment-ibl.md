@@ -56,7 +56,7 @@ queue completion, including resize and failure teardown. Texture payload is abou
 The D3D12 receiver root layout now uses its 64-DWORD budget exactly: 48 push-constant
 DWORDs, 14 descriptor tables, and a two-DWORD constant-buffer root descriptor.
 Environment settings extend the already allocated, fence-protected b3 upload
-constants from 48 to 64 bytes, within their 256-byte allocation. Future bindings
+constants from 48 to 64 bytes. LIGHT-004 then extends this shared block to 240 bytes for cascade data, still within the 256-byte allocation. Future bindings
 must reorganize this layout rather than appending another root parameter.
 
 ## Validation

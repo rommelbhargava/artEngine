@@ -1,5 +1,6 @@
 #include "camera.slang"
 #include "lighting.slang"
+#include "instances.slang"
 Texture2D<float> shadowMap : register(t5);
 Texture2D<float4> baseMap : register(t0);
 Texture2D<float4> metalRoughMap : register(t1);
@@ -12,9 +13,6 @@ struct VertexInput {
     float3 normal : NORMAL;
     float4 baseColor : COLOR0;
     float2 uv : TEXCOORD1;
-    float4 factors : TEXCOORD2;
-    float3 emissive : TEXCOORD3;
-    float2 alpha : TEXCOORD4;
 };
 struct VertexOutput {
     float4 position : SV_Position;
@@ -23,19 +21,16 @@ struct VertexOutput {
     float3 viewPosition : TEXCOORD0;
     float3 shadowPosition : TEXCOORD5;
     float2 uv : TEXCOORD1;
-    float4 factors : TEXCOORD2;
-    float3 emissive : TEXCOORD3;
-    float2 alpha : TEXCOORD4;
 };
 [shader("vertex")]
-VertexOutput vertexMain(VertexInput input) {
+VertexOutput vertexMain(VertexInput input,uint instance : SV_InstanceID) {
+    float3 worldPosition=InstancePosition(input.position,instance);
     VertexOutput output;
-    output.viewPosition=ToView(input.position-cameraPositionAndAspect.xyz);
+    output.viewPosition=ToView(worldPosition-cameraPositionAndAspect.xyz);
     output.position=ProjectView(output.viewPosition);
-    output.shadowPosition=ShadowProject(input.position);
-    output.normal=ToView(input.normal); output.baseColor=input.baseColor;
-    output.uv=input.uv; output.factors=input.factors;
-    output.emissive=input.emissive; output.alpha=input.alpha;
+    output.shadowPosition=ShadowProject(worldPosition);
+    output.normal=ToView(InstanceNormal(input.normal,instance)); output.baseColor=input.baseColor;
+    output.uv=input.uv;
     return output;
 }
 float ShadowVisibility(float3 p,float nl) {
@@ -54,10 +49,12 @@ float EncodeSrgb(float x) { return x <= 0.0031308 ? 12.92*x : 1.055*pow(x, 1.0/2
 [shader("fragment")]
 float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Target0 {
     float4 base = baseMap.Sample(materialSampler,input.uv) * input.baseColor;
-    if (input.alpha.x > 0.5 && input.alpha.x < 1.5) clip(base.a-input.alpha.y);
+    if (materialEmissiveAndMode.w > 0.5 && materialEmissiveAndMode.w < 1.5) clip(base.a-materialCutoff.x);
+    if(materialCutoff.z>0.5)
+        return float4(EncodeSrgb(base.r),EncodeSrgb(base.g),EncodeSrgb(base.b),materialEmissiveAndMode.w>1.5?base.a:1);
     float4 mr = metalRoughMap.Sample(materialSampler,input.uv);
-    float metallic = saturate(input.factors.x * mr.b);
-    float roughness = clamp(input.factors.y * mr.g,0.045,1.0);
+    float metallic = saturate(materialFactors.x * mr.b);
+    float roughness = clamp(materialFactors.y * mr.g,0.045,1.0);
     float3 n = normalize(input.normal) * (frontFace ? 1.0 : -1.0);
     // Derivative tangent frame preserves mirrored UVs without requiring authored tangents.
     float3 dpdx=ddx(input.viewPosition), dpdy=ddy(input.viewPosition);
@@ -69,7 +66,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
         tangent=normalize(tangent)*sign(determinant);
         float3 bitangent=normalize(cross(n,tangent))*sign(determinant);
         float3 mapped=normalMap.Sample(materialSampler,input.uv).xyz*2.0-1.0;
-        mapped.xy*=input.factors.z;
+        mapped.xy*=materialFactors.z;
         n=normalize(tangent*mapped.x+bitangent*mapped.y+n*mapped.z);
     }
     float3 v=normalize(-input.viewPosition);
@@ -85,11 +82,11 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float3 fresnel=f0+(1.0-f0)*pow(1.0-vh,5.0);
     float3 diffuse=(1.0-fresnel)*(1.0-metallic)*base.rgb/3.14159265;
     float3 specular=distribution*visibility*fresnel;
-    float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(input.factors.w));
+    float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
     // Ambient is a fixed preview approximation; environment IBL remains a separate feature.
     float3 radiance=(diffuse+specular)*nl*sunDirectionAndIntensity.w*ShadowVisibility(input.shadowPosition,nl)
         +base.rgb*(1.0-metallic)*shadowSettings.z*ao;
-    radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*input.emissive;
+    radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*materialEmissiveAndMode.xyz;
     float3 mapped=radiance/(1.0+radiance);
-    return float4(EncodeSrgb(mapped.r),EncodeSrgb(mapped.g),EncodeSrgb(mapped.b),input.alpha.x > 1.5 ? base.a : 1.0);
+    return float4(EncodeSrgb(mapped.r),EncodeSrgb(mapped.g),EncodeSrgb(mapped.b),materialEmissiveAndMode.w > 1.5 ? base.a : 1.0);
 }

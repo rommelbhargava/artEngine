@@ -2,6 +2,7 @@
 #include <art/asset-importers/GltfImporter.hpp>
 #include <art/renderer/RenderScene.hpp>
 #include <art/renderer/LightingPlan.hpp>
+#include "SceneLoader.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -34,6 +35,18 @@ int main() {
     std::cout.setf(std::ios::unitbuf);
     art::asset::AssetRegistry registry;
     const char* scene_path = std::getenv("ART_SCENE_PATH");
+    if(scene_path&&std::filesystem::is_directory(scene_path)) {
+        auto scene=art::viewer::LoadMultipartScene(scene_path);
+        if(!scene){std::cerr<<"Multipart load failed: "<<scene.GetError().message<<"\n";return 1;}
+        auto plan=art::renderer::BuildDirectionalLightingPlan(true);
+        if(!plan)return 1;
+        std::cout<<art::render_graph::Describe(plan.Value());
+        std::vector<art::qhwi_adapter::PbrFramePass> passes;
+        for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Directional shadow"?
+            art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
+        return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
+            scene.Value().draws,scene.Value().instances,passes)?0:1;
+    }
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
     if (!imported) {
@@ -67,6 +80,7 @@ int main() {
     std::vector<art::qhwi_adapter::PbrDraw> draws;
     for (const auto& primitive : imported.Value().primitives) {
         draws.push_back({primitive.first_index, primitive.index_count, primitive.images, primitive.alpha_mode == 2, primitive.double_sided});
+        draws.back().material[10]=primitive.unlit?1.f:0.f;
         for (std::size_t v = primitive.first_vertex; v < primitive.first_vertex + primitive.vertex_count; ++v) {
             pbr.insert(pbr.end(), preview.begin() + v * 10, preview.begin() + v * 10 + 10);
             pbr.push_back(imported.Value().texcoords[v * 2]);

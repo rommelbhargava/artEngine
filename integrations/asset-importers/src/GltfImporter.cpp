@@ -23,8 +23,9 @@ void Append(std::vector<std::byte>& bytes, const T& value) {
 
 std::string NameOr(const char* name, std::string_view kind, std::size_t index,
                    const std::filesystem::path& source) {
-    if (name && name[0] != '\0') return std::string{name};
-    return source.stem().string() + ":" + std::string(kind) + "-" + std::to_string(index);
+    auto key=source.generic_string()+":"+std::string(kind)+"-"+std::to_string(index);
+    if(name&&name[0]!='\0')key+=":"+std::string(name);
+    return key;
 }
 
 Error ImportError(std::string message, const std::filesystem::path& path,
@@ -56,8 +57,8 @@ Result<void> Ready(AssetRegistry& registry, AssetId asset, std::vector<std::byte
 }
 } // namespace
 
-Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& path,
-                                                   AssetRegistry& registry) {
+static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path,
+                                                   AssetRegistry& registry,bool retainInstances) {
     if (path.empty())
         return Result<GltfImportReport>::Failure(ImportError("glTF path cannot be empty", path));
     auto source = ReadFile(path);
@@ -77,6 +78,19 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
         return Result<GltfImportReport>::Failure(ImportError("glTF buffer dependency could not be loaded", path, buffers));
 
     GltfImportReport report;
+    std::vector<bool> active(document->nodes_count,document->scene==nullptr);
+    if(document->scene) {
+        std::vector<cgltf_node*> pending;
+        if(document->scene->nodes_count)
+            pending.assign(document->scene->nodes,document->scene->nodes+document->scene->nodes_count);
+        while(!pending.empty()) {
+            const auto* node=pending.back();pending.pop_back();
+            const auto index=static_cast<std::size_t>(node-document->nodes);
+            if(active[index])continue;
+            active[index]=true;
+            if(node->children_count)pending.insert(pending.end(),node->children,node->children+node->children_count);
+        }
+    }
     std::vector<AssetId> texture_ids(document->textures_count);
     std::vector<AssetId> material_ids(document->materials_count);
     std::vector<AssetId> mesh_ids(document->meshes_count);
@@ -152,6 +166,14 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
             const float length = std::sqrt(value[0] * value[0] + value[1] * value[1] + value[2] * value[2]);
             if (length > 0.00001f) { value[0] /= length; value[1] /= length; value[2] /= length; }
         };
+        std::vector<std::array<float,16>> instances;
+        if(retainInstances)for(cgltf_size node=0;node<document->nodes_count;++node) {
+            if(active[node]&&document->nodes[node].mesh==&mesh) {
+                std::array<float,16> transform{};
+                cgltf_node_transform_world(&document->nodes[node],transform.data());
+                instances.push_back(transform);
+            }
+        }
         for (cgltf_size primitive_index = 0; primitive_index < mesh.primitives_count; ++primitive_index) {
             const auto& primitive = mesh.primitives[primitive_index];
             const auto vertices = primitive.attributes_count && primitive.attributes[0].data
@@ -188,6 +210,9 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 draw.alpha_mode = material->alpha_mode == cgltf_alpha_mode_mask ? 1 : material->alpha_mode == cgltf_alpha_mode_blend ? 2 : 0;
                 draw.alpha_cutoff = material->alpha_cutoff;
                 draw.double_sided = material->double_sided;
+                draw.unlit=material->unlit;
+                if(material->has_emissive_strength)
+                    for(auto& value:draw.emissive)value*=material->emissive_strength.emissive_strength;
                 const cgltf_texture_view* views[]{&pbr.base_color_texture, &pbr.metallic_roughness_texture,
                     &material->normal_texture, &material->occlusion_texture, &material->emissive_texture};
                 for (std::size_t slot = 0; slot < 5; ++slot) {
@@ -205,7 +230,7 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 float position[3]{};
                 if (!cgltf_accessor_read_float(positions, vertex_index, position, 3))
                     return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF POSITION accessor", path));
-                transformPoint(position);
+                if(!retainInstances)transformPoint(position);
                 report.positions.insert(report.positions.end(), std::begin(position), std::end(position));
                 float normal[3]{0.0f, 1.0f, 0.0f};
                 if (normals && !cgltf_accessor_read_float(normals, vertex_index, normal, 3))
@@ -226,7 +251,7 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 if (texcoords && !cgltf_accessor_read_float(texcoords, vertex_index, uv, 2))
                     return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF TEXCOORD_0", path));
                 report.texcoords.insert(report.texcoords.end(), uv, uv + 2);
-                transformNormal(normal);
+                if(!retainInstances)transformNormal(normal);
                 report.normals.insert(report.normals.end(), std::begin(normal), std::end(normal));
             }
             if (primitive.indices) {
@@ -243,6 +268,8 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
                 if (!added) return Result<GltfImportReport>::Failure(std::move(added).GetError());
             }
             draw.index_count = static_cast<std::uint32_t>(report.indices.size()) - draw.first_index;
+            if(retainInstances)for(const auto& transform:instances)
+                report.instances.push_back({static_cast<std::uint32_t>(report.primitives.size()),transform});
             report.primitives.push_back(std::move(draw));
             ++report.primitive_count;
         }
@@ -262,5 +289,11 @@ Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& p
     if (!ready) return Result<GltfImportReport>::Failure(std::move(ready).GetError());
     report.scene = scene.Value();
     return Result<GltfImportReport>::Success(std::move(report));
+}
+Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& path,AssetRegistry& registry) {
+    return ImportDocument(path,registry,false);
+}
+Result<GltfImportReport> GltfImporter::ImportInstancedFile(const std::filesystem::path& path,AssetRegistry& registry) {
+    return ImportDocument(path,registry,true);
 }
 } // namespace art::import

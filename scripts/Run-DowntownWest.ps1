@@ -1,0 +1,49 @@
+param(
+    [string]$ScenePath = 'D:\git\thirdlife\gltf\downtownwest_complete\parts',
+    [int]$Width = 1920,
+    [int]$Height = 1080,
+    [uint32]$DurationMs = 0,
+    [switch]$VSync,
+    [switch]$NoShadows
+)
+$ErrorActionPreference = 'Stop'
+$repoRoot = Split-Path $PSScriptRoot -Parent
+$viewerPath = Join-Path $repoRoot 'out\build\windows-gltf-qhwi\apps\viewer\Release\art_viewer.exe'
+if (-not (Test-Path -LiteralPath $ScenePath -PathType Container)) { throw "Scene folder not found: $ScenePath" }
+if (-not (Test-Path -LiteralPath $viewerPath -PathType Leaf)) { throw 'Build art_viewer Release first; see docs/downtownwest.md.' }
+$settings = @{
+    ART_SCENE_PATH = $ScenePath
+    ART_VIEWER_WIDTH = "$Width"
+    ART_VIEWER_HEIGHT = "$Height"
+    ART_VIEWER_DURATION_MS = "$DurationMs"
+    ART_VIEWER_CAMERA = '-0.06974,-0.00514,-0.12833,0,-5'
+    ART_VIEWER_MOVE_SPEED = '0.0015'
+    ART_VSYNC = $(if ($VSync) {'1'} else {'0'})
+    ART_SHADOWS = $(if ($NoShadows) {'0'} else {'1'})
+    ART_GPU_DEBUG = $null
+    ART_VIEWER_CAPTURE = $null
+    ART_VIEWER_SHADOW_TEST = $null
+    ART_VIEWER_RESIZE_TEST = $null
+}
+$previous = @{}
+try {
+    foreach ($key in $settings.Keys) {
+        $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+        if ($null -eq $settings[$key]) {
+            Remove-Item -LiteralPath ("Env:" + $key) -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($key, $settings[$key], 'Process')
+        }
+    }
+    & $viewerPath
+    if ($LASTEXITCODE -ne 0) { throw "Viewer exited with code $LASTEXITCODE" }
+}
+finally {
+    foreach ($key in $previous.Keys) {
+        if ($null -eq $previous[$key]) {
+            Remove-Item -LiteralPath ("Env:" + $key) -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($key, $previous[$key], 'Process')
+        }
+    }
+}

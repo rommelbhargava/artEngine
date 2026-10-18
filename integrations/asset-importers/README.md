@@ -40,3 +40,9 @@ The preview report also exposes UV0, vertex colors, primitive draw ranges and fi
 material image references with factors, alpha and double-sided settings. It keeps
 all material texture dependencies in the CPU registry. Current preview limitations
 are documented in [Sponza preview](../../docs/sponza-preview.md).
+
+## Multipart glTF scenes
+
+The complete Downtown West directory can now be loaded with retained node
+instances and shared geometry/material resources. See
+[city launch and validation](../../docs/downtownwest.md).

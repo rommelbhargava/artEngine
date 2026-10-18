@@ -48,7 +48,7 @@ $env:ART_VIEWER_CAPTURE = 'D:\git\artEngine\out\captures\sponza.ppm'
 
 Camera values are normalized scene position XYZ followed by yaw/pitch in degrees.
 The example is a Sponza interior view. Unset the variable to use the normal
-starting pose. R restores the normal camera reset pose.
+starting pose. R restores the configured starting pose.
 
 ART_SHADOWS=0 starts without the shadow pass; ImGui can enable it during the run.
 ART_VIEWER_CAPTURE optionally reads back the sixth rendered frame and writes a

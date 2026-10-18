@@ -45,3 +45,9 @@ See [viewer profiling](../../docs/viewer-profiling.md) for metrics and validatio
 The viewer now has world-space sun controls, filtered directional shadows and
 per-pass Tracy timing. See [lighting implementation and verification](../../docs/viewer-lighting.md).
 REN-002 remains open for cascades, point/spot lights and environment lighting.
+
+## Multipart glTF scenes
+
+The complete Downtown West directory can now be loaded with retained node
+instances and shared geometry/material resources. See
+[city launch and validation](../../docs/downtownwest.md).

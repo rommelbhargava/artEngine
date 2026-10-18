@@ -25,12 +25,24 @@ struct PbrDraw {
     std::uint32_t first_index = 0, index_count = 0;
     std::array<std::filesystem::path, 5> images;
     bool alpha_blend = false, double_sided = false;
+    std::array<float,12> material{1,1,1,1,0,0,0,0,0.5f,0,0,0};
+    std::uint32_t first_instance=0,instance_count=1;
+    std::array<float,3> center{};
+};
+struct PbrInstance {
+    // Three affine world rows then three inverse-transpose normal rows.
+    std::array<float,24> values{1,0,0,0,0,1,0,0,0,0,1,0,1,0,0,0,0,1,0,0,0,0,1,0};
 };
 // Packed XYZ, normal XYZ, RGBA, UV, metallic/roughness/normalScale/AO,
 // emissive RGB, alphaMode/cutoff (21 floats). Textures bind per draw.
 // Pass order is DirectionalShadow then Scene; an empty span selects that default.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
                                 std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}) noexcept;
+// Mesh-local XYZ, normal XYZ, linear RGBA, UV (12 floats), shared by instances.
+// World rows must already include common scene normalization.
+[[nodiscard]] bool RunInstancedPbrGeometry(std::span<const float> vertices,
+    std::span<const std::uint32_t> indices,std::span<const PbrDraw> draws,
+    std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 
 } // namespace art::qhwi_adapter

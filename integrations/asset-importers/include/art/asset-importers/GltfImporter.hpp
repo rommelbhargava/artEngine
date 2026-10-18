@@ -20,9 +20,16 @@ struct GltfPrimitive {
     std::array<float, 3> emissive{};
     int alpha_mode = 0; // 0 opaque, 1 mask, 2 blend
     float alpha_cutoff = 0.5f;
-    bool double_sided = false;
+    bool double_sided = false, unlit = false;
+};
+struct GltfInstance {
+    std::uint32_t primitive=0;
+    std::array<float,16> world{};
 };
 struct GltfImportReport {
+    // Populated by ImportInstancedFile. Geometry stays mesh-local and each active
+    // scene node produces one instance per mesh primitive.
+    std::vector<GltfInstance> instances;
     AssetId scene;
     std::vector<AssetId> meshes;
     std::vector<AssetId> materials;
@@ -45,6 +52,8 @@ struct GltfImportReport {
 // returns, and never exposes cgltf declarations through this public header.
 class GltfImporter {
 public:
+    [[nodiscard]] static Result<GltfImportReport> ImportInstancedFile(
+        const std::filesystem::path& path, AssetRegistry& registry);
     [[nodiscard]] static Result<GltfImportReport> ImportFile(
         const std::filesystem::path& path, AssetRegistry& registry);
 };

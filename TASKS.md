@@ -477,6 +477,8 @@ Acceptance criteria:
 
 Evidence: cgltf 1.15.0 is pinned privately behind `art_asset_importers`. The triangle fixture preserves PBR material values and texture/material/mesh/scene references; malformed and missing-buffer inputs return structured ImportFailed errors without registry mutation. See docs/gltf-importer-validation.md.
 
+Multipart extension evidence: ImportInstancedFile preserves active-scene node instances, nested transforms, repeated authored names, unlit and emissive strength. The supplied Downtown West directory is assembled and rendered with 747 parts and 122,968 primitive instances; see docs/downtownwest.md. Full animation/streaming and general renderer derivation remain separate work.
+
 ### SCENE-001
 
 **Implement authoritative scene**

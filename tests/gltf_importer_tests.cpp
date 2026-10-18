@@ -80,3 +80,30 @@ TEST_CASE("glTF importer preserves PBR maps UVs and alpha mask parameters", "[im
     CHECK(imported.Value().base_colors == std::vector<float>{0.5f,0,0,0.75f, 0.5f,0,0,0.75f, 0.5f,0,0,0.75f});
     CHECK(imported.Value().texcoords == std::vector<float>{0,0,1,0,0,1});
 }
+
+TEST_CASE("instanced glTF retains active nodes and local geometry with unambiguous asset names", "[importer]") {
+    AssetRegistry registry;
+    auto imported=GltfImporter::ImportInstancedFile(Fixture("instanced.gltf"),registry);
+    REQUIRE(imported);
+    const auto& scene=imported.Value();
+    REQUIRE(scene.instances.size()==2);
+    REQUIRE(scene.positions==std::vector<float>{0,0,0,1,0,0,0,1,0});
+    CHECK(scene.instances[0].primitive==0);
+    CHECK(scene.instances[0].world[12]==12);
+    CHECK(scene.instances[1].world[12]==8);
+    CHECK(scene.instances[0].world[0]==2);
+    REQUIRE(registry.Inspect(scene.scene));
+    CHECK(registry.Inspect(scene.scene).Value().state==AssetState::Ready);
+    CHECK(scene.meshes.size()==1);
+    CHECK(scene.materials.size()==1);
+    CHECK(scene.textures.size()==1);
+}
+
+TEST_CASE("glTF unlit and emissive strength are preserved", "[importer]") {
+    AssetRegistry registry;
+    auto result=GltfImporter::ImportInstancedFile(Fixture("instanced-unlit.gltf"),registry);
+    REQUIRE(result);
+    REQUIRE(result.Value().primitives.size()==1);
+    CHECK(result.Value().primitives[0].unlit);
+    CHECK(result.Value().primitives[0].emissive==std::array<float,3>{0.2f,0.4f,0.6f});
+}

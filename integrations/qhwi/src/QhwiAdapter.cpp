@@ -12,10 +12,12 @@
 #endif
 #include <iostream>
 #include <map>
+#include <limits>
 #include <cwchar>
 #include <cstdio>
 #include <memory>
 #include <array>
+#include <bit>
 #include <cstring>
 #include <fstream>
 #include <vector>
@@ -28,6 +30,10 @@
 namespace art::qhwi_adapter {
 
 namespace {
+bool EnvironmentEnabled(const char* name) {
+    const auto* value=std::getenv(name);
+    return value&&value[0]&&std::strcmp(value,"0")!=0;
+}
 LRESULT CALLBACK ViewerWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_NCCREATE) {
         const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lParam);
@@ -70,9 +76,9 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={}) noexcept {
     const bool pbr = !pbrDraws.empty();
-    const std::size_t floatsPerVertex = pbr ? 21 : fly ? 10 : lit ? 6 : 3;
+    const std::size_t floatsPerVertex = pbr ? (instances.empty()?21:12) : fly ? 10 : lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
     const std::uint32_t gpuStride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex);
     qhwi::Context::Description contextDescription;
@@ -80,7 +86,7 @@ bool RunGeometry(std::span<const float> positions,
 #ifndef NDEBUG
     contextDescription.setDebug(true);
 #else
-    contextDescription.setDebug(std::getenv("ART_GPU_DEBUG") != nullptr);
+    contextDescription.setDebug(EnvironmentEnabled("ART_GPU_DEBUG"));
 #endif
 #ifdef ART_VIEWER_TRACY
     ZoneScopedN("QHWI viewer lifetime");
@@ -94,8 +100,14 @@ bool RunGeometry(std::span<const float> positions,
         ~DpiScope() { if(previous) SetThreadDpiAwarenessContext(previous); }
     } dpiScope;
     Win32CameraInput cameraInput(fly);
-    FlyCamera camera;
-    if(const auto* pose=std::getenv("ART_VIEWER_CAMERA")) {
+    FlyCameraSettings cameraSettings;
+    if(const auto* speed=std::getenv("ART_VIEWER_MOVE_SPEED");speed&&speed[0]) {
+        const float value=std::strtof(speed,nullptr);
+        if(!std::isfinite(value)||value<=0)return false;
+        cameraSettings.base_speed=value;
+    }
+    FlyCamera camera(cameraSettings);
+    if(const auto* pose=std::getenv("ART_VIEWER_CAMERA");pose&&pose[0]) {
         float x,y,z,yaw,pitch;
         if(std::sscanf(pose,"%f,%f,%f,%f,%f",&x,&y,&z,&yaw,&pitch)!=5||
            !std::isfinite(x)||!std::isfinite(y)||!std::isfinite(z)||!std::isfinite(yaw)||!std::isfinite(pitch))return false;
@@ -161,16 +173,25 @@ bool RunGeometry(std::span<const float> positions,
         sceneMinimum[axis]=std::min(sceneMinimum[axis],positions[v+axis]);
         sceneMaximum[axis]=std::max(sceneMaximum[axis],positions[v+axis]);
     }
+    const PbrInstance identityInstance;
+    const auto instanceData=instances.empty()?std::span<const PbrInstance>(&identityInstance,1):instances;
+    auto instanceBuffer=pbr?device->createBuffer(qhwi::BufferDesc().setName("scene_instances")
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
+        .setSize(instanceData.size_bytes()).setAutomaticBarriers(true)):nullptr;
+    if(pbr&&!instanceBuffer)return false;
+    if(pbr&&!instances.empty()) {sceneMinimum={-0.5f,-0.5f,-0.5f};sceneMaximum={0.5f,0.5f,0.5f};}
     qre::RefCountPtr<qhwi::DescriptorSetLayout> materialLayout;
     qhwi::PipelineLayoutDesc layoutDescription;
     if (fly) layoutDescription.addPushConstantRange({.shaderRegister=0, .registerSpace=0,
         .shaderStages=static_cast<qhwi::ShaderStageMask>(pbr ? (qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel) : qhwi::ShaderStage_Vertex), .offset=0, .size=64});
     if(pbr) layoutDescription.addPushConstantRange({.shaderRegister=1,.registerSpace=0,
         .shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.offset=0,.size=80});
+    if(pbr)layoutDescription.addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=48});
     if (pbr) {
         qhwi::DescriptorSetLayoutDesc description;
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
+        description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex);
         materialLayout = device->createDescriptorSetLayout(description);
         if (!materialLayout) return false;
         layoutDescription.addDescriptorSetLayout(materialLayout.Get());
@@ -185,9 +206,6 @@ bool RunGeometry(std::span<const float> positions,
         .format = qhwi::Format::eRgba32Float, .offset = sizeof(float) * 6, .stride = gpuStride});
     if (pbr) {
         inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=1, .binding=0, .format=qhwi::Format::eRg32Float, .offset=sizeof(float)*10, .stride=gpuStride});
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=2, .binding=0, .format=qhwi::Format::eRgba32Float, .offset=sizeof(float)*12, .stride=gpuStride});
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=3, .binding=0, .format=qhwi::Format::eRgb32Float, .offset=sizeof(float)*16, .stride=gpuStride});
-        inputState.vertexInputAttributeDescriptions.push_back({.semanticName="TEXCOORD", .semanticIndex=4, .binding=0, .format=qhwi::Format::eRg32Float, .offset=sizeof(float)*19, .stride=gpuStride});
     }
     auto pipelineDescription = qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
@@ -226,10 +244,12 @@ bool RunGeometry(std::span<const float> positions,
         auto shadowVS=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
         auto shadowPS=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"),ps.data(),ps.size());
         shadowMaterialLayout=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc()
-            .addTexture(0,qhwi::ShaderStage_Pixel).addSampler(0,qhwi::ShaderStage_Pixel));
+            .addTexture(0,qhwi::ShaderStage_Pixel).addSampler(0,qhwi::ShaderStage_Pixel)
+            .addStructuredBuffer(6,qhwi::ShaderStage_Vertex));
         if(!shadowMaterialLayout)return false;
         shadowLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(shadowMaterialLayout.Get())
-            .addPushConstantRange({.shaderRegister=1,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=80}));
+            .addPushConstantRange({.shaderRegister=1,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=80})
+            .addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=48}));
         if(!shadowLayout)return false;
         auto desc=qhwi::GraphicsPipelineDesc().setLayout(shadowLayout).setVertexShader(shadowVS).setPixelShader(shadowPS)
             .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
@@ -266,16 +286,41 @@ bool RunGeometry(std::span<const float> positions,
     upload->begin(); upload->beginTransferPass();
     upload->updateBuffer(vertexBuffer.Get(), 0, positions.data(), positions.size_bytes());
     upload->updateBuffer(indexBuffer.Get(), 0, indices.data(), indices.size_bytes());
+    if(pbr)upload->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());
     if (pbr) {
         if (!sampler) return false;
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
+        std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
+        std::map<std::array<qhwi::Texture*,5>,qre::RefCountPtr<qhwi::DescriptorSet>> descriptorCache;
+        std::map<qhwi::Texture*,qre::RefCountPtr<qhwi::DescriptorSet>> casterDescriptorCache;
         for (const auto& draw : pbrDraws) {
+            if(materialSets.size()%64==0) {
+                MSG pending{};
+                while(PeekMessageW(&pending,nullptr,0,0,PM_REMOVE)) {
+                    if(pending.message==WM_QUIT)return false;
+                    TranslateMessage(&pending);DispatchMessageW(&pending);
+                }
+                wchar_t progress[128];
+                swprintf_s(progress,L"artEngine | Preparing materials %zu / %zu",materialSets.size(),pbrDraws.size());
+                SetWindowTextW(window,progress);
+            }
+            std::array<qhwi::Texture*,5> textureKey{};
             qhwi::DescriptorSetDesc set(materialLayout.Get());
             qhwi::DescriptorSetDesc shadowSet(shadowMaterialLayout.Get());
             for (unsigned slot=0; slot<5; ++slot) {
                 const bool srgb = slot==0 || slot==4;
                 auto key=std::make_pair(draw.images[slot].empty() ? std::filesystem::path(slot==2 ? "__flat_normal" : "__white") : draw.images[slot], slot==2 ? 2 : srgb ? 1 : 0);
                 auto found=cache.find(key);
+                if(found==cache.end()&&!draw.images[slot].empty()) {
+                    std::ifstream file(draw.images[slot],std::ios::binary|std::ios::ate);
+                    if(!file)return false;
+                    const auto size=file.tellg();if(size<0)return false;
+                    std::vector<std::byte> bytes(static_cast<std::size_t>(size));
+                    file.seekg(0);if(!file.read(reinterpret_cast<char*>(bytes.data()),size))return false;
+                    const auto shared=contentCache.find({bytes,key.second});
+                    if(shared!=contentCache.end())found=cache.emplace(key,shared->second).first;
+                    else contentCache.emplace(std::make_pair(std::move(bytes),key.second),nullptr);
+                }
                 if (found==cache.end()) {
                     DecodedImage image;
                     if (draw.images[slot].empty()) {
@@ -296,27 +341,43 @@ bool RunGeometry(std::span<const float> positions,
                     }
                     found=cache.emplace(key,texture).first;
                     materialTextures.push_back(texture);
+                    if(!draw.images[slot].empty())
+                        for(auto& [content,value]:contentCache)if(!value){value=texture;break;}
                 }
+                textureKey[slot]=found->second.Get();
                 set.addTexture(slot,found->second.Get());
                 if(slot==0)shadowSet.addTexture(0,found->second.Get());
             }
             set.addSampler(0,sampler.Get());
             set.addTexture(5,shadowTexture.Get());
-            auto descriptor=device->createDescriptorSet(set);
-            if (!descriptor) return false;
-            materialSets.push_back(descriptor);
+            set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
+            auto existing=descriptorCache.find(textureKey);
+            if(existing==descriptorCache.end()) {
+                auto descriptor=device->createDescriptorSet(set);
+                if(!descriptor)return false;
+                existing=descriptorCache.emplace(textureKey,descriptor).first;
+            }
+            materialSets.push_back(existing->second);
             shadowSet.addSampler(0,sampler.Get());
-            auto shadowDescriptor=device->createDescriptorSet(shadowSet);
-            if(!shadowDescriptor)return false;
-            shadowMaterialSets.push_back(shadowDescriptor);
+            shadowSet.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
+            auto caster=casterDescriptorCache.find(textureKey[0]);
+            if(caster==casterDescriptorCache.end()) {
+                auto descriptor=device->createDescriptorSet(shadowSet);
+                if(!descriptor)return false;
+                caster=casterDescriptorCache.emplace(textureKey[0],descriptor).first;
+            }
+            shadowMaterialSets.push_back(caster->second);
         }
+        std::cout<<"Shared descriptor sets: "<<descriptorCache.size()<<" receiver, "<<casterDescriptorCache.size()<<" caster\n";
         std::cout << "PBR prepared: " << materialSets.size() << " draws, " << materialTextures.size() << " textures (including defaults)\n";
     }
     upload->endTransferPass(); upload->end();
     qhwi::CommandList* uploads[] = {upload.Get()}; queue->executeCommandLists(1, uploads); queue->waitForIdle();
+    upload=nullptr;
+    queue->reclaimResources();
 
     const auto* vsyncText=std::getenv("ART_VSYNC");
-    const bool vsync=vsyncText && std::strcmp(vsyncText,"0")!=0;
+    const bool vsync=vsyncText && vsyncText[0] && std::strcmp(vsyncText,"0")!=0;
     std::cout<<"Presentation: VSync "<<(vsync?"ON":"OFF (uncapped)")<<"\n";
     auto swapchainDescription = qhwi::ext::SwapchainDesc()
         .setNumImages(2)
@@ -356,8 +417,8 @@ bool RunGeometry(std::span<const float> positions,
     queue->reclaimResources();
 
     const char* durationText = std::getenv("ART_VIEWER_DURATION_MS");
-    const auto duration = durationText ? std::strtoul(durationText, nullptr, 10) : 3000UL;
-    const ULONGLONG deadline = GetTickCount64() + duration;
+    const auto duration = durationText && durationText[0] ? std::strtoul(durationText, nullptr, 10) : 3000UL;
+    const ULONGLONG deadline = duration ? GetTickCount64()+duration : std::numeric_limits<ULONGLONG>::max();
     bool running = true;
     UINT pendingWidth = initialWidth;
     UINT pendingHeight = initialHeight;
@@ -372,7 +433,11 @@ bool RunGeometry(std::span<const float> positions,
     metrics.vsync=vsync;
     metrics.draws=pbrDraws.size();metrics.vertices=positions.size()/floatsPerVertex;
     metrics.triangles=indices.size()/3;metrics.textures=materialTextures.size();
-    metrics.geometry_bytes=positions.size_bytes()+indices.size_bytes();metrics.texture_bytes=materialTextureBytes;
+    for(const auto& draw:pbrDraws) {
+        metrics.instances+=draw.instance_count;
+        metrics.submitted_triangles+=std::size_t(draw.index_count/3)*draw.instance_count;
+    }
+    metrics.geometry_bytes=positions.size_bytes()+indices.size_bytes()+(pbr?instanceData.size_bytes():0);metrics.texture_bytes=materialTextureBytes;
 #else
     struct { float shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
 #endif
@@ -395,15 +460,17 @@ bool RunGeometry(std::span<const float> positions,
     for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
         drawOrder[draw]=draw;
         const auto& range=pbrDraws[draw];
+        if(!instances.empty()){drawCenters[draw]=range.center;continue;}
         for(std::size_t index=range.first_index;index<range.first_index+range.index_count;++index)
             for(std::size_t axis=0;axis<3;++axis) drawCenters[draw][axis]+=positions[std::size_t(indices[index])*floatsPerVertex+axis]/range.index_count;
     }
     const char* capturePath=std::getenv("ART_VIEWER_CAPTURE");
+    if(capturePath&&!capturePath[0])capturePath=nullptr;
     qre::RefCountPtr<qhwi::Buffer> captureBuffer;
     unsigned captureWidth=0,captureHeight=0,capturePitch=0;
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0, titleFrames=0;
-    const bool shadowSelfTest=std::getenv("ART_VIEWER_SHADOW_TEST")!=nullptr;
+    const bool shadowSelfTest=EnvironmentEnabled("ART_VIEWER_SHADOW_TEST");
     constexpr std::size_t shadowReadbackBytes=2048ull*2048*4;
     std::array<qre::RefCountPtr<qhwi::Buffer>,2> shadowReadbacks;
     std::array<bool,2> shadowCopied{};
@@ -412,7 +479,7 @@ bool RunGeometry(std::span<const float> positions,
             .setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(shadowReadbackBytes).setAutomaticBarriers(true));
         if(!buffer)return false;
     }
-    const bool resizeSelfTest=std::getenv("ART_VIEWER_RESIZE_TEST")!=nullptr;
+    const bool resizeSelfTest=EnvironmentEnabled("ART_VIEWER_RESIZE_TEST");
     auto titleStart=measurementStart;
     while (running && GetTickCount64() < deadline) {
 #ifdef ART_VIEWER_TRACY
@@ -470,7 +537,7 @@ bool RunGeometry(std::span<const float> positions,
             const float cy=std::cos(yaw), sy=std::sin(yaw), cp=std::cos(pitch), sp=std::sin(pitch);
             const std::array<float,16> cameraConstants{
                 cameraX,cameraY,cameraZ,static_cast<float>(pendingWidth)/pendingHeight,
-                cy,0,sy,0,
+                cy,0,sy,instances.empty()?0.005f:0.0001f,
                 -sy*sp,cp,cy*sp,0,
                 sy*cp,sp,-cy*cp,0};
             const auto fenceStart=std::chrono::steady_clock::now();
@@ -549,10 +616,12 @@ bool RunGeometry(std::span<const float> positions,
                 for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                     const auto& material=pbrDraws[draw];
                     // Transparent materials receive shadows but do not cast opaque silhouettes.
-                    if(material.alpha_blend)continue;
+                    if(material.alpha_blend||material.material[10]>0.5f)continue;
                     frameCommandList->bindGraphicsPipeline(material.double_sided?shadowPipeline.Get():shadowCulledPipeline.Get());
                     frameCommandList->bindGraphicsDescriptorSet(shadowMaterialSets[draw].Get());
-                    frameCommandList->drawIndexed(int(material.index_count),1,int(material.first_index));
+                    auto constants=material.material;constants[9]=std::bit_cast<float>(material.first_instance);
+                    frameCommandList->pushGraphicsConstants(shadowLayout.Get(),constants.data(),1);
+                    frameCommandList->drawIndexed(int(material.index_count),int(material.instance_count),int(material.first_index),0,0);
                 }
                 frameCommandList->endRenderPass();
                 if(shadowSelfTest&&(measuredFrames==10||measuredFrames==35)) {
@@ -616,7 +685,9 @@ bool RunGeometry(std::span<const float> positions,
                         : (material.alpha_blend ? culledBlendedPipeline.Get() : culledPipeline.Get());
                     frameCommandList->bindGraphicsPipeline(selected);
                     frameCommandList->bindGraphicsDescriptorSet(materialSets[draw].Get());
-                    frameCommandList->drawIndexed(static_cast<int>(pbrDraws[draw].index_count),1,static_cast<int>(pbrDraws[draw].first_index));
+                    auto constants=material.material;constants[9]=std::bit_cast<float>(material.first_instance);
+                    frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),2);
+                    frameCommandList->drawIndexed(int(material.index_count),int(material.instance_count),int(material.first_index),0,0);
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
 #ifdef ART_VIEWER_UI
@@ -747,7 +818,26 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
     constexpr std::array defaultPasses{PbrFramePass::DirectionalShadow,PbrFramePass::Scene};
     if(passes.empty())passes=defaultPasses;
     if(passes.size()!=2||passes[0]!=PbrFramePass::DirectionalShadow||passes[1]!=PbrFramePass::Scene)return false;
-    return RunGeometry(vertices,indices,true,true,draws,passes);
+    auto prepared=std::vector<PbrDraw>(draws.begin(),draws.end());
+    for(auto& draw:prepared) {
+        const auto offset=std::size_t(indices[draw.first_index])*21;
+        std::copy_n(vertices.begin()+offset+12,4,draw.material.begin());
+        std::copy_n(vertices.begin()+offset+16,3,draw.material.begin()+4);
+        draw.material[7]=vertices[offset+19];draw.material[8]=vertices[offset+20];
+    }
+    return RunGeometry(vertices,indices,true,true,prepared,passes);
+}
+
+bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std::uint32_t> indices,
+    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes) noexcept {
+    if(vertices.empty()||vertices.size()%12||indices.empty()||draws.empty()||instances.empty())return false;
+    if(vertices.size_bytes()>0xffffffffull){std::cerr<<"Scene vertex view exceeds 4 GiB; partitioning required\n";return false;}
+    for(auto index:indices)if(index>=vertices.size()/12)return false;
+    for(const auto& draw:draws)
+        if(!draw.index_count||draw.first_index>indices.size()||draw.index_count>indices.size()-draw.first_index||
+           !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
+    if(passes.size()!=2||passes[0]!=PbrFramePass::DirectionalShadow||passes[1]!=PbrFramePass::Scene)return false;
+    return RunGeometry(vertices,indices,true,true,draws,passes,instances);
 }
 
 bool RunBufferRoundTrip() noexcept {

@@ -1,11 +1,11 @@
 #include "lighting.slang"
+#include "instances.slang"
 Texture2D<float4> baseMap : register(t0);
 SamplerState materialSampler : register(s0);
 struct VertexInput {
     float3 position : POSITION;
     float4 baseColor : COLOR0;
     float2 uv : TEXCOORD1;
-    float2 alpha : TEXCOORD4;
 };
 struct VertexOutput {
     float4 position : SV_Position;
@@ -13,11 +13,11 @@ struct VertexOutput {
     float3 cutout : TEXCOORD1;
 };
 [shader("vertex")]
-VertexOutput vertexMain(VertexInput input) {
+VertexOutput vertexMain(VertexInput input,uint instance : SV_InstanceID) {
     VertexOutput output;
-    output.position=float4(ShadowProject(input.position),1);
+    output.position=float4(ShadowProject(InstancePosition(input.position,instance)),1);
     output.uv=input.uv;
-    output.cutout=float3(input.alpha,input.baseColor.a);
+    output.cutout=float3(materialEmissiveAndMode.w,materialCutoff.x,input.baseColor.a);
     return output;
 }
 [shader("fragment")]

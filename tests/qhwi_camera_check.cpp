@@ -65,6 +65,10 @@ int main() {
     Check(std::abs(posed.yaw-1.2f)<1e-5f && std::abs(posed.pitch+0.2f)<1e-5f,
         "Explicit camera pose must survive smoothing without drifting");
     Check(Distance(posed.position,{0.2f,-0.1f,0.3f})<1e-5f,"Explicit camera position changed without input");
+    posed.Update({.forward=1,.look_right=1},0.1f);
+    posed.Update({.reset=true},0.1f);
+    Check(Distance(posed.position,{0.2f,-0.1f,0.3f})<1e-5f && std::abs(posed.yaw-1.2f)<1e-5f,
+        "Reset must restore the configured scene camera pose");
     Win32CameraInput mapping(true);
     mapping.Handle(nullptr,WM_KEYDOWN,'W',0);
     mapping.Handle(nullptr,WM_KEYDOWN,'D',0);

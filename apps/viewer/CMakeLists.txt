@@ -23,3 +23,16 @@ if(ART_ENABLE_QHWI AND WIN32)
         COMMENT "Deploying offline QHWI runtime"
     )
 endif()
+
+if(ART_ENABLE_GLTF_IMPORTER)
+    add_executable(art_viewer_scene_check EXCLUDE_FROM_ALL ../../tests/viewer_scene_check.cpp)
+    target_include_directories(art_viewer_scene_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(art_viewer_scene_check PRIVATE art_asset_importers art_qhwi_adapter)
+    target_compile_definitions(art_viewer_scene_check PRIVATE
+        ART_TEST_FIXTURE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/gltf"
+        ART_MULTIPART_TEST_ROOT="${CMAKE_BINARY_DIR}/tests/multipart-fixture")
+    if(BUILD_TESTING)
+        set_target_properties(art_viewer_scene_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
+        add_test(NAME art.viewer_scene_check COMMAND art_viewer_scene_check)
+    endif()
+endif()

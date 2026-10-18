@@ -93,7 +93,9 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
     ImGui::TextWrapped("GPU timestamps: shadows + scene + overlay, up to two frames delayed.");
     ImGui::Separator();
-    ImGui::Text("Scene draws: %zu | triangles: %zu",m.draws,m.triangles);
+    ImGui::Text("Scene batches: %zu | draw instances: %zu",m.draws,m.instances);
+    ImGui::Text("Unique triangles: %zu",m.triangles);
+    ImGui::Text("Submitted triangles: %zu",m.submitted_triangles);
     ImGui::Text("Vertices: %zu | material textures: %zu",m.vertices,m.textures);
     ImGui::Text("Geometry: %.1f MiB | textures: %.1f MiB",m.geometry_bytes/1048576.,m.texture_bytes/1048576.);
     ImGui::TextWrapped("Memory values estimate resource payloads, not driver VRAM usage.");

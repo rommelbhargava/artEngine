@@ -7,7 +7,7 @@
 namespace art::qhwi_adapter {
 struct VisibilityBounds {std::array<float,3> center{},extent{-1,-1,-1};};
 using FrustumPlanes=std::array<std::array<float,4>,6>;
-// Same perspective as camera.slang: x/(0.75*aspect), y/0.75, depth [near,20].
+// Same perspective as camera.slang: x/(0.75*aspect), y/0.75, depth [near,far].
 inline FrustumPlanes CameraFrustum(const std::array<float,16>& camera) {
     FrustumPlanes planes{};
     const float nearPlane=camera[7]>0?camera[7]:0.005f;
@@ -20,7 +20,7 @@ inline FrustumPlanes CameraFrustum(const std::array<float,16>& camera) {
             plane[3]-=plane[d]*camera[d];
         }
         if(p==4)plane[3]-=nearPlane;
-        if(p==5)plane[3]+=20;
+        if(p==5)plane[3]+=camera[15]>nearPlane?camera[15]:20.f;
         const float length=std::sqrt(plane[0]*plane[0]+plane[1]*plane[1]+plane[2]*plane[2]);
         if(length>0)for(auto& value:plane)value/=length;
     }

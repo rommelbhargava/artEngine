@@ -36,7 +36,7 @@ std::vector<float> MakePreviewVertices(const std::vector<float>& source, const s
     return preview;
 }
 // Explicit preview fixtures, not inferred glTF lights. Values use normalized scene units.
-std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city) {
+std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city,float worldScale=1) {
     using namespace art::renderer;
     LocalLight point,spot;spot.type=LocalLightType::Spot;
     point.color={1,0.45f,0.12f};spot.color={0.2f,0.5f,1};
@@ -50,11 +50,22 @@ std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city) {
     LocalLight area;area.type=LocalLightType::Rectangle;area.color={1,.85f,.65f};area.intensity=4;
     if(city){area.position={-.0695f,-.0035f,-.132f};area.half_u={.0015f,0,0};area.half_v={0,0,.0015f};area.range=.015f;}
     else {area.position={0,.3f,0};area.half_u={.12f,0,0};area.half_v={0,0,.12f};area.range=1;}
-    const std::array source{point,spot,area};
+    std::array source{point,spot,area};
+    for(auto& light:source) {
+        for(unsigned d=0;d<3;++d) {light.position[d]*=worldScale;light.half_u[d]*=worldScale;light.half_v[d]*=worldScale;}
+        light.range*=worldScale;light.min_distance*=worldScale;
+        if(light.type!=LocalLightType::Rectangle)light.intensity*=worldScale*worldScale;
+    }
     auto packed=PackLocalLights(source);
     std::vector<art::qhwi_adapter::PbrLocalLight> lights;
     if(packed)for(const auto& light:packed.Value())lights.push_back({light.values});
     return lights;
+}
+float SceneScale() {
+    const auto* value=std::getenv("ART_SCENE_SCALE");
+    if(!value||!value[0])return 1;
+    char* end=nullptr;const float scale=std::strtof(value,&end);
+    return end!=value&&*end==0&&std::isfinite(scale)&&scale>0&&scale<=100?scale:1;
 }
 } // namespace
 
@@ -77,8 +88,9 @@ int main() {
     std::cout.setf(std::ios::unitbuf);
     art::asset::AssetRegistry registry;
     const char* scene_path = std::getenv("ART_SCENE_PATH");
+    const float sceneScale=SceneScale();
     if(scene_path&&std::filesystem::is_directory(scene_path)) {
-        auto scene=art::viewer::LoadMultipartScene(scene_path);
+        auto scene=art::viewer::LoadMultipartScene(scene_path,sceneScale);
         if(!scene){std::cerr<<"Multipart load failed: "<<scene.GetError().message<<"\n";return 1;}
         auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
         if(!plan)return 1;
@@ -87,10 +99,10 @@ int main() {
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
             art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
-            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
+            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true,sceneScale),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
     if(scene_path&&scene_path[0]) {
-        auto scene=art::viewer::LoadInstancedSceneFile(scene_path);
+        auto scene=art::viewer::LoadInstancedSceneFile(scene_path,sceneScale);
         if(!scene){std::cerr<<"Instanced glTF load failed: "<<scene.GetError().message<<"\n";return 1;}
         auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
         if(!plan)return 1;
@@ -99,7 +111,7 @@ int main() {
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
             art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
-            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
+            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true,sceneScale),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);

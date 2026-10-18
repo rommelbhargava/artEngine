@@ -22,6 +22,13 @@ The scene uses hundreds of 4K PNG textures. The launcher sets
 generation. This keeps startup and texture memory bounded for the full scene.
 Set a larger value deliberately when validating higher-detail material work.
 
+The launcher sets `ART_SCENE_SCALE=10`. Every instance transform, center and
+preview-light range is multiplied uniformly; point/spot intensities scale by the
+square of that factor, while rectangular-light radiance remains unchanged. The
+camera pose, movement speed, far plane and cascade shadow distance scale with the
+scene too, so clipping, clustered light assignment and shadows retain their
+previous relationships. The source glTF remains unmodified.
+
 Options match the Downtown West launcher, including `-Width`, `-Height`,
 `-DurationMs`, `-VSync`, `-NoShadows`, `-NoCulling`, `-NoLocalLights`, and
 `-NoClusters`. Pass `-ScenePath` to use another glTF/GLB scene file.

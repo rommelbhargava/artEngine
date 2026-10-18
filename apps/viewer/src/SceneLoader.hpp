@@ -24,10 +24,11 @@ inline std::uint64_t GeometryHash(std::span<const float> vertices,std::span<cons
         for(auto value:span){hash^=std::to_integer<unsigned char>(value);hash*=1099511628211ull;}
     return hash;
 }
-inline Result<MultipartScene> LoadInstancedSceneFiles(std::vector<std::filesystem::path> files) {
+inline Result<MultipartScene> LoadInstancedSceneFiles(std::vector<std::filesystem::path> files,float worldScale=1) {
     using Vector=std::array<float,3>;
     using Matrix=std::array<float,16>;
     const auto fail=[](std::string message){return Result<MultipartScene>::Failure(Error{ErrorCode::ImportFailed,std::move(message)});};
+    if(!std::isfinite(worldScale)||worldScale<=0)return fail("Scene world scale must be finite and positive");
     std::sort(files.begin(),files.end());
     if(files.empty())return fail("Scene directory has no glTF parts");
     struct Geometry {std::size_t first_vertex,vertices,first_index,indices;Vector minimum,maximum;};
@@ -129,8 +130,8 @@ inline Result<MultipartScene> LoadInstancedSceneFiles(std::vector<std::filesyste
             qhwi_adapter::PbrInstance instance;
             auto& rows=instance.values;
             for(unsigned d=0;d<3;++d) {
-                rows[d*4]=world[d]/scale;rows[d*4+1]=world[4+d]/scale;rows[d*4+2]=world[8+d]/scale;
-                rows[d*4+3]=(world[12+d]-center[d])/scale;
+                rows[d*4]=world[d]/scale*worldScale;rows[d*4+1]=world[4+d]/scale*worldScale;rows[d*4+2]=world[8+d]/scale*worldScale;
+                rows[d*4+3]=(world[12+d]-center[d])/scale*worldScale;
                 draw.center[d]+=(rows[d*4]*localCenter[0]+rows[d*4+1]*localCenter[1]+rows[d*4+2]*localCenter[2]+rows[d*4+3])/draw.instance_count;
             }
             const Vector a{world[0],world[4],world[8]},b{world[1],world[5],world[9]},c{world[2],world[6],world[10]};
@@ -154,7 +155,7 @@ inline Result<MultipartScene> LoadInstancedSceneFiles(std::vector<std::filesyste
         <<" texture views requiring unsupported TEXCOORD_1 or KHR_texture_transform mapping; material factors remain active."<<std::endl;
     return Result<MultipartScene>::Success(std::move(output));
 }
-inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& directory) {
+inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& directory,float worldScale=1) {
     const auto fail=[](std::string message){return Result<MultipartScene>::Failure(Error{ErrorCode::ImportFailed,std::move(message)});};
     std::error_code error;
     std::vector<std::filesystem::path> files;
@@ -165,14 +166,14 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
             if(extension==".gltf"||extension==".glb")files.push_back(it->path());
         }
     if(error)return fail("Cannot enumerate scene directory: "+error.message());
-    return LoadInstancedSceneFiles(std::move(files));
+    return LoadInstancedSceneFiles(std::move(files),worldScale);
 }
-inline Result<MultipartScene> LoadInstancedSceneFile(const std::filesystem::path& file) {
+inline Result<MultipartScene> LoadInstancedSceneFile(const std::filesystem::path& file,float worldScale=1) {
     std::error_code error;
     if(!std::filesystem::is_regular_file(file,error)) {
         const auto detail=error ? ": "+error.message() : "";
         return Result<MultipartScene>::Failure(Error{ErrorCode::ImportFailed,"Scene file is not readable: "+file.string()+detail});
     }
-    return LoadInstancedSceneFiles({file});
+    return LoadInstancedSceneFiles({file},worldScale);
 }
 }

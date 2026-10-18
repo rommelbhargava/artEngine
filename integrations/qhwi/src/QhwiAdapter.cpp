@@ -223,6 +223,7 @@ bool RunGeometry(std::span<const float> positions,
     lighting.intensity=setting("ART_SUN_INTENSITY",lighting.intensity,0,10);
     lighting.ambient=setting("ART_AMBIENT",lighting.ambient,0,.4f);
     lighting.shadow_distance=setting("ART_SHADOW_DISTANCE",1.5f,.02f,20);
+    const float farPlane=setting("ART_VIEWER_FAR",20.f,.1f,200.f);
     lighting.split_lambda=setting("ART_CASCADE_LAMBDA",.8f,0,1);
     lighting.cascade_blend=setting("ART_CASCADE_BLEND",.1f,0,.3f);
     const unsigned shadowSize=shadowPlanner?4096:2048;
@@ -788,7 +789,7 @@ bool RunGeometry(std::span<const float> positions,
                 cameraX,cameraY,cameraZ,static_cast<float>(pendingWidth)/pendingHeight,
                 cy,0,sy,instances.empty()?0.005f:0.0001f,
                 -sy*sp,cp,cy*sp,0,
-                sy*cp,sp,-cy*cp,0};
+                sy*cp,sp,-cy*cp,farPlane};
             const auto fenceStart=std::chrono::steady_clock::now();
             {
 #ifdef ART_VIEWER_TRACY
@@ -885,7 +886,7 @@ bool RunGeometry(std::span<const float> positions,
             std::array<float,60> localConstants{};
             const std::array<float,16> baseLocalConstants{
                 static_cast<float>(localLights.size()),lighting.local_points?1.f:0.f,lighting.local_spots?1.f:0.f,lighting.local_gain,
-                float(pendingWidth),float(pendingHeight),cameraConstants[7],20.f,
+                float(pendingWidth),float(pendingHeight),cameraConstants[7],farPlane,
                 lighting.clustered?float(clusters.columns):0.f,float(clusters.rows),float(clusters.slices),float(clusters.capacity),
                 lighting.ibl?std::exp2(lighting.environment_exposure):0.f,lighting.environment_rotation*0.01745329252f,
                 hasEnvironment?float(environment.specular.size()-1):0.f,lighting.local_areas?1.f:0.f};

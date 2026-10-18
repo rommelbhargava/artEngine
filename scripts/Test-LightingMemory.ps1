@@ -5,6 +5,7 @@ $fixture=Join-Path $repoRoot "out\build\windows-gltf-qhwi\apps\viewer\$Configura
 $captures=Join-Path $repoRoot "out\captures\memory-$Configuration"
 New-Item -ItemType Directory -Path $captures -Force | Out-Null
 $settings=@{
+    ART_IBL='0'; ART_IBL_FIXTURE=$null; ART_ENVIRONMENT_PATH=$null; ART_SUN_INTENSITY=$null; ART_AMBIENT=$null;
     ART_VIEWER_CAMERA='0,0,2,0,0'; ART_VIEWER_WIDTH='1920'; ART_VIEWER_HEIGHT='1080'
     ART_VIEWER_LOCK_CAMERA='1'; ART_VIEWER_LOCK_VIEWPORT='1'; ART_VIEWER_DURATION_MS='700'
     ART_MEMORY_FIXTURE_MISMATCH=$null; ART_MEMORY_FIXTURE_ABORT=$null; ART_MEMORY_FIXTURE_FAIL=$null; ART_GRAPH_EXECUTOR='1'; ART_CLUSTERED_LIGHTING='1'; ART_SHADOWS='0'; ART_LOCAL_LIGHTS='1'; ART_VIEWER_CAPTURE=$null

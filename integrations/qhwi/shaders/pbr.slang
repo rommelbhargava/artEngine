@@ -10,6 +10,34 @@ Texture2D<float4> emissiveMap : register(t4);
 SamplerState materialSampler : register(s0);
 #include "clusters.slang"
 StructuredBuffer<uint> clusterLists : register(t9);
+Texture2D<float4> environmentDiffuse : register(t10);
+Texture2D<float4> environmentSpecular : register(t11);
+Texture2D<float4> environmentBrdf : register(t12);
+float3 ToWorld(float3 v) {return cameraRight.xyz*v.x+cameraUp.xyz*v.y+cameraForward.xyz*v.z;}
+float2 EnvironmentUv(float3 d) {
+    const float c=cos(environmentSettings.y),s=sin(environmentSettings.y);
+    d=float3(c*d.x-s*d.z,d.y,s*d.x+c*d.z);
+    return float2(atan2(d.x,d.z)/6.28318530718+0.5,acos(clamp(d.y,-1.0,1.0))/3.14159265359);
+}
+float3 EnvironmentSample(Texture2D<float4> map,float3 d,float lod) {
+    uint w,h,levels;map.GetDimensions(uint(lod),w,h,levels);
+    float2 uv=EnvironmentUv(d);uv.y=clamp(uv.y,0.5/float(h),1.0-0.5/float(h));
+    return map.SampleLevel(materialSampler,uv,lod).rgb;
+}
+float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughness,float ao) {
+    const float nv=max(saturate(dot(n,v)),1e-4);
+    const float3 f0=lerp(float3(.04),base,metallic);
+    // Roughness-aware grazing Fresnel reserves energy for diffuse.
+    const float3 f=f0+(max(float3(1-roughness),f0)-f0)*pow(1-nv,5);
+    const float3 diffuse=EnvironmentSample(environmentDiffuse,ToWorld(n),0)*base*(1-metallic)*(1-f);
+    const float3 reflected=reflect(-v,n);
+    const float3 prefiltered=EnvironmentSample(environmentSpecular,ToWorld(reflected),roughness*environmentSettings.z);
+    uint bw,bh;environmentBrdf.GetDimensions(bw,bh);
+    const float2 halfTexel=0.5/float2(bw,bh);
+    const float2 uv=clamp(float2(nv,roughness),halfTexel,1-halfTexel);
+    const float2 ab=environmentBrdf.SampleLevel(materialSampler,uv,0).rg;
+    return (diffuse+prefiltered*(f0*ab.x+ab.y))*ao*environmentSettings.x;
+}
 float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness) {
     const float3 sum=v+l;
     const float3 h=sum*rsqrt(max(dot(sum,sum),1e-12));
@@ -88,9 +116,10 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float3 l=normalize(ToView(sunDirectionAndIntensity.xyz));
     float nl=saturate(dot(n,l));
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
-    // Ambient is a fixed preview approximation; environment IBL remains a separate feature.
+    // Material AO affects indirect light only; no screen-space/GI occlusion yet.
     float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.shadowPosition,nl)
-        +base.rgb*(1.0-metallic)*shadowSettings.z*ao;
+        +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao)
+            : base.rgb*(1.0-metallic)*shadowSettings.z*ao);
     // Keep the zero-local-light path identical to directional-only shading.
     const uint total=min(uint(localSettings.x),64u);
     uint count=total,offset=0;

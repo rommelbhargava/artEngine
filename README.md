@@ -4,7 +4,7 @@ A modular real-time rendering engine built around reusable task descriptions, ex
 
 **Current state:** C++20/CMake foundations and a Windows QHWI/Slang viewer rendering textured glTF scenes with PBR direct lighting, directional shadows, a bounded 64-light clustered path, fly controls, Dear ImGui and Tracy. Lighting uses shared graph recording and budgeted, fence-retired cluster/constant buffers. Broader renderer/runtime work remains in [TASKS.md](TASKS.md).
 
-**Next feature: LIGHT-003 — HDR environment IBL.** The [active delivery order](TASKS.md) records the completed lighting ownership step and LIGHT-002 closure.
+**LIGHT-003 HDR environment IBL is implemented and validated.** See [environment lighting](docs/environment-ibl.md). **Next: LIGHT-004 cascaded sun shadows.** The [active delivery order](TASKS.md) records the current queue.
 
 ## Start here
 

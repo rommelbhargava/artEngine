@@ -43,7 +43,7 @@ inline bool ClusterSphereIntersects(const ClusterBounds& box,std::array<float,3>
     // Conservative tolerance shared with the GPU assignment kernel.
     return distanceSquared<=radius*radius+1e-5f*std::max(radius*radius,box.maximum[2]*box.maximum[2]);
 }
-inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shadows,ClusterGrid grid={}) {
+inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shadows,ClusterGrid grid={},bool environment=false) {
     auto bytes=ClusterListBytes(grid);
     if(!bytes)return Result<render_graph::ExecutionPlan>::Failure(bytes.GetError());
     render_graph::RenderGraph graph;
@@ -64,6 +64,8 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
         (void)graph.AddPass("Directional shadow",{{shadow,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}});
         uses.push_back({shadow,render_graph::Access::Read,rhi::ResourceState::ShaderRead});
     }
+    if(environment)for(const char* name:{"environment-diffuse","environment-specular","environment-brdf"})
+        uses.push_back({graph.Import(name),render_graph::Access::Read,rhi::ResourceState::ShaderRead});
     (void)graph.AddPass("PBR scene",std::move(uses));
     return graph.Compile();
 }

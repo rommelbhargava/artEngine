@@ -1,4 +1,5 @@
 #include <art/renderer/LocalLighting.hpp>
+#include <art/renderer/Environment.hpp>
 #include <art/renderer/ClusteredLighting.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <art/renderer/LightingExecution.hpp>
@@ -47,7 +48,7 @@ int main() {
     auto packed=PackLocalLights(source);if(!packed)return 1;
     std::vector<PbrLocalLight> lights;
     for(const auto& p:packed.Value())lights.push_back({p.values});
-    const std::array<float,48> vertices{
+    std::array<float,48> vertices{
         -1,-1,0, 0,0,1, 1,1,1,1, 0,1,
          1,-1,0, 0,0,1, 1,1,1,1, 1,1,
          1, 1,0, 0,0,1, 1,1,1,1, 1,0,
@@ -55,8 +56,26 @@ int main() {
     const std::array<std::uint32_t,6> indices{0,2,1,0,3,2};
     PbrDraw draw;draw.index_count=6;draw.double_sided=true;
     draw.material={0,.8f,1,1,0,0,0,0,.5f,0,0,0};
+    EnvironmentLighting baked;
+    std::vector<PbrEnvironmentImage> mips;
+    PbrEnvironment environment;
+    if(const char* fixture=std::getenv("ART_IBL_FIXTURE")) {
+        auto source=MakeStudioEnvironment();
+        if(std::string(fixture)=="constant") {source={16,8,std::vector<float>(16*8*4,1)};}
+        if(std::string(fixture)=="directional") {
+            source={256,128,std::vector<float>(256*128*4,0)};
+            for(unsigned y=0;y<128;++y)for(unsigned x=0;x<256;++x){auto o=(y*256+x)*4;float angle=6.2831853f*((x+.5f)/256-.5f);source.pixels[o]=1+std::sin(angle);source.pixels[o+1]=1;source.pixels[o+2]=1-std::sin(angle);source.pixels[o+3]=1;}
+        }
+        if(const char* path=std::getenv("ART_ENVIRONMENT_PATH")){auto loaded=LoadRadianceEnvironment(path);if(!loaded)return 1;source=std::move(loaded.Value());}
+        auto result=BakeEnvironment(source);if(!result)return 1;baked=std::move(result.Value());
+        for(const auto& m:baked.specular)mips.push_back({m.width,m.height,m.pixels});
+        environment={{baked.diffuse.width,baked.diffuse.height,baked.diffuse.pixels},{baked.brdf.width,baked.brdf.height,baked.brdf.pixels},mips};
+        if(const char* r=std::getenv("ART_IBL_ROUGHNESS"))draw.material[1]=std::strtof(r,nullptr);
+        if(const char* m=std::getenv("ART_IBL_METALLIC"))draw.material[0]=std::strtof(m,nullptr);
+        for(unsigned i=0;i<4;++i){vertices[i*12+6]=.5f;vertices[i*12+7]=.2f;vertices[i*12+8]=.1f;}
+    }
     const std::array draws{draw};const std::array instances{PbrInstance{}};
-    auto plan=BuildClusteredLightingPlan(true);if(!plan)return 1;
+    auto plan=BuildClusteredLightingPlan(true,{},!mips.empty());if(!plan)return 1;
     std::vector<PbrFramePass> passes;
     for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?PbrFramePass::ClusterAssignment:
         pass.name=="Directional shadow"?PbrFramePass::DirectionalShadow:PbrFramePass::Scene);
@@ -68,7 +87,7 @@ int main() {
         const PbrFrameResources& resources,const PbrPassRecorder& record)mutable->art::Result<void> {
         if(abortRecording&&recorded++==1)return art::Result<void>::Failure(art::Error{art::ErrorCode::Cancelled,"Injected recording failure after a submitted frame"});
         const LightingFrameResources bindings{resources.local_lights,resources.lighting_constants,resources.cluster_lists,
-            resources.color,resources.depth,resources.shadow};
+            resources.color,resources.depth,resources.shadow,resources.environment};
         return RecordLightingPlan(plan,commands,bindings,[&](LightingPass pass)->art::Result<void> {
             switch(pass) {
             case LightingPass::ClusterAssignment:return record(PbrFramePass::ClusterAssignment);
@@ -90,5 +109,5 @@ int main() {
         return art::Result<std::unique_ptr<IPbrResourceOwner>>::Success(std::move(owner));
     };
     std::cout<<"Local-light GPU fixture: "<<mode<<"\n";
-    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder,factory)?0:1;
+    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder,factory,environment)?0:1;
 }

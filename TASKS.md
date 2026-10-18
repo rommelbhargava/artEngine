@@ -19,10 +19,10 @@ and record its acceptance evidence before moving to the next lighting feature.
 2. **Done - LIGHT-002 closure review:** its validated 64-light raster feature,
    shared recording and shared lighting-buffer ownership meet acceptance. Broader
    MEM-001/RG-002 resource classes/lifecycle work explicitly remain In Progress.
-3. **NEXT - LIGHT-003 HDR IBL:** linear HDR environment loading,
+3. **Done - LIGHT-003 HDR IBL:** linear HDR environment loading,
    diffuse irradiance, GGX prefilter and BRDF integration, rotation/exposure and
    material-reference validation, through QHWI and Slang.
-4. **LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
+4. **NEXT - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
 5. **LIGHT-005:** LTC area lights.
 6. **LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path).
 7. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
@@ -91,7 +91,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [REN-002](#ren-002) | M4 | P0 | In Progress | REN-001 | renderer | Add lights and basic shadows |
 | [LIGHT-001](#light-001) | M4 | P1 | Done | REN-001 (PBR preview validated) | renderer | Validated point/spot lighting baseline |
 | [LIGHT-002](#light-002) | M4 | P1 | Done | LIGHT-001, RG-002 lighting subset validated | renderer | GPU clustered light assignment |
-| [LIGHT-003](#light-003) | M4 | P1 | Backlog | REN-001 | renderer | HDR environment IBL |
+| [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Backlog | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
 | [LIGHT-005](#light-005) | M4 | P2 | Backlog | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
 | [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
@@ -862,11 +862,13 @@ Evidence: Renderer-owned cluster dimensions/budget and transient resource/pass d
 
 **HDR environment IBL**
 
-Milestone: M4 · Priority: P1 · Status: Backlog · Owner: renderer.
+Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
 
-Dependencies: REN-001.
+Dependencies: REN-001; safe overlap with its remaining cache/runtime integration is accepted for this bounded environment-lighting feature.
 
 Acceptance criteria: Linear HDR loading, diffuse irradiance and GGX prefiltered specular/BRDF integration are supported; environment rotation/exposure are controllable; dielectric/metal roughness fixtures match reference; resource work is represented in the graph.
+
+Evidence (2026-10-18): Linear RGBE HDR loading and API-independent startup diffuse/GGX/BRDF baking feed immutable RGBA32F QHWI textures. Slang shading replaces preview ambient, with shared rotation/exposure controls in ImGui. The shared graph imports all three environment resources and records their PBR sample transitions. CPU energy/decoder tests and independent hemisphere GGX quadrature pass in Debug/Release. Thirteen real-device captures per configuration validate dielectric/metal roughness, nonconstant reflection filtering, rotation, exposure, disable and radiance-4 HDR loading against independent references, with clean GPU validation and shared-buffer teardown. Existing direct-light fixtures and ten clustered/baseline image pairs pass unchanged with IBL disabled. Sponza and the full 747-part city render; Debug Sponza shadow readback/toggle and two resizes pass. Default lighting uses a generated HDR studio; source sky matching, local probes, GI visibility, EXR and persistent bake caches remain outside this feature. See docs/environment-ibl.md.
 
 ### LIGHT-004
 

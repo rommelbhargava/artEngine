@@ -125,9 +125,15 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::SliderFloat("Sun azimuth",&lighting.azimuth,-180,180,"%.1f deg");
         ImGui::SliderFloat("Sun elevation",&lighting.elevation,5,90,"%.1f deg");
         ImGui::SliderFloat("Sun intensity",&lighting.intensity,0,10);
-        ImGui::SliderFloat("Ambient preview",&lighting.ambient,0,0.4f);
+        if(!lighting.ibl)ImGui::SliderFloat("Ambient preview",&lighting.ambient,0,0.4f);
         ImGui::SliderFloat("Shadow bias",&lighting.bias,0.00005f,0.005f,"%.5f");
-        ImGui::TextWrapped("Scene-fit directional map. Cascades and environment IBL remain pending.");
+        ImGui::TextWrapped("Scene-fit directional map. Cascades remain pending.");
+    }
+    if(ImGui::CollapsingHeader("HDR environment IBL",ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Checkbox("Environment lighting",&lighting.ibl);
+        ImGui::SliderFloat("Environment rotation",&lighting.environment_rotation,-180,180,"%.1f deg");
+        ImGui::SliderFloat("Environment exposure",&lighting.environment_exposure,-10,10,"%.1f EV");
+        ImGui::TextWrapped("Diffuse irradiance + GGX reflections. Exposure affects IBL only. Scene sky geometry is independent; IBL is unoccluded except material AO.");
     }
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");

@@ -64,3 +64,5 @@ contract, QHWI/Slang integration, controls and Debug/Release GPU validation.
 [Shared graph recording](graph-recording.md) records typed bindings, QHWI pass integration and remaining resource ownership work.
 
 [Shared lighting ownership](lighting-resource-ownership.md) completes the bounded pre-IBL allocation/retirement work and records LIGHT-002 closure.
+
+[HDR environment IBL](environment-ibl.md) records LIGHT-003 loading, diffuse/GGX/BRDF baking, controls, graph resources and reference validation.

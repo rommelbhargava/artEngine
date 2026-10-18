@@ -79,7 +79,20 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={},const PbrResourceFactory& resourceFactory={}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={},const PbrResourceFactory& resourceFactory={},const PbrEnvironment& environment={}) noexcept {
+    const bool hasEnvironment=!environment.specular.empty();
+    auto validImage=[](const PbrEnvironmentImage& image){
+        if(!image.width||!image.height||image.width>8192||image.height>4096||image.pixels.size()!=std::size_t(image.width)*image.height*4)return false;
+        for(float v:image.pixels)if(!std::isfinite(v)||v<0||v>1e12f)return false;
+        return true;
+    };
+    if(hasEnvironment) {
+        if(!validImage(environment.diffuse)||!validImage(environment.brdf)||environment.specular.size()>14)return false;
+        for(std::size_t i=0;i<environment.specular.size();++i) {
+            const auto& level=environment.specular[i];
+            if(!validImage(level)||level.width!=std::max(1u,environment.specular[0].width>>i)||level.height!=std::max(1u,environment.specular[0].height>>i))return false;
+        }
+    }
     const bool clusterAvailable=!framePasses.empty()&&framePasses.front()==PbrFramePass::ClusterAssignment;
     const auto clusterCells=std::uint64_t(clusters.columns)*clusters.rows*clusters.slices;
     const auto clusterBytes=clusterCells*(std::uint64_t(clusters.capacity)+1)*sizeof(std::uint32_t);
@@ -181,6 +194,13 @@ bool RunGeometry(std::span<const float> positions,
     auto vertexShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"), vertexDxil.data(), vertexDxil.size());
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
     LightingControls lighting;
+    lighting.ibl=hasEnvironment;
+    if(const char* setting=std::getenv("ART_IBL"))lighting.ibl=hasEnvironment&&std::strcmp(setting,"0")!=0;
+    auto setting=[](const char* name,float fallback,float lo,float hi){const char* v=std::getenv(name);if(!v)return fallback;char* end=nullptr;float f=std::strtof(v,&end);return end!=v&&*end==0&&std::isfinite(f)?std::clamp(f,lo,hi):fallback;};
+    lighting.environment_rotation=setting("ART_ENVIRONMENT_ROTATION",0,-180,180);
+    lighting.environment_exposure=setting("ART_ENVIRONMENT_EXPOSURE",0,-10,10);
+    lighting.intensity=setting("ART_SUN_INTENSITY",lighting.intensity,0,10);
+    lighting.ambient=setting("ART_AMBIENT",lighting.ambient,0,.4f);
     lighting.local_count=localLights.size();
     lighting.cluster_available=clusterAvailable;lighting.clustered=clusterAvailable;
     if(const auto* setting=std::getenv("ART_CLUSTERED_LIGHTING"))lighting.clustered=clusterAvailable&&std::strcmp(setting,"0")!=0;
@@ -300,6 +320,8 @@ bool RunGeometry(std::span<const float> positions,
     if (pbr) {
         qhwi::DescriptorSetLayoutDesc description;
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
+        // 48 root-constant DWORDs + 14 descriptor tables + one root CBV = 64.
+        for(unsigned slot=10;slot<13;++slot)description.addTexture(slot,qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
         description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex).addStructuredBuffer(8,qhwi::ShaderStage_Pixel).addStructuredBuffer(9,qhwi::ShaderStage_Pixel).addConstantBuffer(3,qhwi::ShaderStage_Pixel);
         materialLayout = device->createDescriptorSetLayout(description);
@@ -403,6 +425,24 @@ bool RunGeometry(std::span<const float> positions,
         upload->updateBuffer(localLightBuffer.Get(),0,uploadLights.data(),uploadLights.size_bytes());
         upload->updateBuffer(shadowIdentityIds.Get(),0,identityIds.data(),identityIds.size()*sizeof(std::uint32_t));
     }
+    std::array<qre::RefCountPtr<qhwi::Texture>,3> environmentTextures;
+    if(pbr) {
+        const std::array<float,4> black{0,0,0,1};
+        const PbrEnvironmentImage fallback{1,1,black};
+        for(unsigned i=0;i<3;++i) {
+            const auto& base=hasEnvironment?(i==0?environment.diffuse:i==1?environment.specular[0]:environment.brdf):fallback;
+            const unsigned levels=hasEnvironment&&i==1?static_cast<unsigned>(environment.specular.size()):1;
+            environmentTextures[i]=device->createTexture(qhwi::TextureDesc().setName(i==0?"ibl_diffuse":i==1?"ibl_ggx":"ibl_brdf")
+                .setWidth(base.width).setHeight(base.height).setMipLevels(levels).setFormat(qhwi::Format::eRgba32Float)
+                .setUsage(qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
+            if(!environmentTextures[i])return false;
+            for(unsigned mip=0;mip<levels;++mip) {
+                const auto& level=hasEnvironment&&i==1?environment.specular[mip]:base;
+                upload->updateTexture(environmentTextures[i].Get(),0,mip,level.pixels.data(),level.width*16,level.pixels.size_bytes());
+            }
+        }
+        std::cout<<"HDR IBL: "<<(hasEnvironment?"linear RGBA32F, diffuse + GGX + BRDF":"disabled (black fallback)")<<"; specular levels "<<(hasEnvironment?environment.specular.size():1)<<"\n";
+    }
     if (pbr) {
         if (!sampler) return false;
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
@@ -466,6 +506,7 @@ bool RunGeometry(std::span<const float> positions,
             }
             set.addSampler(0,sampler.Get());
             set.addTexture(5,shadowTexture.Get());
+            for(unsigned i=0;i<3;++i)set.addTexture(10+i,environmentTextures[i].Get());
             set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
             set.addStructuredBuffer(8,localLightBuffer.Get(),sizeof(PbrLocalLight));
             auto existing=descriptorCache.find(textureKey);
@@ -774,10 +815,12 @@ bool RunGeometry(std::span<const float> positions,
                 lighting.shadows=measuredFrames<15||measuredFrames>=30;
                 lighting.azimuth=measuredFrames<30?35.f:110.f;
             }
-            const std::array<float,12> localConstants{
+            const std::array<float,16> localConstants{
                 static_cast<float>(localLights.size()),lighting.local_points?1.f:0.f,lighting.local_spots?1.f:0.f,lighting.local_gain,
                 float(pendingWidth),float(pendingHeight),cameraConstants[7],20.f,
-                lighting.clustered?float(clusters.columns):0.f,float(clusters.rows),float(clusters.slices),float(clusters.capacity)};
+                lighting.clustered?float(clusters.columns):0.f,float(clusters.rows),float(clusters.slices),float(clusters.capacity),
+                lighting.ibl?std::exp2(lighting.environment_exposure):0.f,lighting.environment_rotation*0.01745329252f,
+                hasEnvironment?float(environment.specular.size()-1):0.f,0.f};
             if(pbr) {
                 // Upload memory is mapped only after this frame slot's fence.
                 void* mapped=localConstantBuffers[frameSlot]->map(0,sizeof(localConstants));
@@ -923,9 +966,9 @@ bool RunGeometry(std::span<const float> positions,
 #endif
                 BorrowedCommands recording(*frameCommandList.Get(),
                     {localLightBuffer.Get(),localConstantBuffers[frameSlot].Get(),clusterBuffers[frameSlot].Get()},
-                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get()});
+                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get()});
                 const PbrFrameResources resources{recording.Buffer(0),recording.Buffer(1),recording.Buffer(2),
-                    recording.Texture(0),recording.Texture(1),recording.Texture(2)};
+                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)}};
                 const auto result=graph(recording,resources,[&](PbrFramePass pass)->Result<void> {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
@@ -1076,7 +1119,7 @@ bool RunClearFrame() noexcept {
 }
 
 bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory) noexcept {
+                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment) noexcept {
     if (vertices.empty() || vertices.size()%21 || draws.empty()) return false;
     for (const auto index : indices) if (index>=vertices.size()/21) return false;
     for (const auto& draw : draws) {
@@ -1093,11 +1136,11 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
         std::copy_n(vertices.begin()+offset+16,3,draw.material.begin()+4);
         draw.material[7]=vertices[offset+19];draw.material[8]=vertices[offset+20];
     }
-    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph,resourceFactory);
+    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph,resourceFactory,environment);
 }
 
 bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std::uint32_t> indices,
-    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory) noexcept {
+    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment) noexcept {
     if(vertices.empty()||vertices.size()%12||indices.empty()||draws.empty()||instances.empty())return false;
     if(vertices.size_bytes()>0xffffffffull){std::cerr<<"Scene vertex view exceeds 4 GiB; partitioning required\n";return false;}
     for(auto index:indices)if(index>=vertices.size()/12)return false;
@@ -1106,7 +1149,7 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
     const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
     if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
-    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory);
+    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment);
 }
 
 bool RunBufferRoundTrip() noexcept {

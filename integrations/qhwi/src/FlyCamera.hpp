@@ -8,7 +8,9 @@ struct CameraFrameInput {
     float forward = 0, right = 0, up = 0;
     float look_right = 0, look_up = 0;
     float mouse_x = 0, mouse_y = 0, speed_steps = 0;
+    float select_x = 0, select_y = 0;
     bool focused = true, mouse_look = false, boost = false, precision = false, reset = false;
+    bool select = false, delete_selected = false;
 };
 struct FlyCameraSettings {
     float base_speed = 0.45f;

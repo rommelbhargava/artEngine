@@ -51,12 +51,20 @@ public:
         frame_.mouse_look=looking_;
         const auto result=frame_;
         frame_.mouse_x=frame_.mouse_y=frame_.speed_steps=0;
-        frame_.reset=false;
+        frame_.reset=frame_.select=frame_.delete_selected=false;
         return result;
     }
     bool Handle(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
         if (!enabled_) return false;
         switch(message) {
+        case WM_LBUTTONDOWN:
+            if(!looking_) {
+                SetFocus(window);
+                frame_.select=true;
+                frame_.select_x=static_cast<float>(static_cast<short>(LOWORD(lParam)));
+                frame_.select_y=static_cast<float>(static_cast<short>(HIWORD(lParam)));
+            }
+            return false;
         case WM_RBUTTONDOWN:
             SetFocus(window); BeginLook(window); return true;
         case WM_RBUTTONUP:
@@ -82,6 +90,7 @@ public:
         case WM_KEYDOWN: case WM_SYSKEYDOWN:
             if (wParam<keys_.size()) keys_[wParam]=true;
             if (wParam==bindings_.reset && !(lParam & (1LL<<30))) frame_.reset=true;
+            if (wParam==VK_DELETE && !(lParam & (1LL<<30))) frame_.delete_selected=true;
             if (wParam==VK_ESCAPE) ReleaseLook();
             // Preserve normal Alt+F4/system-key handling.
             return message==WM_KEYDOWN;

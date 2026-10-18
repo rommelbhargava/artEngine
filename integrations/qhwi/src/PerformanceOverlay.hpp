@@ -3,6 +3,7 @@
 #include "DirectionalLighting.hpp"
 #include <windows.h>
 #include <array>
+#include <limits>
 #include <vector>
 namespace art::qhwi_adapter {
 struct ViewerMetrics {
@@ -13,11 +14,18 @@ struct ViewerMetrics {
     std::size_t draws=0,vertices=0,triangles=0,textures=0,instances=0,submitted_triangles=0,visible_instances=0,visible_batches=0;
     std::size_t geometry_bytes=0,texture_bytes=0;
 };
+struct SceneEditingState {
+    static constexpr std::uint32_t no_selection=std::numeric_limits<std::uint32_t>::max();
+    std::uint32_t selected=no_selection;
+    std::array<float,3> translation{};
+    std::size_t deleted=0;
+    bool translation_changed=false,delete_requested=false;
+};
 class PerformanceOverlay {
 public:
     ~PerformanceOverlay();
     bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window);
-    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling);
+    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing);
     bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
     void Render(qhwi::CommandList* commands,std::size_t frameSlot);
     static bool HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook);

@@ -38,6 +38,12 @@ bool EnvironmentEnabled(const char* name) {
     const auto* value=std::getenv(name);
     return value&&value[0]&&std::strcmp(value,"0")!=0;
 }
+unsigned TextureMaximumDimension() {
+    const auto* value=std::getenv("ART_TEXTURE_MAX_DIM");
+    if(!value||!value[0])return 0;
+    const auto parsed=std::strtoul(value,nullptr,10);
+    return parsed>=64&&parsed<=8192 ? static_cast<unsigned>(parsed) : 0;
+}
 LRESULT CALLBACK ViewerWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_NCCREATE) {
         const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lParam);
@@ -476,8 +482,9 @@ bool RunGeometry(std::span<const float> positions,
     }
     if (pbr) {
         if (!sampler) return false;
+        const auto textureMaximumDimension=TextureMaximumDimension();
+        if(textureMaximumDimension)std::cout<<"Material texture source cap: "<<textureMaximumDimension<<"px\n";
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
-        std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
         std::map<std::array<qhwi::Texture*,5>,FrameMaterialSets> descriptorCache;
         std::map<qhwi::Texture*,FrameMaterialSets> casterDescriptorCache;
         for (const auto& draw : pbrDraws) {
@@ -498,22 +505,12 @@ bool RunGeometry(std::span<const float> positions,
                 const bool srgb = slot==0 || slot==4;
                 auto key=std::make_pair(draw.images[slot].empty() ? std::filesystem::path(slot==2 ? "__flat_normal" : "__white") : draw.images[slot], slot==2 ? 2 : srgb ? 1 : 0);
                 auto found=cache.find(key);
-                if(found==cache.end()&&!draw.images[slot].empty()) {
-                    std::ifstream file(draw.images[slot],std::ios::binary|std::ios::ate);
-                    if(!file)return false;
-                    const auto size=file.tellg();if(size<0)return false;
-                    std::vector<std::byte> bytes(static_cast<std::size_t>(size));
-                    file.seekg(0);if(!file.read(reinterpret_cast<char*>(bytes.data()),size))return false;
-                    const auto shared=contentCache.find({bytes,key.second});
-                    if(shared!=contentCache.end())found=cache.emplace(key,shared->second).first;
-                    else contentCache.emplace(std::make_pair(std::move(bytes),key.second),nullptr);
-                }
                 if (found==cache.end()) {
                     DecodedImage image;
                     if (draw.images[slot].empty()) {
                         image.width=image.height=1;
                         image.pixels=slot==2 ? std::vector<std::uint8_t>{128,128,255,255} : std::vector<std::uint8_t>{255,255,255,255};
-                    } else if (!DecodeImage(draw.images[slot],image)) {
+                    } else if (!DecodeImage(draw.images[slot],image,textureMaximumDimension)) {
                         std::cerr << "Texture decode failed: " << draw.images[slot] << '\n'; return false;
                     }
                     auto mips=BuildMipChain(std::move(image),srgb,slot==2);
@@ -528,8 +525,6 @@ bool RunGeometry(std::span<const float> positions,
                     }
                     found=cache.emplace(key,texture).first;
                     materialTextures.push_back(texture);
-                    if(!draw.images[slot].empty())
-                        for(auto& [content,value]:contentCache)if(!value){value=texture;break;}
                 }
                 textureKey[slot]=found->second.Get();
                 set.addTexture(slot,found->second.Get());

@@ -36,6 +36,7 @@ $settings = @{
     ART_LOCAL_LIGHTS = $(if ($NoLocalLights) {'0'} else {'1'})
     ART_FRUSTUM_CULLING = $(if ($NoCulling) {'0'} else {'1'})
     ART_SHADOWS = $(if ($NoShadows) {'0'} else {'1'})
+    ART_TEXTURE_MAX_DIM = '512'
     ART_VIEWER_LOCK_CAMERA = $null
     ART_VIEWER_LOCK_VIEWPORT = $null
     ART_GPU_DEBUG = $null

@@ -44,7 +44,7 @@ std::vector<DecodedImage> BuildMipChain(DecodedImage image, bool srgb, bool norm
     }
     return levels;
 }
-bool DecodeImage(const std::filesystem::path& path, DecodedImage& output) {
+bool DecodeImage(const std::filesystem::path& path, DecodedImage& output, unsigned maximumDimension) {
     using Microsoft::WRL::ComPtr;
     const auto initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     struct ComGuard { bool release; ~ComGuard() { if(release) CoUninitialize(); } } guard{SUCCEEDED(initialized)};
@@ -58,12 +58,23 @@ bool DecodeImage(const std::filesystem::path& path, DecodedImage& output) {
     ComPtr<IWICFormatConverter> converter;
     if (FAILED(factory->CreateFormatConverter(&converter))) return false;
     if (FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) return false;
+    IWICBitmapSource* source=converter.Get();
+    ComPtr<IWICBitmapScaler> scaler;
+    UINT sourceWidth=0,sourceHeight=0;
+    if (FAILED(source->GetSize(&sourceWidth,&sourceHeight))) return false;
+    if(maximumDimension&&(sourceWidth>maximumDimension||sourceHeight>maximumDimension)) {
+        const auto scale=std::min(float(maximumDimension)/sourceWidth,float(maximumDimension)/sourceHeight);
+        const auto width=std::max(1u,static_cast<UINT>(std::lround(sourceWidth*scale)));
+        const auto height=std::max(1u,static_cast<UINT>(std::lround(sourceHeight*scale)));
+        if(FAILED(factory->CreateBitmapScaler(&scaler))||FAILED(scaler->Initialize(source,width,height,WICBitmapInterpolationModeFant)))return false;
+        source=scaler.Get();
+    }
     DecodedImage result;
-    if (FAILED(converter->GetSize(&result.width, &result.height))) return false;
+    if (FAILED(source->GetSize(&result.width, &result.height))) return false;
     const auto size = std::uint64_t(result.width) * result.height * 4;
     if (!size || size > std::numeric_limits<UINT>::max()) return false;
     result.pixels.resize(static_cast<std::size_t>(size));
-    if (FAILED(converter->CopyPixels(nullptr, result.width * 4, static_cast<UINT>(size), result.pixels.data()))) return false;
+    if (FAILED(source->CopyPixels(nullptr, result.width * 4, static_cast<UINT>(size), result.pixels.data()))) return false;
     output = std::move(result); return true;
 }
 }

@@ -17,6 +17,11 @@ The launcher prints an export-progress warning when the Unreal export's
 `progress.json` does not yet cover every actor. It loads the specified scene file
 directly; no source assets are copied into this repository.
 
+The scene uses hundreds of 4K PNG textures. The launcher sets
+`ART_TEXTURE_MAX_DIM=512`, which downsizes during decode before GPU upload and mip
+generation. This keeps startup and texture memory bounded for the full scene.
+Set a larger value deliberately when validating higher-detail material work.
+
 Options match the Downtown West launcher, including `-Width`, `-Height`,
 `-DurationMs`, `-VSync`, `-NoShadows`, `-NoCulling`, `-NoLocalLights`, and
 `-NoClusters`. Pass `-ScenePath` to use another glTF/GLB scene file.

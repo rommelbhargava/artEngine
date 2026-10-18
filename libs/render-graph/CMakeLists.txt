@@ -3,3 +3,11 @@ target_include_directories(art_render_graph PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/
 target_compile_features(art_render_graph PUBLIC cxx_std_20)
 target_link_libraries(art_render_graph PUBLIC art_core art_rhi art_gpu_memory)
 add_library(art::render_graph ALIAS art_render_graph)
+
+add_executable(art_graph_recording_check EXCLUDE_FROM_ALL ../../tests/graph_recording_check.cpp)
+target_link_libraries(art_graph_recording_check PRIVATE art_render_graph)
+if(BUILD_TESTING)
+    set_target_properties(art_graph_recording_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME art.graph_recording_check COMMAND art_graph_recording_check)
+    set_tests_properties(art.graph_recording_check PROPERTIES LABELS "headless;render-graph")
+endif()

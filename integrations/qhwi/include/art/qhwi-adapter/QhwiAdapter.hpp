@@ -1,5 +1,7 @@
 #pragma once
 
+#include <art/rhi/Device.hpp>
+#include <functional>
 #include <array>
 #include <filesystem>
 #include <cstdint>
@@ -28,6 +30,14 @@ static_assert(sizeof(PbrLocalLight)==64);
 // Neutral transport of renderer-owned dimensions; no renderer dependency here.
 struct PbrClusterGrid {std::uint32_t columns=16,rows=9,slices=24,capacity=16;};
 enum class PbrFramePass { ClusterAssignment, DirectionalShadow, Scene };
+struct PbrFrameResources {
+    rhi::BufferHandle local_lights,lighting_constants,cluster_lists;
+    rhi::TextureHandle color,depth,shadow;
+};
+using PbrPassRecorder=std::function<Result<void>(PbrFramePass)>;
+// Synchronous composition hook. Handles and pass callbacks are borrowed only for
+// this call. The adapter retains command-list submission and fence ownership.
+using PbrGraphRecorder=std::function<Result<void>(rhi::ICommandList&,const PbrFrameResources&,const PbrPassRecorder&)>;
 struct PbrDraw {
     std::uint32_t first_index = 0, index_count = 0;
     std::array<std::filesystem::path, 5> images;
@@ -45,13 +55,13 @@ struct PbrInstance {
 // An optional ClusterAssignment precedes DirectionalShadow then Scene.
 // An empty span selects the baseline without clustering.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}) noexcept;
+                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}) noexcept;
 // Mesh-local XYZ, normal XYZ, linear RGBA, UV (12 floats), shared by instances.
 // World rows must already include common scene normalization.
 [[nodiscard]] bool RunInstancedPbrGeometry(std::span<const float> vertices,
     std::span<const std::uint32_t> indices,std::span<const PbrDraw> draws,
     std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,
-    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}) noexcept;
+    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 
 } // namespace art::qhwi_adapter

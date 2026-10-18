@@ -2,8 +2,9 @@
 
 The viewer can now build GPU light lists through QHWI compute and consume them in
 Slang PBR shading. Renderer-owned declarations are in `ClusteredLighting.hpp`.
-LIGHT-002 remains In Progress: the preview follows renderer-compiled pass order,
-but the shared RG-002 executor/resource binding integration remains pending.
+LIGHT-002 remains In Progress: shared pass recording and resource bindings now
+work, while shared QHWI allocation/retirement remains pending. See
+[graph recording](graph-recording.md).
 No parent renderer, memory or graph issue is marked complete by this preview.
 
 ## Resource and execution contract
@@ -17,7 +18,7 @@ validated (including a 64 MiB list budget), then explicitly translated by the ap
 to neutral adapter transport. No renderer header or SDK type crosses the adapter
 boundary. The existing preview light limit remains 64.
 
-The renderer declares imported lights/camera, transient cluster storage and its
+The renderer declares imported lights/lighting constants, transient cluster storage and its
 compute-write to shader-read dependency. Its compiled order is:
 
 ```text
@@ -25,8 +26,9 @@ Cluster assignment ----> PBR scene + Dear ImGui
 Directional shadow ----> PBR scene + Dear ImGui
 ```
 
-The adapter currently allocates the declared list size and records these passes
-using QHWI. It performs the compute-write / pixel-read transitions and dispatches
+The adapter allocates the declared list size; the shared executor binds resources,
+invokes pass callbacks and derives transitions through a borrowed QHWI command
+list view. The assignment pass dispatches
 one thread per cell, in 64-thread groups. This is a single graphics-queue compute
 pass, without async-compute scheduling or depth-prepass dependency.
 
@@ -95,7 +97,7 @@ Recorded on AMD Radeon PRO W7800, QHWI D3D12, driver version reported by QHWI:
 - Debug Sponza shadow readback, sun change, toggle and two resizes pass: 2,090,497
   covered shadow pixels, 2,798,680 changed samples, zero invalid depths.
 
-Final Release fixture timing samples (milliseconds; GPU validation enabled):
+Historical pre-executor Release fixture timing samples (milliseconds; GPU validation enabled):
 
 | Fixture | Baseline scene + overlay | Cluster assignment | Clustered scene + overlay |
 | --- | ---: | ---: | ---: |
@@ -110,9 +112,9 @@ Tracy plots for sustained comparisons with the actual light distribution.
 
 ## Remaining integration and scope
 
-RG-002 must still bind these declarations through the reusable graph executor and
-resource lifecycle rather than the prototype viewer's manual recording. RG-002,
-MEM-001 and LIGHT-002 remain In Progress until their full acceptance is recorded.
+RG-002 now records these declarations through the reusable graph executor. QHWI
+allocation/retirement must still integrate with the shared memory/resource owner.
+RG-002, MEM-001 and LIGHT-002 remain In Progress until full acceptance is recorded.
 
 This work does not add authored glTF light import, mutable scene light snapshots,
 local-light shadows, IBL or GI. The GPU assignment is a conservative O(cells *

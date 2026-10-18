@@ -3,6 +3,7 @@
 #include "ImageDecode.hpp"
 #include "DirectionalLighting.hpp"
 #include "FrustumCulling.hpp"
+#include "BorrowedCommands.hpp"
 #include "Win32CameraInput.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
@@ -77,7 +78,7 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={}) noexcept {
     const bool clusterAvailable=!framePasses.empty()&&framePasses.front()==PbrFramePass::ClusterAssignment;
     const auto clusterCells=std::uint64_t(clusters.columns)*clusters.rows*clusters.slices;
     const auto clusterBytes=clusterCells*(std::uint64_t(clusters.capacity)+1)*sizeof(std::uint32_t);
@@ -605,7 +606,7 @@ bool RunGeometry(std::span<const float> positions,
     std::vector<VisibilityRange> visibleRanges;
     const bool lockCamera=EnvironmentEnabled("ART_VIEWER_LOCK_CAMERA");
     const auto measurementStart=std::chrono::steady_clock::now();
-    std::uint64_t measuredFrames=0, titleFrames=0;
+    std::uint64_t measuredFrames=0,graphFrames=0,titleFrames=0;
     const bool shadowSelfTest=EnvironmentEnabled("ART_VIEWER_SHADOW_TEST");
     constexpr std::size_t shadowReadbackBytes=2048ull*2048*4;
     std::array<qre::RefCountPtr<qhwi::Buffer>,2> shadowReadbacks;
@@ -780,7 +781,7 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->pushComputeConstants(clusterLayout.Get(),cameraConstants.data(),0);
                 frameCommandList->dispatch(static_cast<std::uint32_t>((clusterCells+63)/64),1,1,64,1,1);
                 frameCommandList->endComputePass();
-                frameCommandList->setState(clusterBuffers[frameSlot].Get(),qhwi::BufferState_PixelShader_StorageRead);
+                if(!graph)frameCommandList->setState(clusterBuffers[frameSlot].Get(),qhwi::BufferState_PixelShader_StorageRead);
                 if(clusterQueries[frameSlot]) {
                     frameCommandList->endTimerQuery(clusterQueries[frameSlot].Get());
                     frameCommandList->resolveTimerQueryData(clusterQueries[frameSlot].Get());
@@ -826,20 +827,14 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->endTransferPass();
                     shadowCopied[sample]=true;
                 }
-                frameCommandList->setState(shadowTexture.Get(),qhwi::TextureState_PixelShader_Sample);
+                if(!graph)frameCommandList->setState(shadowTexture.Get(),qhwi::TextureState_PixelShader_Sample);
                 if(shadowQueries[frameSlot]) {
                     frameCommandList->endTimerQuery(shadowQueries[frameSlot].Get());
                     frameCommandList->resolveTimerQueryData(shadowQueries[frameSlot].Get());
                     shadowSubmitted[frameSlot]=true;
                 }
             };
-            // The composition root supplies the renderer-compiled graph order.
-            // No renderer/render-graph dependency crosses into this adapter.
-            for(const auto pass:framePasses) {
-                if(pass==PbrFramePass::ClusterAssignment)assignClusters();
-                else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
-                else break;
-            }
+            const auto renderScene=[&]() {
             if(gpuQueries[frameSlot]) {
                 frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
                 frameCommandList->beginTimerQuery(gpuQueries[frameSlot].Get());
@@ -899,6 +894,37 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->endTimerQuery(gpuQueries[frameSlot].Get());
                 frameCommandList->resolveTimerQueryData(gpuQueries[frameSlot].Get());
                 querySubmitted[frameSlot]=true;
+            }
+            };
+            if(graph&&pbr) {
+#ifdef ART_VIEWER_TRACY
+                ZoneScopedN("Shared graph recording");
+#endif
+                BorrowedCommands recording(*frameCommandList.Get(),
+                    {localLightBuffer.Get(),localConstantBuffers[frameSlot].Get(),clusterBuffers[frameSlot].Get()},
+                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get()});
+                const PbrFrameResources resources{recording.Buffer(0),recording.Buffer(1),recording.Buffer(2),
+                    recording.Texture(0),recording.Texture(1),recording.Texture(2)};
+                const auto result=graph(recording,resources,[&](PbrFramePass pass)->Result<void> {
+                    if(pass==PbrFramePass::ClusterAssignment)assignClusters();
+                    else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
+                    else if(pass==PbrFramePass::Scene)renderScene();
+                    else return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Unknown frame pass"});
+                    return Result<void>::Success();
+                });
+                if(!result) {
+                    std::cerr<<"Shared graph recording failed: "<<result.GetError().message<<"\n";
+                    // This list may contain partial work. Never submit on failure.
+                    queue->waitForIdle();DestroyWindow(window);return false;
+                }
+                ++graphFrames;
+            } else {
+                for(const auto pass:framePasses) {
+                    if(pass==PbrFramePass::ClusterAssignment)assignClusters();
+                    else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
+                    else break;
+                }
+                renderScene();
             }
             if(capturePath&&!captureBuffer&&measuredFrames==5) {
                 captureWidth=pendingWidth;captureHeight=pendingHeight;capturePitch=(captureWidth*4+255)&~255u;
@@ -994,6 +1020,7 @@ bool RunGeometry(std::span<const float> positions,
     }
     if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy)\n";
     std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
+    std::cout<<"Shared graph executor: "<<graphFrames<<" recorded frames\n";
     std::cout<<"Clusters: "<<lighting.clustered<<", assignment="<<metrics.cluster_ms<<"ms, scene="<<metrics.scene_ms<<"ms, list bytes per slot="<<clusterBytes<<"\n";
     std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<"\n";
     std::cout<<"Visibility: "<<metrics.visible_instances<<"/"<<maximumVisibleIds<<" instances, "
@@ -1024,7 +1051,7 @@ bool RunClearFrame() noexcept {
 }
 
 bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters) noexcept {
+                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph) noexcept {
     if (vertices.empty() || vertices.size()%21 || draws.empty()) return false;
     for (const auto index : indices) if (index>=vertices.size()/21) return false;
     for (const auto& draw : draws) {
@@ -1041,11 +1068,11 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
         std::copy_n(vertices.begin()+offset+16,3,draw.material.begin()+4);
         draw.material[7]=vertices[offset+19];draw.material[8]=vertices[offset+20];
     }
-    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters);
+    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph);
 }
 
 bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std::uint32_t> indices,
-    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters) noexcept {
+    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph) noexcept {
     if(vertices.empty()||vertices.size()%12||indices.empty()||draws.empty()||instances.empty())return false;
     if(vertices.size_bytes()>0xffffffffull){std::cerr<<"Scene vertex view exceeds 4 GiB; partitioning required\n";return false;}
     for(auto index:indices)if(index>=vertices.size()/12)return false;
@@ -1054,7 +1081,7 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
     const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
     if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
-    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters);
+    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph);
 }
 
 bool RunBufferRoundTrip() noexcept {

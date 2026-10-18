@@ -5,13 +5,22 @@
 #include <art/rhi/Device.hpp>
 #include <art/gpu-memory/GpuMemory.hpp>
 
+#include <functional>
 #include <span>
 #include <vector>
 
 namespace art::render_graph {
-// Physical resources are supplied by their owner. This first executor deliberately
-// handles buffers only; texture realization stays at the RHI/backend boundary.
-struct BufferBinding { ResourceId resource = InvalidResource; rhi::BufferHandle buffer; };
+// Physical resources are supplied by their owner. Allocation and retirement
+// remain separate from recording into a caller-owned command list.
+struct BufferBinding {
+    ResourceId resource = InvalidResource; rhi::BufferHandle buffer;
+    rhi::ResourceState initial_state=rhi::ResourceState::Undefined;
+};
+struct TextureBinding {
+    ResourceId resource = InvalidResource; rhi::TextureHandle texture;
+    rhi::ResourceState initial_state=rhi::ResourceState::Undefined;
+};
+using PassRecorder=std::function<Result<void>(const CompiledPass&,rhi::ICommandList&)>;
 
 class GraphResources {
 public:
@@ -26,6 +35,12 @@ private:
 
 class GraphExecutor {
 public:
+    // Borrows an already-recording list. Preflight rejects incomplete/invalid
+    // bindings before emitting commands. On backend/pass failure the caller must
+    // abandon the list; Record never ends/submits it or assumes GPU ownership.
+    [[nodiscard]] Result<void> Record(const ExecutionPlan& plan,rhi::ICommandList& commands,
+        std::span<const BufferBinding> buffers,std::span<const TextureBinding> textures={},
+        const PassRecorder& recordPass={}) const;
     [[nodiscard]] Result<rhi::FencePoint> Execute(const ExecutionPlan& plan, rhi::IDevice& device,
                                                    rhi::QueueHandle queue,
                                                    std::span<const BufferBinding> buffers) const;

@@ -4,6 +4,7 @@
 #include <art/renderer/ClusteredLighting.hpp>
 #include <art/renderer/LocalLighting.hpp>
 #include "SceneLoader.hpp"
+#include "LightingGraph.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -67,7 +68,7 @@ int main() {
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
             art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
-            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport)?0:1;
+            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()))?0:1;
     }
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
@@ -118,7 +119,7 @@ int main() {
     std::vector<art::qhwi_adapter::PbrFramePass> passes;
     for(const auto& pass:lighting.Value().passes)
         passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
-    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false),PreviewClusterTransport)) {
+    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(lighting.Value()))) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

@@ -22,6 +22,7 @@ $settings = @{
     ART_VIEWER_CAMERA = '-0.06974,-0.00514,-0.12833,0,-5'
     ART_VIEWER_MOVE_SPEED = '0.0015'
     ART_VSYNC = $(if ($VSync) {'1'} else {'0'})
+    ART_GRAPH_EXECUTOR = '1'
     ART_CLUSTERED_LIGHTING = $(if ($NoClusters) {'0'} else {'1'})
     ART_LOCAL_LIGHTS = $(if ($NoLocalLights) {'0'} else {'1'})
     ART_FRUSTUM_CULLING = $(if ($NoCulling) {'0'} else {'1'})

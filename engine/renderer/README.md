@@ -47,3 +47,7 @@ by the viewer app, preserving the renderer/adapter dependency boundary.
 and graph resource/pass declarations. The viewer composes the neutral QHWI compute
 path; see [clustered lighting](../../docs/clustered-lighting.md) for validation,
 controls and the remaining RG-002 executor integration.
+
+`LightingExecution.hpp` maps renderer lighting declarations to typed physical
+resources and shared graph recording. Applications supply pass recorders; no
+QHWI/adapter type enters the renderer API. See [recording](../../docs/graph-recording.md).

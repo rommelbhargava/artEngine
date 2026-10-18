@@ -32,3 +32,9 @@ physical allocation and queue execution remain RG-002 work.
 - [Architecture rules](../../docs/architecture/ARC-002-module-boundaries.md)
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
+
+`GraphExecutor::Record` supports typed borrowed buffer/texture bindings and pass
+callbacks inside an already-recording RHI list. It validates before emitting work,
+derives ordering barriers and propagates recording failures without submitting.
+See [shared QHWI graph recording](../../docs/graph-recording.md) for ownership,
+validation and the remaining allocation/retirement integration.

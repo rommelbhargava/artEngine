@@ -1,6 +1,7 @@
 #include <art/renderer/LocalLighting.hpp>
 #include <art/renderer/ClusteredLighting.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
+#include <art/renderer/LightingExecution.hpp>
 #include <cstdlib>
 #include <string>
 #include <iostream>
@@ -49,6 +50,21 @@ int main() {
     std::vector<PbrFramePass> passes;
     for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?PbrFramePass::ClusterAssignment:
         pass.name=="Directional shadow"?PbrFramePass::DirectionalShadow:PbrFramePass::Scene);
+    PbrGraphRecorder graphRecorder;
+    const auto* graphSetting=std::getenv("ART_GRAPH_EXECUTOR");
+    if(!graphSetting||std::string(graphSetting)!="0")graphRecorder=[plan=plan.Value()](art::rhi::ICommandList& commands,
+        const PbrFrameResources& resources,const PbrPassRecorder& record)->art::Result<void> {
+        const LightingFrameResources bindings{resources.local_lights,resources.lighting_constants,resources.cluster_lists,
+            resources.color,resources.depth,resources.shadow};
+        return RecordLightingPlan(plan,commands,bindings,[&](LightingPass pass)->art::Result<void> {
+            switch(pass) {
+            case LightingPass::ClusterAssignment:return record(PbrFramePass::ClusterAssignment);
+            case LightingPass::DirectionalShadow:return record(PbrFramePass::DirectionalShadow);
+            case LightingPass::Scene:return record(PbrFramePass::Scene);
+            }
+            return art::Result<void>::Failure(art::Error{art::ErrorCode::InvalidArgument,"Unknown fixture pass"});
+        });
+    };
     std::cout<<"Local-light GPU fixture: "<<mode<<"\n";
-    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights)?0:1;
+    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder)?0:1;
 }

@@ -84,3 +84,8 @@ The GPU fixture is excluded from headless runs. See
 `art_clustered_lighting_check` validates renderer cluster geometry/graph contracts.
 `scripts/Test-ClusteredLighting.ps1` compares ten real-device clustered/baseline
 image pairs; see [cluster validation](../docs/clustered-lighting.md).
+
+`art_graph_recording_check` exercises mixed resources, preflight rejection,
+callback/backend failures and alias/write hazards without a GPU. The clustered
+GPU verifier requires shared-executor frame evidence. See
+[graph recording validation](../docs/graph-recording.md#validation).

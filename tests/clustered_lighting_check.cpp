@@ -22,7 +22,7 @@ int main() {
         check(!resource->imported&&resource->buffer&&resource->buffer->size_bytes==ClusterListBytes(grid).Value());
         check(resource->first_pass==0&&resource->last_pass==plan.Value().passes.size()-1);
         check(first.uses.back().state==art::rhi::ResourceState::ShaderWrite);
-        check(last.uses[1].state==art::rhi::ResourceState::ShaderRead);
+        check(std::any_of(last.uses.begin(),last.uses.end(),[&](const auto& use){return use.resource==resource->id&&use.state==art::rhi::ResourceState::ShaderRead;}));
     }
     check(!BuildClusteredLightingPlan(true,{0,1,1,1}));
     std::mt19937 random(7102);std::uniform_real_distribution<float> unit(0,1);

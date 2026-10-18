@@ -48,12 +48,13 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
     if(!bytes)return Result<render_graph::ExecutionPlan>::Failure(bytes.GetError());
     render_graph::RenderGraph graph;
     const auto color=graph.Import("viewer-color"),sceneDepth=graph.Import("viewer-depth");
-    const auto lights=graph.Import("local-lights"),camera=graph.Import("camera");
+    const auto lights=graph.Import("local-lights"),camera=graph.Import("lighting-constants");
     const auto lists=graph.CreateTransientBuffer("cluster-light-lists",{bytes.Value(),rhi::BufferUsage::Storage,rhi::MemoryType::DeviceLocal});
     (void)graph.AddPass("Cluster assignment",{{camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
         {lights,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
         {lists,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
     std::vector<render_graph::ResourceUse> uses{
+        {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
         {lights,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
         {lists,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
         {color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment},

@@ -57,3 +57,18 @@ Fixtures retain source/license metadata. Tests consume public module interfaces;
 ## Architecture enforcement
 
 TEST-002 adds art.architecture_policy (22 acceptance/rejection fixture projects) and art.task_independence (a source-subset build/run without engine or Catch2). Both carry headless/architecture labels. Configure also checks the real target/header graph. See [rules](../docs/architecture/enforcement.md) and [validation](../docs/architecture-validation.md).
+
+## Viewer visibility check
+
+When QHWI is enabled, art_qhwi_frustum_check is an explicitly buildable standalone
+CPU check (also registered with CTest when BUILD_TESTING is on). It has no graphics
+device, window, or external test-framework requirement:
+
+```powershell
+cmake --build out/build/windows-gltf-qhwi --config Release --target art_qhwi_frustum_check
+.\out\build\windows-gltf-qhwi\integrations\qhwi\Release\art_qhwi_frustum_check.exe
+```
+
+Its 20,048 checks cover clip planes, transformed AABBs, a direct clip-space oracle
+and stable visible-ID compaction. Real-device culling/shadow/resize validation and
+city capture comparison are documented in [Downtown West](../docs/downtownwest.md).

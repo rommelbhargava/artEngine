@@ -69,7 +69,7 @@ bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* que
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
     return bool(vertex_shader_&&pixel_shader_&&pipeline_);
 }
-void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting) {
+void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling) {
     auto& io=ImGui::GetIO();
     if(mouseLook)io.ConfigFlags|=ImGuiConfigFlags_NoMouseCursorChange;
     else io.ConfigFlags&=~ImGuiConfigFlags_NoMouseCursorChange;
@@ -93,7 +93,11 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
     ImGui::TextWrapped("GPU timestamps: shadows + scene + overlay, up to two frames delayed.");
     ImGui::Separator();
-    ImGui::Text("Scene batches: %zu | draw instances: %zu",m.draws,m.instances);
+    ImGui::Checkbox("Frustum culling",&frustumCulling);
+    ImGui::Text("Visible instances: %zu / %zu",m.visible_instances,m.instances);
+    ImGui::Text("Visible batches: %zu / %zu",m.visible_batches,m.draws);
+    ImGui::Text("CPU culling: %.3f ms",m.cull_ms);
+    ImGui::TextWrapped("Camera culling only. Offscreen shadow casters are retained.");
     ImGui::Text("Unique triangles: %zu",m.triangles);
     ImGui::Text("Submitted triangles: %zu",m.submitted_triangles);
     ImGui::Text("Vertices: %zu | material textures: %zu",m.vertices,m.textures);

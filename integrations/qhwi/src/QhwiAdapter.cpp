@@ -2,6 +2,7 @@
 #include <qhwi/qhwi_d3d12.h>
 #include "ImageDecode.hpp"
 #include "DirectionalLighting.hpp"
+#include "FrustumCulling.hpp"
 #include "Win32CameraInput.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
@@ -124,9 +125,11 @@ bool RunGeometry(std::span<const float> positions,
     UINT initialWidth=widthText ? std::clamp(std::strtoul(widthText,nullptr,10),320UL,7680UL) : 1600;
     UINT initialHeight=heightText ? std::clamp(std::strtoul(heightText,nullptr,10),240UL,4320UL) : 900;
     RECT requested{0,0,static_cast<LONG>(initialWidth),static_cast<LONG>(initialHeight)};
-    AdjustWindowRectExForDpi(&requested,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForSystem());
+    const DWORD windowStyle=EnvironmentEnabled("ART_VIEWER_LOCK_VIEWPORT")
+        ? (WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX) : WS_OVERLAPPEDWINDOW;
+    AdjustWindowRectExForDpi(&requested,windowStyle,FALSE,0,GetDpiForSystem());
     HWND window = CreateWindowExW(0, className, L"artEngine | QHWI PBR viewer",
-        WS_OVERLAPPEDWINDOW | WS_VISIBLE, 40, 40, requested.right-requested.left, requested.bottom-requested.top,
+        windowStyle | WS_VISIBLE, 40, 40, requested.right-requested.left, requested.bottom-requested.top,
         nullptr, nullptr, windowClass.hInstance, &cameraInput);
     if (!window) return false;
     if (!widthText && !heightText) ShowWindow(window,SW_MAXIMIZE);
@@ -179,6 +182,26 @@ bool RunGeometry(std::span<const float> positions,
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
         .setSize(instanceData.size_bytes()).setAutomaticBarriers(true)):nullptr;
     if(pbr&&!instanceBuffer)return false;
+    std::size_t maximumVisibleIds=0;
+    for(const auto& draw:pbrDraws)maximumVisibleIds+=draw.instance_count;
+    if(maximumVisibleIds>std::numeric_limits<std::uint32_t>::max())return false;
+    std::array<qre::RefCountPtr<qhwi::Buffer>,2> visibleIdBuffers;
+    qre::RefCountPtr<qhwi::Buffer> shadowIdentityIds;
+    std::vector<std::uint32_t> identityIds(instanceData.size());
+    for(std::size_t i=0;i<identityIds.size();++i)identityIds[i]=static_cast<std::uint32_t>(i);
+    if(pbr) {
+        for(auto& buffer:visibleIdBuffers) {
+            buffer=device->createBuffer(qhwi::BufferDesc().setName("visible_instance_ids")
+                .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
+                .setSize(maximumVisibleIds*sizeof(std::uint32_t)).setAutomaticBarriers(true));
+            if(!buffer)return false;
+        }
+        shadowIdentityIds=device->createBuffer(qhwi::BufferDesc().setName("shadow_instance_identity_ids")
+            .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
+            .setSize(identityIds.size()*sizeof(std::uint32_t)).setAutomaticBarriers(true));
+        if(!shadowIdentityIds)return false;
+    }
+
     if(pbr&&!instances.empty()) {sceneMinimum={-0.5f,-0.5f,-0.5f};sceneMaximum={0.5f,0.5f,0.5f};}
     qre::RefCountPtr<qhwi::DescriptorSetLayout> materialLayout;
     qhwi::PipelineLayoutDesc layoutDescription;
@@ -191,7 +214,7 @@ bool RunGeometry(std::span<const float> positions,
         qhwi::DescriptorSetLayoutDesc description;
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
-        description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex);
+        description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex);
         materialLayout = device->createDescriptorSetLayout(description);
         if (!materialLayout) return false;
         layoutDescription.addDescriptorSetLayout(materialLayout.Get());
@@ -245,7 +268,7 @@ bool RunGeometry(std::span<const float> positions,
         auto shadowPS=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"),ps.data(),ps.size());
         shadowMaterialLayout=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc()
             .addTexture(0,qhwi::ShaderStage_Pixel).addSampler(0,qhwi::ShaderStage_Pixel)
-            .addStructuredBuffer(6,qhwi::ShaderStage_Vertex));
+            .addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex));
         if(!shadowMaterialLayout)return false;
         shadowLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(shadowMaterialLayout.Get())
             .addPushConstantRange({.shaderRegister=1,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=80})
@@ -277,7 +300,9 @@ bool RunGeometry(std::span<const float> positions,
     if (!depthTexture) return false;
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
-    std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> materialSets,shadowMaterialSets;
+    using FrameMaterialSets=std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2>;
+    std::vector<FrameMaterialSets> materialSets;
+    std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> shadowMaterialSets;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
     auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
         .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
@@ -286,12 +311,15 @@ bool RunGeometry(std::span<const float> positions,
     upload->begin(); upload->beginTransferPass();
     upload->updateBuffer(vertexBuffer.Get(), 0, positions.data(), positions.size_bytes());
     upload->updateBuffer(indexBuffer.Get(), 0, indices.data(), indices.size_bytes());
-    if(pbr)upload->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());
+    if(pbr) {
+        upload->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());
+        upload->updateBuffer(shadowIdentityIds.Get(),0,identityIds.data(),identityIds.size()*sizeof(std::uint32_t));
+    }
     if (pbr) {
         if (!sampler) return false;
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
         std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
-        std::map<std::array<qhwi::Texture*,5>,qre::RefCountPtr<qhwi::DescriptorSet>> descriptorCache;
+        std::map<std::array<qhwi::Texture*,5>,FrameMaterialSets> descriptorCache;
         std::map<qhwi::Texture*,qre::RefCountPtr<qhwi::DescriptorSet>> casterDescriptorCache;
         for (const auto& draw : pbrDraws) {
             if(materialSets.size()%64==0) {
@@ -353,13 +381,19 @@ bool RunGeometry(std::span<const float> positions,
             set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
             auto existing=descriptorCache.find(textureKey);
             if(existing==descriptorCache.end()) {
-                auto descriptor=device->createDescriptorSet(set);
-                if(!descriptor)return false;
-                existing=descriptorCache.emplace(textureKey,descriptor).first;
+                FrameMaterialSets descriptors;
+                for(std::size_t slot=0;slot<descriptors.size();++slot) {
+                    auto frameSet=set;
+                    frameSet.addStructuredBuffer(7,visibleIdBuffers[slot].Get(),sizeof(std::uint32_t));
+                    descriptors[slot]=device->createDescriptorSet(frameSet);
+                    if(!descriptors[slot])return false;
+                }
+                existing=descriptorCache.emplace(textureKey,std::move(descriptors)).first;
             }
             materialSets.push_back(existing->second);
             shadowSet.addSampler(0,sampler.Get());
             shadowSet.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
+            shadowSet.addStructuredBuffer(7,shadowIdentityIds.Get(),sizeof(std::uint32_t));
             auto caster=casterDescriptorCache.find(textureKey[0]);
             if(caster==casterDescriptorCache.end()) {
                 auto descriptor=device->createDescriptorSet(shadowSet);
@@ -368,7 +402,7 @@ bool RunGeometry(std::span<const float> positions,
             }
             shadowMaterialSets.push_back(caster->second);
         }
-        std::cout<<"Shared descriptor sets: "<<descriptorCache.size()<<" receiver, "<<casterDescriptorCache.size()<<" caster\n";
+        std::cout<<"Shared descriptor sets: "<<descriptorCache.size()*2<<" receiver (two frame slots), "<<casterDescriptorCache.size()<<" caster\n";
         std::cout << "PBR prepared: " << materialSets.size() << " draws, " << materialTextures.size() << " textures (including defaults)\n";
     }
     upload->endTransferPass(); upload->end();
@@ -439,7 +473,7 @@ bool RunGeometry(std::span<const float> positions,
     }
     metrics.geometry_bytes=positions.size_bytes()+indices.size_bytes()+(pbr?instanceData.size_bytes():0);metrics.texture_bytes=materialTextureBytes;
 #else
-    struct { float shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
+    struct { std::size_t visible_instances=0,visible_batches=0,submitted_triangles=0;float cull_ms=0,shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
 #endif
     auto previousTick = std::chrono::steady_clock::now();
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> gpuQueries;
@@ -468,6 +502,34 @@ bool RunGeometry(std::span<const float> positions,
     if(capturePath&&!capturePath[0])capturePath=nullptr;
     qre::RefCountPtr<qhwi::Buffer> captureBuffer;
     unsigned captureWidth=0,captureHeight=0,capturePitch=0;
+    // Cache exact mesh-local bounds once, then transform them per primitive instance.
+    std::map<std::pair<std::uint32_t,std::uint32_t>,VisibilityBounds> localBoundsCache;
+    std::vector<VisibilityBounds> instanceBounds;
+    std::vector<VisibilityBatch> visibilityBatches;
+    instanceBounds.reserve(maximumVisibleIds);
+    for(const auto& draw:pbrDraws) {
+        const auto key=std::make_pair(draw.first_index,draw.index_count);
+        auto found=localBoundsCache.find(key);
+        if(found==localBoundsCache.end()) {
+            std::array<float,3> lo{1e30f,1e30f,1e30f},hi{-1e30f,-1e30f,-1e30f};
+            for(std::size_t i=draw.first_index;i<std::size_t(draw.first_index)+draw.index_count;++i)
+                for(unsigned d=0;d<3;++d) {
+                    const float value=positions[std::size_t(indices[i])*floatsPerVertex+d];
+                    lo[d]=std::min(lo[d],value);hi[d]=std::max(hi[d],value);
+                }
+            VisibilityBounds bounds;
+            for(unsigned d=0;d<3;++d){bounds.center[d]=(lo[d]+hi[d])*0.5f;bounds.extent[d]=(hi[d]-lo[d])*0.5f;}
+            found=localBoundsCache.emplace(key,bounds).first;
+        }
+        visibilityBatches.push_back({draw.first_instance,draw.instance_count,instanceBounds.size()});
+        for(std::size_t i=draw.first_instance;i<std::size_t(draw.first_instance)+draw.instance_count;++i)
+            instanceBounds.push_back(TransformVisibilityBounds(found->second,instanceData[i].values));
+    }
+    bool frustumCulling=true;
+    if(const auto* setting=std::getenv("ART_FRUSTUM_CULLING"))frustumCulling=std::strcmp(setting,"0")!=0;
+    std::vector<std::uint32_t> visibleIds;visibleIds.reserve(maximumVisibleIds);
+    std::vector<VisibilityRange> visibleRanges;
+    const bool lockCamera=EnvironmentEnabled("ART_VIEWER_LOCK_CAMERA");
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0, titleFrames=0;
     const bool shadowSelfTest=EnvironmentEnabled("ART_VIEWER_SHADOW_TEST");
@@ -529,7 +591,7 @@ bool RunGeometry(std::span<const float> positions,
                     input.forward=input.right=input.up=input.look_right=input.look_up=0;input.reset=false;
                 }
 #endif
-                camera.Update(input,step);
+                if(!lockCamera)camera.Update(input,step);
             }
             metrics.frame_ms=step*1000;metrics.width=pendingWidth;metrics.height=pendingHeight;
             const auto [cameraX,cameraY,cameraZ] = camera.position;
@@ -569,9 +631,23 @@ bool RunGeometry(std::span<const float> positions,
 #ifdef ART_VIEWER_TRACY
                 ZoneScopedN("Dear ImGui build");
 #endif
-                overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting);
+                overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting,frustumCulling);
             }
 #endif
+            const auto cullingStart=std::chrono::steady_clock::now();
+            {
+#ifdef ART_VIEWER_TRACY
+                ZoneScopedN("CPU frustum culling");
+#endif
+                SelectVisibleInstances(CameraFrustum(cameraConstants),visibilityBatches,instanceBounds,
+                    frustumCulling,visibleIds,visibleRanges);
+            }
+            metrics.cull_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-cullingStart).count();
+            metrics.visible_instances=visibleIds.size();metrics.visible_batches=0;metrics.submitted_triangles=0;
+            for(std::size_t draw=0;draw<visibleRanges.size();++draw) {
+                if(visibleRanges[draw].count)++metrics.visible_batches;
+                metrics.submitted_triangles+=std::size_t(pbrDraws[draw].index_count/3)*visibleRanges[draw].count;
+            }
 #ifdef ART_VIEWER_TRACY
             QHWI_GPU_NEWFRAME(queue.Get());
 #endif
@@ -585,6 +661,12 @@ bool RunGeometry(std::span<const float> positions,
                 return false;
             }
             frameCommandList->begin();
+            if(pbr&&!visibleIds.empty()) {
+                frameCommandList->beginTransferPass();
+                frameCommandList->updateBuffer(visibleIdBuffers[frameSlot].Get(),0,visibleIds.data(),visibleIds.size()*sizeof(std::uint32_t));
+                frameCommandList->endTransferPass();
+                frameCommandList->setState(visibleIdBuffers[frameSlot].Get(),qhwi::BufferState_VertexShader_StorageRead);
+            }
 #ifdef ART_VIEWER_UI
             if(!overlay.Upload(frameCommandList.Get(),frameSlot)) {queue->waitForIdle();DestroyWindow(window);return false;}
 #endif
@@ -680,14 +762,16 @@ bool RunGeometry(std::span<const float> positions,
                 });
                 for (const auto draw : drawOrder) {
                     const auto& material=pbrDraws[draw];
+                    const auto& visible=visibleRanges[draw];
+                    if(!visible.count)continue;
                     auto* selected=material.double_sided
                         ? (material.alpha_blend ? blendedPipeline.Get() : pipeline.Get())
                         : (material.alpha_blend ? culledBlendedPipeline.Get() : culledPipeline.Get());
                     frameCommandList->bindGraphicsPipeline(selected);
-                    frameCommandList->bindGraphicsDescriptorSet(materialSets[draw].Get());
-                    auto constants=material.material;constants[9]=std::bit_cast<float>(material.first_instance);
+                    frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
+                    auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
                     frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),2);
-                    frameCommandList->drawIndexed(int(material.index_count),int(material.instance_count),int(material.first_index),0,0);
+                    frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
 #ifdef ART_VIEWER_UI
@@ -723,6 +807,10 @@ bool RunGeometry(std::span<const float> positions,
             }
             metrics.present_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-presentStart).count();
 #ifdef ART_VIEWER_TRACY
+            TracyPlot("CPU culling ms",double(metrics.cull_ms));
+            TracyPlot("Visible instances",double(metrics.visible_instances));
+            TracyPlot("Visible batches",double(metrics.visible_batches));
+            TracyPlot("Submitted scene triangles",double(metrics.submitted_triangles));
             TracyPlot("Frame ms",double(metrics.frame_ms));
             TracyPlot("CPU record ms",double(metrics.record_ms));
             TracyPlot("Fence wait ms",double(metrics.fence_ms));
@@ -784,6 +872,10 @@ bool RunGeometry(std::span<const float> positions,
         DestroyWindow(window); return false;
     }
     if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy)\n";
+    std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
+    std::cout<<"Visibility: "<<metrics.visible_instances<<"/"<<maximumVisibleIds<<" instances, "
+        <<metrics.visible_batches<<"/"<<pbrDraws.size()<<" batches, "<<metrics.submitted_triangles
+        <<" scene triangles, culling="<<frustumCulling<<", CPU="<<metrics.cull_ms<<"ms\n";
     std::cout << "Performance metrics: record=" << metrics.record_ms << "ms, fence=" << metrics.fence_ms
         << "ms, present=" << metrics.present_ms << "ms, GPU=" << metrics.gpu_ms << "ms, shadow=" << metrics.shadow_ms << "ms, GPU timestamp valid=" << metrics.gpu_ready << "\n";
     const float measuredSeconds=std::chrono::duration<float>(std::chrono::steady_clock::now()-measurementStart).count();

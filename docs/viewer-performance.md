@@ -80,3 +80,12 @@ All three exited zero. Final sample: CPU record 0.2425 ms, fence wait 0.1869 ms,
 GPU render 0.4008 ms. These are short smoke measurements, not percentile benchmarks.
 An explicit VSync-on graphics-debug run also passed shadow readback and two resizes.
 Earlier uncapped instructions did not take effect on D3D12 before this fix.
+
+## City camera culling
+
+The multipart city now uses conservative per-instance CPU frustum culling and a
+QHWI-uploaded visible-ID list in Slang. A fixed 1920x1080, shadow-enabled W7800
+Release comparison improved from 38.02 to 54.27 FPS. See
+[Downtown West validation](downtownwest.md#camera-visibility) for counts, camera
+locks, capture equivalence and the remaining shadow-work bottleneck. The ImGui
+checkbox permits live comparison; this does not complete PERF-001.

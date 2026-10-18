@@ -6,18 +6,18 @@
 #include <vector>
 namespace art::qhwi_adapter {
 struct ViewerMetrics {
-    float shadow_ms=0;
+    float shadow_ms=0,cull_ms=0;
     float frame_ms=0, record_ms=0, fence_ms=0, present_ms=0, gpu_ms=0;
     bool gpu_ready=false,vsync=false;
     unsigned width=0,height=0;
-    std::size_t draws=0,vertices=0,triangles=0,textures=0,instances=0,submitted_triangles=0;
+    std::size_t draws=0,vertices=0,triangles=0,textures=0,instances=0,submitted_triangles=0,visible_instances=0,visible_batches=0;
     std::size_t geometry_bytes=0,texture_bytes=0;
 };
 class PerformanceOverlay {
 public:
     ~PerformanceOverlay();
     bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window);
-    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting);
+    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling);
     bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
     void Render(qhwi::CommandList* commands,std::size_t frameSlot);
     static bool HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook);

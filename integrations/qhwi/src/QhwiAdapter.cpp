@@ -316,7 +316,8 @@ bool RunGeometry(std::span<const float> positions,
     qhwi::CommandList* uploads[] = {upload.Get()}; queue->executeCommandLists(1, uploads); queue->waitForIdle();
 
     const auto* vsyncText=std::getenv("ART_VSYNC");
-    const bool vsync=!vsyncText || std::strcmp(vsyncText,"0")!=0;
+    const bool vsync=vsyncText && std::strcmp(vsyncText,"0")!=0;
+    std::cout<<"Presentation: VSync "<<(vsync?"ON":"OFF (uncapped)")<<"\n";
     auto swapchainDescription = qhwi::ext::SwapchainDesc()
         .setNumImages(2)
         .setName("artEngine_qhwi_swapchain")
@@ -368,6 +369,7 @@ bool RunGeometry(std::span<const float> positions,
     }
     std::cout << "Dear ImGui performance overlay initialized (QHWI)\n";
     ViewerMetrics metrics;
+    metrics.vsync=vsync;
     metrics.draws=pbrDraws.size();metrics.vertices=positions.size()/floatsPerVertex;
     metrics.triangles=indices.size()/3;metrics.textures=materialTextures.size();
     metrics.geometry_bytes=positions.size_bytes()+indices.size_bytes();metrics.texture_bytes=materialTextureBytes;
@@ -490,6 +492,9 @@ bool RunGeometry(std::span<const float> positions,
                 if(device->getTimerQueryTimeInSec(shadowQueries[frameSlot].Get(),queue.Get(),false,seconds))metrics.shadow_ms=seconds*1000;
             } else metrics.shadow_ms=0;
             metrics.gpu_ms+=metrics.shadow_ms;
+            // Retire completed queue references every frame. Reuse this slot's
+            // allocator only after its fence and timestamp reads have completed.
+            queue->reclaimResources();
             frameFences[frameSlot]->reset();
             const auto recordStart=std::chrono::steady_clock::now();
 #ifdef ART_VIEWER_UI
@@ -504,8 +509,9 @@ bool RunGeometry(std::span<const float> positions,
             QHWI_GPU_NEWFRAME(queue.Get());
 #endif
             swapchain->acquireNextImage();
-            frameLists[frameSlot] = device->createCommandList(queue.Get(),
-                {.name = "viewer_frame", .supportsAutomaticBarriers = true});
+            if(!frameLists[frameSlot])
+                frameLists[frameSlot] = device->createCommandList(queue.Get(),
+                    {.name = "viewer_frame", .supportsAutomaticBarriers = true});
             auto& frameCommandList=frameLists[frameSlot];
             if (!frameCommandList) {
                 DestroyWindow(window);

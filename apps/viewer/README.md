@@ -73,7 +73,7 @@ the GPU from 64 bytes of camera constants per frame; two fence-protected frame
 slots replace per-frame queue-idle waits. Filtering uses supported anisotropy.
 See [measured validation](../../docs/viewer-performance.md) for results and launch
 settings. `ART_VIEWER_WIDTH`/`ART_VIEWER_HEIGHT` override the initial client size;
-`ART_VSYNC=0` permits uncapped frame-rate measurement.
+Presentation defaults to uncapped; `ART_VSYNC=1` opts into VSync. The overlay reports the selected mode.
 
 ## Performance overlay and Tracy
 

@@ -80,6 +80,7 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::SetNextWindowBgAlpha(0.94f);
     ImGui::Begin("artEngine | Performance");
     ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
+    ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
     ImGui::Text("%.1f FPS | %.2f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
     ImGui::PlotLines("Frame ms",history_.data(),int(history_.size()),int(cursor_),nullptr,0,50,ImVec2(0,80*dpi_));
     ImGui::Checkbox("Freeze chart",&freeze_);

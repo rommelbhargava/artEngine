@@ -479,6 +479,8 @@ void qhwi::ext::DxgiSwapchain::init(D3dDevice* device, D3dCommandQueue* commandQ
     QHWI_ASSERT(commandQueue);
     m_commandQueue = commandQueue;
     m_autoBarrier = desc.automaticBarriers;
+    m_vsync = desc.vsync;
+    m_allowTearing = (dsDesc.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0;
 
     auto factory = m_device->getD3dContext()->getFactory();
     QHWI_ASSERT(factory);
@@ -614,7 +616,14 @@ void qhwi::ext::DxgiSwapchain::acquireNextImage()
 void qhwi::ext::DxgiSwapchain::presentImage(CommandQueue*)
 {
     QHWI_PROFILE_SCOPE_NAMED_COLOR("DxgiSwapchain::presentImage", QHWI_COLOR_GRAPHICS);
-    V(m_swapchain->Present(1, 0));
+    UINT flags = 0;
+    if (!m_vsync && m_allowTearing)
+    {
+        BOOL fullscreen = FALSE;
+        V(m_swapchain->GetFullscreenState(&fullscreen, nullptr));
+        if (!fullscreen) flags = DXGI_PRESENT_ALLOW_TEARING;
+    }
+    V(m_swapchain->Present(m_vsync ? 1 : 0, flags));
 }
 
 void qhwi::ext::DxgiSwapchain::present(UINT syncInterval, UINT flags)

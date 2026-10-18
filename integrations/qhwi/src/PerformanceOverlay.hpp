@@ -8,7 +8,7 @@ namespace art::qhwi_adapter {
 struct ViewerMetrics {
     float shadow_ms=0;
     float frame_ms=0, record_ms=0, fence_ms=0, present_ms=0, gpu_ms=0;
-    bool gpu_ready=false;
+    bool gpu_ready=false,vsync=false;
     unsigned width=0,height=0;
     std::size_t draws=0,vertices=0,triangles=0,textures=0;
     std::size_t geometry_bytes=0,texture_bytes=0;

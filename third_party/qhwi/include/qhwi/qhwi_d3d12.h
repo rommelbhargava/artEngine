@@ -189,6 +189,8 @@ protected:
     uint32_t m_numSwapchainImages = 0;
     DXGI_FORMAT m_colorFormat = DXGI_FORMAT_UNKNOWN;
     bool m_autoBarrier = false;
+    bool m_vsync = true;
+    bool m_allowTearing = false;
     CommandQueue* m_commandQueue = nullptr;
 };
 } // namespace ext

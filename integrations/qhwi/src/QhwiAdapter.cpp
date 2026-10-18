@@ -77,7 +77,18 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={}) noexcept {
+    if(localLights.size()>64)return false;
+    for(const auto& light:localLights) {
+        const auto& v=light.values;
+        for(float f:v)if(!std::isfinite(f))return false;
+        if(v[3]<=0||v[3]*v[3]<=0||!std::isfinite(v[3]*v[3])||v[7]<0||v[14]<=0||
+           v[4]<0||v[5]<0||v[6]<0||(v[13]!=0&&v[13]!=1))return false;
+        if(v[13]==1) {
+            const float length=v[8]*v[8]+v[9]*v[9]+v[10]*v[10];
+            if(std::abs(length-1)>0.001f||v[11]<0||v[12]>1||v[12]<=v[11])return false;
+        }
+    }
     const bool pbr = !pbrDraws.empty();
     const std::size_t floatsPerVertex = pbr ? (instances.empty()?21:12) : fly ? 10 : lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
@@ -163,6 +174,8 @@ bool RunGeometry(std::span<const float> positions,
     auto vertexShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"), vertexDxil.data(), vertexDxil.size());
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
     LightingControls lighting;
+    lighting.local_count=localLights.size();
+    if(const auto* enabled=std::getenv("ART_LOCAL_LIGHTS"))lighting.local_points=lighting.local_spots=std::strcmp(enabled,"0")!=0;
     if(const auto* enabled=std::getenv("ART_SHADOWS"))lighting.shadows=std::strcmp(enabled,"0")!=0;
     const auto requiredShadowSupport=qhwi::FormatSupport_DepthStencilAttachment|qhwi::FormatSupport_SampledImage;
     const bool shadowSupported=(device->queryFormatSupport(qhwi::Format::eD32Float)&requiredShadowSupport)==requiredShadowSupport;
@@ -182,6 +195,12 @@ bool RunGeometry(std::span<const float> positions,
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
         .setSize(instanceData.size_bytes()).setAutomaticBarriers(true)):nullptr;
     if(pbr&&!instanceBuffer)return false;
+    const PbrLocalLight emptyLight;
+    const auto uploadLights=localLights.empty()?std::span<const PbrLocalLight>(&emptyLight,1):localLights;
+    auto localLightBuffer=pbr?device->createBuffer(qhwi::BufferDesc().setName("local_lights")
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
+        .setSize(uploadLights.size_bytes()).setAutomaticBarriers(true)):nullptr;
+    if(pbr&&!localLightBuffer)return false;
     std::size_t maximumVisibleIds=0;
     for(const auto& draw:pbrDraws)maximumVisibleIds+=draw.instance_count;
     if(maximumVisibleIds>std::numeric_limits<std::uint32_t>::max())return false;
@@ -210,11 +229,12 @@ bool RunGeometry(std::span<const float> positions,
     if(pbr) layoutDescription.addPushConstantRange({.shaderRegister=1,.registerSpace=0,
         .shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.offset=0,.size=80});
     if(pbr)layoutDescription.addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=48});
+    if(pbr)layoutDescription.addPushConstantRange({.shaderRegister=3,.shaderStages=qhwi::ShaderStage_Pixel,.size=16});
     if (pbr) {
         qhwi::DescriptorSetLayoutDesc description;
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
-        description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex);
+        description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex).addStructuredBuffer(8,qhwi::ShaderStage_Pixel);
         materialLayout = device->createDescriptorSetLayout(description);
         if (!materialLayout) return false;
         layoutDescription.addDescriptorSetLayout(materialLayout.Get());
@@ -313,6 +333,7 @@ bool RunGeometry(std::span<const float> positions,
     upload->updateBuffer(indexBuffer.Get(), 0, indices.data(), indices.size_bytes());
     if(pbr) {
         upload->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());
+        upload->updateBuffer(localLightBuffer.Get(),0,uploadLights.data(),uploadLights.size_bytes());
         upload->updateBuffer(shadowIdentityIds.Get(),0,identityIds.data(),identityIds.size()*sizeof(std::uint32_t));
     }
     if (pbr) {
@@ -379,6 +400,7 @@ bool RunGeometry(std::span<const float> positions,
             set.addSampler(0,sampler.Get());
             set.addTexture(5,shadowTexture.Get());
             set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
+            set.addStructuredBuffer(8,localLightBuffer.Get(),sizeof(PbrLocalLight));
             auto existing=descriptorCache.find(textureKey);
             if(existing==descriptorCache.end()) {
                 FrameMaterialSets descriptors;
@@ -750,7 +772,12 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
             if (fly) frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
-            if(pbr) frameCommandList->pushGraphicsConstants(layout.Get(),lightConstants.data(),1);
+            if(pbr) {
+                frameCommandList->pushGraphicsConstants(layout.Get(),lightConstants.data(),1);
+                const std::array<float,4> localSettings{static_cast<float>(localLights.size()),lighting.local_points?1.f:0.f,
+                    lighting.local_spots?1.f:0.f,lighting.local_gain};
+                frameCommandList->pushGraphicsConstants(layout.Get(),localSettings.data(),3);
+            }
             if (pbr) {
                 for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                     const auto& center=drawCenters[draw];
@@ -807,6 +834,8 @@ bool RunGeometry(std::span<const float> positions,
             }
             metrics.present_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-presentStart).count();
 #ifdef ART_VIEWER_TRACY
+            TracyPlot("Local light count",double(localLights.size()));
+            TracyPlot("Local light gain",double(lighting.local_gain));
             TracyPlot("CPU culling ms",double(metrics.cull_ms));
             TracyPlot("Visible instances",double(metrics.visible_instances));
             TracyPlot("Visible batches",double(metrics.visible_batches));
@@ -873,6 +902,7 @@ bool RunGeometry(std::span<const float> positions,
     }
     if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy)\n";
     std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
+    std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<"\n";
     std::cout<<"Visibility: "<<metrics.visible_instances<<"/"<<maximumVisibleIds<<" instances, "
         <<metrics.visible_batches<<"/"<<pbrDraws.size()<<" batches, "<<metrics.submitted_triangles
         <<" scene triangles, culling="<<frustumCulling<<", CPU="<<metrics.cull_ms<<"ms\n";
@@ -901,7 +931,7 @@ bool RunClearFrame() noexcept {
 }
 
 bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes) noexcept {
+                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights) noexcept {
     if (vertices.empty() || vertices.size()%21 || draws.empty()) return false;
     for (const auto index : indices) if (index>=vertices.size()/21) return false;
     for (const auto& draw : draws) {
@@ -917,11 +947,11 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
         std::copy_n(vertices.begin()+offset+16,3,draw.material.begin()+4);
         draw.material[7]=vertices[offset+19];draw.material[8]=vertices[offset+20];
     }
-    return RunGeometry(vertices,indices,true,true,prepared,passes);
+    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights);
 }
 
 bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std::uint32_t> indices,
-    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes) noexcept {
+    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights) noexcept {
     if(vertices.empty()||vertices.size()%12||indices.empty()||draws.empty()||instances.empty())return false;
     if(vertices.size_bytes()>0xffffffffull){std::cerr<<"Scene vertex view exceeds 4 GiB; partitioning required\n";return false;}
     for(auto index:indices)if(index>=vertices.size()/12)return false;
@@ -929,7 +959,7 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
         if(!draw.index_count||draw.first_index>indices.size()||draw.index_count>indices.size()-draw.first_index||
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
     if(passes.size()!=2||passes[0]!=PbrFramePass::DirectionalShadow||passes[1]!=PbrFramePass::Scene)return false;
-    return RunGeometry(vertices,indices,true,true,draws,passes,instances);
+    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights);
 }
 
 bool RunBufferRoundTrip() noexcept {

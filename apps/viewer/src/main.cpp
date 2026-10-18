@@ -2,6 +2,7 @@
 #include <art/asset-importers/GltfImporter.hpp>
 #include <art/renderer/RenderScene.hpp>
 #include <art/renderer/LightingPlan.hpp>
+#include <art/renderer/LocalLighting.hpp>
 #include "SceneLoader.hpp"
 #include <algorithm>
 #include <array>
@@ -29,6 +30,24 @@ std::vector<float> MakePreviewVertices(const std::vector<float>& source, const s
     }
     return preview;
 }
+// Explicit preview fixtures, not inferred glTF lights. Values use normalized scene units.
+std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city) {
+    using namespace art::renderer;
+    LocalLight point,spot;spot.type=LocalLightType::Spot;
+    point.color={1,0.45f,0.12f};spot.color={0.2f,0.5f,1};
+    if(city) {
+        point.position={-0.0695f,-0.0043f,-0.131f};point.range=.012f;point.intensity=0.000004f;point.min_distance=.0001f;
+        spot.position={-0.0715f,-0.003f,-0.133f};spot.direction={0,-1,0};spot.range=.012f;spot.intensity=.000015f;spot.min_distance=.0001f;
+    } else {
+        point.position={-.15f,.05f,0};point.range=1;point.intensity=.15f;
+        spot.position={.2f,.35f,0};spot.direction={-.2f,-1,0};spot.range=1;spot.intensity=.3f;
+    }
+    const std::array source{point,spot};
+    auto packed=PackLocalLights(source);
+    std::vector<art::qhwi_adapter::PbrLocalLight> lights;
+    if(packed)for(const auto& light:packed.Value())lights.push_back({light.values});
+    return lights;
+}
 } // namespace
 
 int main() {
@@ -45,7 +64,7 @@ int main() {
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Directional shadow"?
             art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
-            scene.Value().draws,scene.Value().instances,passes)?0:1;
+            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true))?0:1;
     }
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
@@ -96,7 +115,7 @@ int main() {
     std::vector<art::qhwi_adapter::PbrFramePass> passes;
     for(const auto& pass:lighting.Value().passes)
         passes.push_back(pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
-    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes)) {
+    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false))) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

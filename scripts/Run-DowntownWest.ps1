@@ -5,7 +5,8 @@ param(
     [uint32]$DurationMs = 0,
     [switch]$VSync,
     [switch]$NoShadows,
-    [switch]$NoCulling
+    [switch]$NoCulling,
+    [switch]$NoLocalLights
 )
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
@@ -20,6 +21,7 @@ $settings = @{
     ART_VIEWER_CAMERA = '-0.06974,-0.00514,-0.12833,0,-5'
     ART_VIEWER_MOVE_SPEED = '0.0015'
     ART_VSYNC = $(if ($VSync) {'1'} else {'0'})
+    ART_LOCAL_LIGHTS = $(if ($NoLocalLights) {'0'} else {'1'})
     ART_FRUSTUM_CULLING = $(if ($NoCulling) {'0'} else {'1'})
     ART_SHADOWS = $(if ($NoShadows) {'0'} else {'1'})
     ART_VIEWER_LOCK_CAMERA = $null

@@ -8,6 +8,22 @@ Texture2D<float4> normalMap : register(t2);
 Texture2D<float4> occlusionMap : register(t3);
 Texture2D<float4> emissiveMap : register(t4);
 SamplerState materialSampler : register(s0);
+struct LocalLightData {float4 positionRange,colorIntensity,directionOuter,coneTypeMinimum;};
+StructuredBuffer<LocalLightData> localLights : register(t8);
+cbuffer LocalLightingSettings : register(b3) {float4 localSettings;};
+float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness) {
+    const float3 sum=v+l;
+    const float3 h=sum*rsqrt(max(dot(sum,sum),1e-12));
+    const float nl=saturate(dot(n,l)),nv=max(saturate(dot(n,v)),1e-4);
+    const float nh=saturate(dot(n,h)),vh=saturate(dot(v,h));
+    const float alpha=roughness*roughness,a2=alpha*alpha;
+    const float denominator=nh*nh*(a2-1)+1;
+    const float distribution=a2/max(3.14159265*denominator*denominator,1e-7);
+    const float visibility=0.5/max(nl*sqrt(nv*nv*(1-a2)+a2)+nv*sqrt(nl*nl*(1-a2)+a2),1e-5);
+    const float3 f0=lerp(float3(0.04),base,metallic);
+    const float3 fresnel=f0+(1-f0)*pow(1-vh,5);
+    return ((1-fresnel)*(1-metallic)*base/3.14159265+distribution*visibility*fresnel)*nl;
+}
 struct VertexInput {
     float3 position : POSITION;
     float3 normal : NORMAL;
@@ -71,21 +87,32 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     }
     float3 v=normalize(-input.viewPosition);
     float3 l=normalize(ToView(sunDirectionAndIntensity.xyz));
-    float3 h=normalize(v+l);
-    float nl=saturate(dot(n,l)), nv=max(saturate(dot(n,v)),1e-4);
-    float nh=saturate(dot(n,h)), vh=saturate(dot(v,h));
-    float alpha=roughness*roughness, a2=alpha*alpha;
-    float denominator=nh*nh*(a2-1.0)+1.0;
-    float distribution=a2/max(3.14159265*denominator*denominator,1e-7);
-    float visibility=0.5/max(nl*sqrt(nv*nv*(1.0-a2)+a2)+nv*sqrt(nl*nl*(1.0-a2)+a2),1e-5);
-    float3 f0=lerp(float3(0.04),base.rgb,metallic);
-    float3 fresnel=f0+(1.0-f0)*pow(1.0-vh,5.0);
-    float3 diffuse=(1.0-fresnel)*(1.0-metallic)*base.rgb/3.14159265;
-    float3 specular=distribution*visibility*fresnel;
+    float nl=saturate(dot(n,l));
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
     // Ambient is a fixed preview approximation; environment IBL remains a separate feature.
-    float3 radiance=(diffuse+specular)*nl*sunDirectionAndIntensity.w*ShadowVisibility(input.shadowPosition,nl)
+    float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.shadowPosition,nl)
         +base.rgb*(1.0-metallic)*shadowSettings.z*ao;
+    // Keep the zero-local-light path identical to directional-only shading.
+    [loop] for(uint i=0;i<min(uint(localSettings.x),64u);++i) {
+        const LocalLightData light=localLights[i];
+        const bool spot=light.coneTypeMinimum.y>0.5;
+        if((spot?localSettings.z:localSettings.y)<0.5||localSettings.w<=0)continue;
+        const float3 toLight=ToView(light.positionRange.xyz-cameraPositionAndAspect.xyz)-input.viewPosition;
+        const float distanceSquared=dot(toLight,toLight);
+        const float rangeSquared=light.positionRange.w*light.positionRange.w;
+        if(distanceSquared>=rangeSquared)continue;
+        const float3 direction=toLight*rsqrt(max(distanceSquared,1e-20));
+        const float ratio=distanceSquared/rangeSquared;
+        const float window=saturate(1-ratio*ratio);
+        float attenuation=window*window/max(distanceSquared,light.coneTypeMinimum.z);
+        if(spot) {
+            const float cosine=dot(-direction,ToView(light.directionOuter.xyz));
+            const float cone=saturate((cosine-light.directionOuter.w)/(light.coneTypeMinimum.x-light.directionOuter.w));
+            attenuation*=cone*cone*(3-2*cone);
+        }
+        radiance+=DirectBrdf(n,v,direction,base.rgb,metallic,roughness)*light.colorIntensity.rgb*
+            (light.colorIntensity.w*attenuation*localSettings.w);
+    }
     radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*materialEmissiveAndMode.xyz;
     float3 mapped=radiance/(1.0+radiance);
     return float4(EncodeSrgb(mapped.r),EncodeSrgb(mapped.g),EncodeSrgb(mapped.b),materialEmissiveAndMode.w > 1.5 ? base.a : 1.0);

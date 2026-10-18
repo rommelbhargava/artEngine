@@ -38,3 +38,7 @@ controls and PBR passes remain REN-001 work.
 The viewer now has world-space sun controls, filtered directional shadows and
 per-pass Tracy timing. See [lighting implementation and verification](../../docs/viewer-lighting.md).
 REN-002 remains open for cascades, point/spot lights and environment lighting.
+
+Point/spot descriptions and normalized packing are in `LocalLighting.hpp`; see
+[local lighting contract](../../docs/local-lighting.md). QHWI transport is composed
+by the viewer app, preserving the renderer/adapter dependency boundary.

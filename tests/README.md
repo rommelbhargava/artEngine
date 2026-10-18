@@ -72,3 +72,11 @@ cmake --build out/build/windows-gltf-qhwi --config Release --target art_qhwi_fru
 Its 20,048 checks cover clip planes, transformed AABBs, a direct clip-space oracle
 and stable visible-ID compaction. Real-device culling/shadow/resize validation and
 city capture comparison are documented in [Downtown West](../docs/downtownwest.md).
+
+## Local lighting checks
+
+`art_local_lighting_check` validates renderer light packing and attenuation without
+creating a GPU device. The explicitly built `art_local_lighting_gpu_check` and
+`scripts/Test-LocalLighting.ps1` exercise real QHWI readback and compare six modes.
+The GPU fixture is excluded from headless runs. See
+[local lighting validation](../docs/local-lighting.md#validation) for commands.

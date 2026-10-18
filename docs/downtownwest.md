@@ -20,7 +20,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-DowntownWe
 The launcher sets the street-level camera, a suitable fly speed, 1920x1080 client
 size, directional shadows and uncapped presentation. It runs until the window
 closes and restores the caller's environment afterward. Options include
--NoShadows, -NoCulling, -VSync, -Width 2560 -Height 1440, -DurationMs 10000 and -ScenePath.
+-NoShadows, -NoCulling, -NoLocalLights, -VSync, -Width 2560 -Height 1440, -DurationMs 10000 and -ScenePath.
 Loading progress is printed per ten parts and shown in the window during material
 preparation. The exported sky and terrain remain in the scene.
 
@@ -159,5 +159,7 @@ streaming, LOD, occlusion culling, per-instance transparent sorting and
 renderer-owned reusable packet derivation remain open. Shadow caster culling and hierarchical visibility acceleration also
 remain open. The scene is much larger than Sponza and its FPS should not
 be compared with the 1,924 FPS uncapped Sponza smoke result as equivalent workloads.
-Point/spot lights, clustered lighting, cascaded shadows and environment IBL remain
-separate backlog work.
+Point/spot preview fixtures are now available; see [local lighting](local-lighting.md).
+Authored light import, clustered lighting, local shadows, cascaded sun shadows and
+environment IBL remain separate backlog work. The historical culling comparison
+above predates local lights; it is not a benchmark of the updated lighting path.

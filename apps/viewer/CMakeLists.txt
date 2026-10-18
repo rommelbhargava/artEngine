@@ -36,3 +36,21 @@ if(ART_ENABLE_GLTF_IMPORTER)
         add_test(NAME art.viewer_scene_check COMMAND art_viewer_scene_check)
     endif()
 endif()
+
+# Explicit real-device fixture; never silently included in headless CTest runs.
+add_executable(art_local_lighting_gpu_check EXCLUDE_FROM_ALL ../../tests/local_lighting_gpu_check.cpp)
+target_link_libraries(art_local_lighting_gpu_check PRIVATE art_renderer art_qhwi_adapter)
+
+if(ART_ENABLE_QHWI AND WIN32)
+    add_custom_command(TARGET art_local_lighting_gpu_check POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ART_QHWI_RUNTIME_ROOT}/Microsoft.Direct3D.D3D12.1.618.4/build/native/bin/x64/D3D12Core.dll"
+            "$<TARGET_FILE_DIR:art_local_lighting_gpu_check>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ART_QHWI_RUNTIME_ROOT}/Microsoft.Direct3D.D3D12.1.618.4/build/native/bin/x64/d3d12SDKLayers.dll"
+            "$<TARGET_FILE_DIR:art_local_lighting_gpu_check>"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${ART_QHWI_RUNTIME_ROOT}/WinPixEventRuntime.1.0.231030001/bin/x64/WinPixEventRuntime.dll"
+            "$<TARGET_FILE_DIR:art_local_lighting_gpu_check>"
+    )
+endif()

@@ -55,3 +55,6 @@ Update module guides and affected tickets when changing an interface. Supersede 
 [SCENE-001 validation](scene-validation.md) records the headless authoritative scene, hierarchy/transform behavior and incremental change journal.
 
 [CMD-001 validation](command-validation.md) records the shared headless command schema, validation and undo/replay behavior.
+
+[LIGHT-001 point/spot lighting](local-lighting.md) records the renderer-owned light
+contract, QHWI/Slang integration, controls and Debug/Release GPU validation.

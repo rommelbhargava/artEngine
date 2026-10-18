@@ -110,6 +110,13 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
 #else
     ImGui::TextUnformatted("Tracy: disabled in this build");
 #endif
+    if(ImGui::CollapsingHeader("Local lights",ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Text("Demo point/spot lights: %zu / 64",lighting.local_count);
+        ImGui::Checkbox("Point lights",&lighting.local_points);
+        ImGui::Checkbox("Spot lights",&lighting.local_spots);
+        ImGui::SliderFloat("Local light gain",&lighting.local_gain,0,10);
+        ImGui::TextWrapped("Inverse-square falloff with smooth range and cone boundaries. Local shadows and clustered culling are separate tasks.");
+    }
     if(ImGui::CollapsingHeader("Directional lighting",ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Checkbox("Shadows (2048, 3x3 PCF)",&lighting.shadows);
         ImGui::SliderFloat("Sun azimuth",&lighting.azimuth,-180,180,"%.1f deg");

@@ -4,7 +4,9 @@
 #include <cmath>
 namespace art::qhwi_adapter {
 struct LightingControls {
-    bool shadows=true;
+    bool shadows=true,local_points=true,local_spots=true;
+    std::size_t local_count=0;
+    float local_gain=1;
     float azimuth=35, elevation=55, intensity=3, ambient=0.08f, bias=0.001f;
 };
 using LightVector=std::array<float,3>;

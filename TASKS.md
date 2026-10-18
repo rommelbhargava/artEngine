@@ -62,6 +62,13 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [SCENE-001](#scene-001) | M4 | P0 | Done | ASSET-001 | scene-core | Implement authoritative scene |
 | [REN-001](#ren-001) | M4 | P0 | In Progress | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
 | [REN-002](#ren-002) | M4 | P0 | In Progress | REN-001 | renderer | Add lights and basic shadows |
+| [LIGHT-001](#light-001) | M4 | P1 | Done | REN-001 (PBR preview validated) | renderer | Validated point/spot lighting baseline |
+| [LIGHT-002](#light-002) | M4 | P1 | Backlog | LIGHT-001, RG-002 | renderer | GPU clustered light assignment |
+| [LIGHT-003](#light-003) | M4 | P1 | Backlog | REN-001 | renderer | HDR environment IBL |
+| [LIGHT-004](#light-004) | M4 | P1 | Backlog | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
+| [LIGHT-005](#light-005) | M4 | P2 | Backlog | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
+| [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
+| [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
@@ -785,3 +792,89 @@ Acceptance criteria:
 - quality and total latency are compared against baseline before enabling by default.
 
 Evidence: Pending implementation and recorded verification.
+
+## Lighting work breakdown
+
+These child tasks refine REN-002 and lighting extensions. The existing PBR viewer
+permits baseline implementation to overlap unfinished REN-001 work; it does not
+waive the parent renderer/runtime acceptance gates. Statuses here refer to each
+bounded deliverable, not the completion of all lighting.
+
+### LIGHT-001
+
+**Validated point and spot lighting baseline**
+
+Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
+
+Dependencies: REN-001 PBR preview validated; safe overlap with remaining cache/graph work.
+
+Acceptance criteria:
+
+- Renderer owns backend-independent point/spot descriptions and validated packing.
+- Coordinate normalization preserves inverse-square illumination; range/cone limits are smooth and finite at the source.
+- QHWI uploads the packed list; Slang evaluates the same GGX BRDF for sun and local lights.
+- A bounded 64-light baseline rejects invalid input and exposes point/spot toggles and gain in ImGui.
+- Debug/Release CPU checks and GPU fixtures distinguish point, spot, disabled and range/cone exclusion cases.
+- Preview lights are explicitly identified as fixtures; asset-authored glTF light import and local-light shadows remain separate work.
+
+Evidence: Debug/Release builds and 30 CPU checks pass. Six QHWI D3D12 GPU fixture modes pass in both configurations on AMD Radeon PRO W7800 with graphics debugging enabled: red point and blue spot contributions are isolated; range, cone and disabled outputs match baseline outside the overlay. Sponza shadow readback/toggle and two resizes pass. The full 747-part city rendered with two explicit preview lights and exited zero; its GPU capture was visually inspected. See docs/local-lighting.md and scripts/Test-LocalLighting.ps1. Parent REN-002 remains In Progress.
+
+### LIGHT-002
+
+**GPU clustered light assignment**
+
+Milestone: M4 · Priority: P1 · Status: Backlog · Owner: renderer.
+
+Dependencies: LIGHT-001, RG-002.
+
+Acceptance criteria: Renderer declares cluster resources/passes; QHWI compute builds depth-sliced cell lists; overflow has a correct fallback; empty/near-plane/intersecting lights match the baseline image; Tracy measures assignment and shading at multiple light counts.
+
+### LIGHT-003
+
+**HDR environment IBL**
+
+Milestone: M4 · Priority: P1 · Status: Backlog · Owner: renderer.
+
+Dependencies: REN-001.
+
+Acceptance criteria: Linear HDR loading, diffuse irradiance and GGX prefiltered specular/BRDF integration are supported; environment rotation/exposure are controllable; dielectric/metal roughness fixtures match reference; resource work is represented in the graph.
+
+### LIGHT-004
+
+**Cascaded sun shadows, caster culling and caching**
+
+Milestone: M4 · Priority: P1 · Status: Backlog · Owner: renderer.
+
+Dependencies: REN-002.
+
+Acceptance criteria: Stable cascade fitting/splits/blends; conservative offscreen caster selection; cache invalidation for moving casters and sun; resize/camera motion and alpha-cutout regressions; measured shadow cost and quality. Cascades are the first implementation; virtual shadow maps are an optional later ADR, not an implied requirement.
+
+### LIGHT-005
+
+**LTC area lights**
+
+Milestone: M4 · Priority: P2 · Status: Backlog · Owner: renderer.
+
+Dependencies: LIGHT-001, LIGHT-002.
+
+Acceptance criteria: Rectangular emitters with documented LTC table provenance, validated roughness/view extremes and clustered bounds; reference comparison; area-light shadowing explicitly scoped separately.
+
+### LIGHT-006
+
+**Dynamic diffuse GI evaluation**
+
+Milestone: M7 · Priority: P2 · Status: Backlog · Owner: renderer.
+
+Dependencies: LIGHT-003, LIGHT-004, STREAM-001.
+
+Acceptance criteria: ADR selects probe/tracing path after QHWI capability checks; moving-light and occluder fixtures demonstrate bounce light, leakage and update latency; update budgets and memory are measured; unsupported devices retain the IBL fallback.
+
+### LIGHT-007
+
+**Optional stochastic ray-traced lighting evaluation**
+
+Milestone: M8 · Priority: P2 · Status: Backlog · Owner: renderer.
+
+Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
+
+Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.

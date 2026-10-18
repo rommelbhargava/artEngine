@@ -20,6 +20,11 @@ namespace art::qhwi_adapter {
 // wheel adjusts speed, arrows look, R resets and Escape releases capture.
 [[nodiscard]] bool RunIndexedFlyGeometry(std::span<const float> vertices,
                                          std::span<const std::uint32_t> indices) noexcept;
+// Backend-neutral transport, four float4 rows: position/range, linear RGB/intensity,
+// normalized emission direction/cosOuter, cosInner/spotFlag/minDistanceSquared/pad.
+// Positions/ranges/intensities must already use the same normalization as geometry.
+struct PbrLocalLight {std::array<float,16> values{};};
+static_assert(sizeof(PbrLocalLight)==64);
 enum class PbrFramePass { DirectionalShadow, Scene };
 struct PbrDraw {
     std::uint32_t first_index = 0, index_count = 0;
@@ -37,12 +42,13 @@ struct PbrInstance {
 // emissive RGB, alphaMode/cutoff (21 floats). Textures bind per draw.
 // Pass order is DirectionalShadow then Scene; an empty span selects that default.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}) noexcept;
+                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}) noexcept;
 // Mesh-local XYZ, normal XYZ, linear RGBA, UV (12 floats), shared by instances.
 // World rows must already include common scene normalization.
 [[nodiscard]] bool RunInstancedPbrGeometry(std::span<const float> vertices,
     std::span<const std::uint32_t> indices,std::span<const PbrDraw> draws,
-    std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes) noexcept;
+    std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,
+    std::span<const PbrLocalLight> lights = {}) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 
 } // namespace art::qhwi_adapter

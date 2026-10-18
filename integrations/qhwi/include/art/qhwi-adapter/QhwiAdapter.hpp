@@ -25,9 +25,13 @@ namespace art::qhwi_adapter {
 // Backend-neutral transport, four float4 rows: position/range, linear RGB/intensity,
 // normalized emission direction/cosOuter, cosInner/spotFlag/minDistanceSquared/pad.
 // Positions/ranges/intensities must already use the same normalization as geometry.
+// Rectangle alternative: half-U in values[8..10], half-V in [12..14], tag=2 in [15].
+// Its radius includes range + half-diagonal; intensity is unchanged linear radiance.
 struct PbrLocalLight {std::array<float,16> values{};};
 static_assert(sizeof(PbrLocalLight)==64);
 // Neutral transport of renderer-owned dimensions; no renderer dependency here.
+// Two borrowed 64x64 RGBA fit tables; uploaded behind the 64 light records.
+struct PbrLtcTables {std::span<const float> matrix,amplitude;};
 struct PbrClusterGrid {std::uint32_t columns=16,rows=9,slices=24,capacity=16;};
 // Borrowed linear RGBA32F startup data. No SDK or renderer-owned types cross here.
 struct PbrEnvironmentImage {unsigned width=0,height=0;std::span<const float> pixels;};
@@ -80,13 +84,13 @@ struct PbrInstance {
 // An optional ClusterAssignment precedes DirectionalShadow then Scene.
 // An empty span selects the baseline without clustering.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}, const PbrShadowPlanner& shadows = {}) noexcept;
+                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}, const PbrShadowPlanner& shadows = {}, const PbrLtcTables& ltc = {}) noexcept;
 // Mesh-local XYZ, normal XYZ, linear RGBA, UV (12 floats), shared by instances.
 // World rows must already include common scene normalization.
 [[nodiscard]] bool RunInstancedPbrGeometry(std::span<const float> vertices,
     std::span<const std::uint32_t> indices,std::span<const PbrDraw> draws,
     std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,
-    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}, const PbrShadowPlanner& shadows = {}) noexcept;
+    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}, const PbrEnvironment& environment = {}, const PbrShadowPlanner& shadows = {}, const PbrLtcTables& ltc = {}) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 [[nodiscard]] bool RunFrameMemoryCheck() noexcept;
 

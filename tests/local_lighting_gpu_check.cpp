@@ -1,4 +1,6 @@
 #include <art/renderer/LocalLighting.hpp>
+#include <art/renderer/Ltc.hpp>
+#include <iomanip>
 #include <art/renderer/Environment.hpp>
 #include <art/renderer/CascadedShadows.hpp>
 #include <art/renderer/ClusteredLighting.hpp>
@@ -46,6 +48,16 @@ int main() {
             sample.range=1.1f;sample.intensity=.03f;sample.color={.4f,.7f,1};source.push_back(sample);
         }
     }
+    const char* areaMode=std::getenv("ART_LTC_FIXTURE");
+    auto number=[](const char* key,float fallback){const char* v=std::getenv(key);return v?std::strtof(v,nullptr):fallback;};
+    if(areaMode){LocalLight rect;rect.type=LocalLightType::Rectangle;rect.position={0,0,2};rect.half_u={.7f,0,0};rect.half_v={0,-.4f,0};rect.range=100;
+        const std::string area(areaMode);
+        if(area=="backside")rect.half_v[1]=.4f;
+        if(area=="range")rect.range=.25f;
+        if(area=="near")rect.position[2]=.01f;
+        if(area=="horizon"){rect.position={.3f,0,.05f};rect.half_u={-.5f,0,.5f};rect.half_v={0,.4f,0};}
+        source.assign(area=="overflow"?64:1,rect);if(area=="overflow")for(auto& r:source)r.intensity=1.f/64;
+    }
     auto packed=PackLocalLights(source);if(!packed)return 1;
     std::vector<PbrLocalLight> lights;
     for(const auto& p:packed.Value())lights.push_back({p.values});
@@ -74,6 +86,15 @@ int main() {
         if(const char* r=std::getenv("ART_IBL_ROUGHNESS"))draw.material[1]=std::strtof(r,nullptr);
         if(const char* m=std::getenv("ART_IBL_METALLIC"))draw.material[0]=std::strtof(m,nullptr);
         for(unsigned i=0;i<4;++i){vertices[i*12+6]=.5f;vertices[i*12+7]=.2f;vertices[i*12+8]=.1f;}
+    }
+    PbrLtcTables ltcTables;
+    if(areaMode){const float rough=number("ART_LTC_ROUGHNESS",.5f),metal=number("ART_LTC_METALLIC",0),nv=number("ART_LTC_NOV",1);
+        draw.material[0]=metal;draw.material[1]=rough;draw.material[2]=0;
+        const std::array<float,3> n{std::sqrt(1-nv*nv),0,nv};
+        for(unsigned i=0;i<4;++i){for(unsigned d=0;d<3;++d)vertices[i*12+3+d]=n[d];vertices[i*12+6]=.5f;vertices[i*12+7]=.2f;vertices[i*12+8]=.1f;}
+        const auto data=GetLtcLookupTables();ltcTables={data.matrix,data.amplitude};
+        std::array<float,3> reference{};for(const auto& light:packed.Value()){auto c=EvaluateRectangleLtc(light,{0,0,0},n,{0,0,1},{.5f,.2f,.1f},metal,rough);for(unsigned d=0;d<3;++d)reference[d]+=c[d];}
+        std::cout<<std::setprecision(9)<<"LTC expected linear: "<<reference[0]<<","<<reference[1]<<","<<reference[2]<<"\n";
     }
     std::vector<PbrDraw> draws{draw};std::vector<PbrInstance> instances{PbrInstance{}};
     PbrShadowPlanner planner;
@@ -126,5 +147,5 @@ int main() {
         return art::Result<std::unique_ptr<IPbrResourceOwner>>::Success(std::move(owner));
     };
     std::cout<<"Local-light GPU fixture: "<<mode<<"\n";
-    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder,factory,environment,planner)?0:1;
+    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder,factory,environment,planner,ltcTables)?0:1;
 }

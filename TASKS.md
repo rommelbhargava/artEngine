@@ -23,8 +23,8 @@ and record its acceptance evidence before moving to the next lighting feature.
    diffuse irradiance, GGX prefilter and BRDF integration, rotation/exposure and
    material-reference validation, through QHWI and Slang.
 4. **Done - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
-5. **NEXT - LIGHT-005:** LTC area lights.
-6. **LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path).
+5. **Done - LIGHT-005:** one-sided LTC rectangular area lights, clustered assignment and reference validation.
+6. **Next queued - LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path); remains Backlog until STREAM-001 and its other prerequisites are complete.
 7. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
 Completed lighting foundations: LIGHT-001 point/spot baseline and LIGHT-002
@@ -41,7 +41,7 @@ inserted ahead of it. Milestones and uncompleted parent issues keep their status
 | M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Done (graph, executors, tracing and repeatable benchmarks verified) |
 | M2 | RHI and backend validation | Backend-neutral RHI and QHWI device, upload and indexed-presentation validation; resource retirement and capability matrix evidence remains. | In Progress (QHWI geometry preview complete) |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | In Progress (memory lifecycle and buffer-transition executor verified) |
-| M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | In Progress (glTF/PBR, clustered direct lighting, HDR IBL and cascaded sun shadows validated; broader renderer integration remains) |
+| M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | In Progress (glTF/PBR, clustered direct lighting, HDR IBL, LTC rectangles and cascaded sun shadows validated; broader renderer integration remains) |
 | M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
 | M6 | Animation extension | Known-pose CPU clips/blending/morph tests and optional GPU skinning match reference; previous-frame data is correct. | Planned |
 | M7 | Large-world streaming extension | Cell residency, LOD, budgets and camera-relative/double-precision coordinates demonstrated under constrained memory. | Planned |
@@ -93,7 +93,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-002](#light-002) | M4 | P1 | Done | LIGHT-001, RG-002 lighting subset validated | renderer | GPU clustered light assignment |
 | [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Done | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
-| [LIGHT-005](#light-005) | M4 | P2 | In Progress | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
+| [LIGHT-005](#light-005) | M4 | P2 | Done | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
 | [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
@@ -886,11 +886,13 @@ Evidence (2026-10-18): Renderer-owned fitting supplies four practical splits, ro
 
 **LTC area lights**
 
-Milestone: M4 · Priority: P2 · Status: In Progress · Owner: renderer.
+Milestone: M4 · Priority: P2 · Status: Done · Owner: renderer.
 
 Dependencies: LIGHT-001, LIGHT-002.
 
 Acceptance criteria: Rectangular emitters with documented LTC table provenance, validated roughness/view extremes and clustered bounds; reference comparison; area-light shadowing explicitly scoped separately.
+
+Evidence (2026-10-18): Pinned author GGX LTC tables, immutable offline archive, generated-header hash and complete research license/citation are recorded. Renderer-owned reference data crosses to the adapter through neutral borrowed spans; all production GPU work uses QHWI and Slang. Rectangles share the 64-light clustered budget, with conservative range-plus-half-diagonal bounds, one-sided emission, horizon clipping and radiance-preserving normalization. The existing graph-imported light SRV contains lookup records; receiver root usage stays 64 DWORDs. Debug/Release each pass 1,090 CPU checks (40 independent 1024-square GGX quadrature comparisons) and 24 GPU captures, including eleven exact full-image clustered/baseline pairs, clipped horizon, near emitter, backside/range rejection, overflow and both disable controls. The documented grazing fit limit is 37.8% relative / 0.010151 absolute error in one low-energy case; acceptance includes an explicit 0.015 absolute allowance. GPU validation on QHWI D3D12 / Radeon PRO W7800 (reported driver 9007201289044972) is clean with shared graph execution and complete shared-buffer teardown. Sponza on/off captures visibly differ; the full 747-part city renders with LTC, IBL and cascades enabled together. Existing Release IBL and cascaded-shadow regressions pass. ImGui exposes area enable/count and shared gain. Area visibility/shadows, imported emitters and general light editing remain separate scope. See docs/ltc-area-lights.md. Broader MEM-001/RG-002/REN-002 tasks remain open.
 
 ### LIGHT-006
 

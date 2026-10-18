@@ -97,3 +97,5 @@ instances and shared geometry/material resources. See
 HDR environment lighting is enabled by default with a generated studio map. Set `ART_ENVIRONMENT_PATH` to a Radiance `.hdr` file; use the ImGui HDR environment IBL controls for rotation and exposure. See [environment lighting](../../docs/environment-ibl.md).
 
 The sun now uses four stable cascades with conservative caster culling and a reusable atlas cache. See [controls and validation](../../docs/cascaded-shadows.md).
+
+One app-authored rectangular emitter now demonstrates LTC lighting through QHWI/Slang and the existing clustered path. ImGui Local lighting exposes an area-light toggle; `ART_AREA_LIGHTS=0` disables it independently. See [LTC controls and validation](../../docs/ltc-area-lights.md). Area-light shadows remain separate work.

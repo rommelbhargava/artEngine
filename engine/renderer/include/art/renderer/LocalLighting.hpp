@@ -10,7 +10,8 @@ enum class LocalLightType { Point, Spot, Rectangle };
 struct LocalLight {
     LocalLightType type=LocalLightType::Point;
     std::array<float,3> position{},color{1,1,1},direction{0,-1,0};
-    // Linear RGB times radiant intensity. Source positions/ranges use world units.
+    // Point/spot intensity is radiant intensity. Rectangle intensity is radiance.
+    // Source positions/ranges use world units.
     float intensity=1,range=10,inner_angle=0.35f,outer_angle=0.6f,min_distance=0.05f;
     // Rectangle half-axes must be nonzero and perpendicular. cross(U,V) is the
     // emitting normal. intensity is linear radiance, not point radiant intensity.
@@ -28,7 +29,8 @@ inline float LocalSpotAttenuation(float cosine,float innerCosine,float outerCosi
     return t*t*(3-2*t);
 }
 // Maps source world coordinates to renderer coordinates: (p-origin)*unitsPerWorld.
-// Intensity scales by unitsPerWorld^2, preserving inverse-square illumination.
+// Point/spot intensity scales by unitsPerWorld^2, preserving inverse-square illumination.
+// Rectangle half-axes scale with coordinates; radiance remains unchanged.
 inline Result<std::vector<PackedLocalLight>> PackLocalLights(std::span<const LocalLight> lights,
     std::array<float,3> origin={},float unitsPerWorld=1) {
     auto invalid=[] {return Result<std::vector<PackedLocalLight>>::Failure(Error{ErrorCode::InvalidArgument,"Invalid local light or normalization"});};
@@ -53,10 +55,12 @@ inline Result<std::vector<PackedLocalLight>> PackLocalLights(std::span<const Loc
                 u2+=light.half_u[d]*light.half_u[d];v2+=light.half_v[d]*light.half_v[d];uv+=light.half_u[d]*light.half_v[d];
                 p.values[d]=(light.position[d]-origin[d])*unitsPerWorld;p.values[4+d]=light.color[d];
                 p.values[8+d]=light.half_u[d]*unitsPerWorld;p.values[12+d]=light.half_v[d]*unitsPerWorld;}
-            if(u2<1e-12f||v2<1e-12f||!std::isfinite(u2+v2)||std::abs(uv)>1e-4f*std::sqrt(u2*v2))return invalid();
+            if(u2<1e-12f||v2<1e-12f||!std::isfinite(u2+v2)||std::abs(uv)>1e-4f*(std::sqrt(u2)*std::sqrt(v2)))return invalid();
             p.values[3]=(light.range+std::sqrt(u2+v2))*unitsPerWorld;p.values[7]=light.intensity;p.values[15]=2;
             for(float v:p.values)if(!std::isfinite(v))return invalid();
-            if(p.values[3]<=0||!std::isfinite(p.values[3]*p.values[3]))return invalid();
+            const float scaledU2=u2*unitsPerWorld*unitsPerWorld,scaledV2=v2*unitsPerWorld*unitsPerWorld;
+            if(p.values[3]*p.values[3]<=0||!std::isfinite(p.values[3]*p.values[3])||scaledU2<=0||scaledV2<=0||
+               p.values[3]<=std::sqrt(scaledU2+scaledV2))return invalid();
             packed.push_back(p);continue;
         }
         PackedLocalLight p;

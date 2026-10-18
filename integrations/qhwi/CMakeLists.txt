@@ -74,7 +74,7 @@ foreach(stage IN ITEMS vs ps)
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
             -o "${ART_QHWI_SHADER_DIR}/pbr_${stage}.dxil"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clusters.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ltc.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clusters.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
 endforeach()
 foreach(stage IN ITEMS vs ps)
     if(stage STREQUAL "vs")

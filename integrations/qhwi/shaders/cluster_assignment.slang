@@ -22,7 +22,9 @@ void computeMain(uint3 thread : SV_DispatchThreadID) {
         const float3 center=ToView(light.positionRange.xyz-cameraPositionAndAspect.xyz);
         const float3 delta=center-clamp(center,minimum,maximum);
         const float radiusSquared=light.positionRange.w*light.positionRange.w;
-        // Spot lights use the containing range sphere; conservative false positives
+        // Spot lights use the containing range sphere. Rectangle radius includes
+        // range plus half-diagonal, enclosing every supported emitter point.
+        // Conservative false positives
         // are removed by the exact cone test during shading.
         if(dot(delta,delta)<=radiusSquared+1e-5f*max(radiusSquared,hi*hi)) {
             if(count<capacity)clusterLists[offset+1+count]=i;

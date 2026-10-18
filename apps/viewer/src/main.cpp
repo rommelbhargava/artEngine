@@ -47,7 +47,10 @@ std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city) {
         point.position={-.15f,.05f,0};point.range=1;point.intensity=.15f;
         spot.position={.2f,.35f,0};spot.direction={-.2f,-1,0};spot.range=1;spot.intensity=.3f;
     }
-    const std::array source{point,spot};
+    LocalLight area;area.type=LocalLightType::Rectangle;area.color={1,.85f,.65f};area.intensity=4;
+    if(city){area.position={-.0695f,-.0035f,-.132f};area.half_u={.0015f,0,0};area.half_v={0,0,.0015f};area.range=.015f;}
+    else {area.position={0,.3f,0};area.half_u={.12f,0,0};area.half_v={0,0,.12f};area.range=1;}
+    const std::array source{point,spot,area};
     auto packed=PackLocalLights(source);
     std::vector<art::qhwi_adapter::PbrLocalLight> lights;
     if(packed)for(const auto& light:packed.Value())lights.push_back({light.values});
@@ -84,7 +87,7 @@ int main() {
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
             art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
-            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner())?0:1;
+            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
@@ -135,7 +138,7 @@ int main() {
     std::vector<art::qhwi_adapter::PbrFramePass> passes;
     for(const auto& pass:lighting.Value().passes)
         passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
-    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(lighting.Value()),art::viewer::MakeLightingResourceFactory(lighting.Value()),environment,art::viewer::MakeShadowPlanner())) {
+    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(lighting.Value()),art::viewer::MakeLightingResourceFactory(lighting.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

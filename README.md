@@ -2,9 +2,9 @@
 
 A modular real-time rendering engine built around reusable task descriptions, explicit resource ownership and capability-driven rendering features.
 
-**Current state:** C++20/CMake foundations and a Windows QHWI/Slang viewer rendering textured glTF scenes with PBR direct lighting, HDR environment IBL, cached cascaded sun shadows, a bounded 64-light clustered path, fly controls, Dear ImGui and Tracy. Lighting uses shared graph recording and budgeted, fence-retired cluster/constant buffers. Broader renderer/runtime work remains in [TASKS.md](TASKS.md).
+**Current state:** C++20/CMake foundations and a Windows QHWI/Slang viewer rendering textured glTF scenes with PBR direct lighting, HDR environment IBL, LTC rectangular area lights, cached cascaded sun shadows, a bounded 64-light clustered path, fly controls, Dear ImGui and Tracy. Lighting uses shared graph recording and budgeted, fence-retired cluster/constant buffers. Broader renderer/runtime work remains in [TASKS.md](TASKS.md).
 
-**LIGHT-003 HDR IBL and LIGHT-004 cascaded sun shadows are implemented and validated.** See [environment lighting](docs/environment-ibl.md) and [cascade controls, measurements and limits](docs/cascaded-shadows.md). **Next: LIGHT-005 LTC area lights.** The [active delivery order](TASKS.md) records the current queue.
+**LIGHT-003 HDR IBL and LIGHT-004 cascaded sun shadows are implemented and validated.** See [environment lighting](docs/environment-ibl.md) and [cascade controls, measurements and limits](docs/cascaded-shadows.md). **LIGHT-005 LTC area lights are implemented;** see [controls, provenance and validation](docs/ltc-area-lights.md). The [active delivery order](TASKS.md) records the current queue.
 
 ## Start here
 

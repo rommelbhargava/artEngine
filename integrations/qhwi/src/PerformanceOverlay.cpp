@@ -114,6 +114,8 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
 #endif
     if(ImGui::CollapsingHeader("Local lights",ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Text("Demo point/spot lights: %zu / 64",lighting.local_count);
+        ImGui::Text("Rectangle emitters: %zu",lighting.area_count);
+        ImGui::Checkbox("LTC area lights",&lighting.local_areas);
         ImGui::Checkbox("Point lights",&lighting.local_points);
         ImGui::Checkbox("Spot lights",&lighting.local_spots);
         if(lighting.cluster_available)ImGui::Checkbox("GPU clustered lighting",&lighting.clustered);

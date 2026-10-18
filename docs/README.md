@@ -68,3 +68,5 @@ contract, QHWI/Slang integration, controls and Debug/Release GPU validation.
 [HDR environment IBL](environment-ibl.md) records LIGHT-003 loading, diffuse/GGX/BRDF baking, controls, graph resources and reference validation.
 
 [Cascaded sun shadows](cascaded-shadows.md) records LIGHT-004 fitting, atlas filtering, caster selection, caching and validation.
+
+[LTC rectangular area lights](ltc-area-lights.md) records LIGHT-005 provenance, radiance units, clustering, reference validation and the separate area-shadow scope.

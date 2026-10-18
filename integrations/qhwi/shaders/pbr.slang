@@ -51,6 +51,7 @@ float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float ro
     const float3 fresnel=f0+(1-f0)*pow(1-vh,5);
     return ((1-fresnel)*(1-metallic)*base/3.14159265+distribution*visibility*fresnel)*nl;
 }
+#include "ltc.slang"
 struct VertexInput {
     float3 position : POSITION;
     float3 normal : NORMAL;
@@ -155,6 +156,10 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     [loop] for(uint entry=0;entry<count;++entry) {
         const uint i=useList?clusterLists[offset+1+entry]:entry;
         const LocalLightData light=localLights[i];
+        if(light.coneTypeMinimum.w>1.5){
+            if(environmentSettings.w>.5&&localSettings.w>0)radiance+=RectangleLighting(light,input.viewPosition,n,v,base.rgb,metallic,roughness)*localSettings.w;
+            continue;
+        }
         const bool spot=light.coneTypeMinimum.y>0.5;
         if((spot?localSettings.z:localSettings.y)<0.5||localSettings.w<=0)continue;
         const float3 toLight=ToView(light.positionRange.xyz-cameraPositionAndAspect.xyz)-input.viewPosition;

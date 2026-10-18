@@ -2,6 +2,7 @@
 #include <art/renderer/LightingExecution.hpp>
 #include <art/renderer/CascadedShadows.hpp>
 #include <art/renderer/LightingResources.hpp>
+#include <art/renderer/Ltc.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <cstdlib>
 #include <string_view>
@@ -14,6 +15,7 @@ inline qhwi_adapter::PbrShadowPlanner MakeShadowPlanner() {
         return Result<qhwi_adapter::PbrShadowPlan>::Success({fitted.Value().rows,fitted.Value().splits});
     };
 }
+inline qhwi_adapter::PbrLtcTables MakeLtcTables(){const auto t=renderer::GetLtcLookupTables();return {t.matrix,t.amplitude};}
 class LightingResourceOwner final:public qhwi_adapter::IPbrResourceOwner {
 public:
     renderer::LightingResources owned;

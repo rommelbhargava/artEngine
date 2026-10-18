@@ -61,3 +61,7 @@ Configure always validates metadata and build acquisition paths. GitHub CI runs 
 [Validation](../docs/dependency-validation.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md) · [ADR-008](../docs/adr/ADR-008-third-party-policy.md) · [Backlog](../TASKS.md)
 
 TEST-001 uses the first real pinned archive. See [test instructions](../tests/README.md) for setup, discovery, JUnit reporting and the separate GPU preset.
+
+## LTC fit data
+
+LIGHT-005 privately adopts the authors' GGX LTC data at commit `31e5e96b54f98f33098f8503003119ba2231a1c6`. The snapshot package, exact archive hash, custom redistribution license and required paper citation are retained in the manifest/notices. No fitter or transitive source library is compiled. See [area lighting](../docs/ltc-area-lights.md).

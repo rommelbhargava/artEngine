@@ -80,7 +80,7 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={},const PbrResourceFactory& resourceFactory={},const PbrEnvironment& environment={},const PbrShadowPlanner& shadowPlanner={}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={},const PbrResourceFactory& resourceFactory={},const PbrEnvironment& environment={},const PbrShadowPlanner& shadowPlanner={},const PbrLtcTables& ltc={}) noexcept {
     const bool hasEnvironment=!environment.specular.empty();
     auto validImage=[](const PbrEnvironmentImage& image){
         if(!image.width||!image.height||image.width>8192||image.height>4096||image.pixels.size()!=std::size_t(image.width)*image.height*4)return false;
@@ -100,9 +100,16 @@ bool RunGeometry(std::span<const float> positions,
     if(!clusters.columns||clusters.columns>128||!clusters.rows||clusters.rows>128||!clusters.slices||clusters.slices>64||
        !clusters.capacity||clusters.capacity>64||clusterBytes>64ull*1024*1024)return false;
     if(localLights.size()>64)return false;
+    bool hasRectangles=false;
     for(const auto& light:localLights) {
         const auto& v=light.values;
         for(float f:v)if(!std::isfinite(f))return false;
+        if(v[15]==2){
+            hasRectangles=true;float u2=0,v2=0,uv=0;for(unsigned d=0;d<3;++d){u2+=v[8+d]*v[8+d];v2+=v[12+d]*v[12+d];uv+=v[8+d]*v[12+d];}
+            if(v[3]<=std::sqrt(u2+v2)||v[7]<0||v[4]<0||v[5]<0||v[6]<0||u2<=0||v2<=0||!std::isfinite(u2+v2)||std::abs(uv)>1e-4f*(std::sqrt(u2)*std::sqrt(v2)))return false;
+            continue;
+        }
+        if(v[15]!=0)return false;
         if(v[3]<=0||v[3]*v[3]<=0||!std::isfinite(v[3]*v[3])||v[7]<0||v[14]<=0||
            v[4]<0||v[5]<0||v[6]<0||(v[13]!=0&&v[13]!=1))return false;
         if(v[13]==1) {
@@ -110,6 +117,8 @@ bool RunGeometry(std::span<const float> positions,
             if(std::abs(length-1)>0.001f||v[11]<0||v[12]>1||v[12]<=v[11])return false;
         }
     }
+    if(hasRectangles){if(ltc.matrix.size()!=64*64*4||ltc.amplitude.size()!=64*64*4)return false;
+        for(float f:ltc.matrix)if(!std::isfinite(f))return false;for(float f:ltc.amplitude)if(!std::isfinite(f))return false;}
     const bool pbr = !pbrDraws.empty();
     const std::size_t floatsPerVertex = pbr ? (instances.empty()?21:12) : fly ? 10 : lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
@@ -213,10 +222,13 @@ bool RunGeometry(std::span<const float> positions,
     const unsigned shadowSize=shadowPlanner?4096:2048;
     lighting.azimuth=setting("ART_SUN_AZIMUTH",lighting.azimuth,-180,180);
     lighting.elevation=setting("ART_SUN_ELEVATION",lighting.elevation,5,90);
-    lighting.local_count=localLights.size();
+    lighting.local_count=localLights.size();lighting.area_count=0;
+    for(const auto& light:localLights)lighting.area_count+=light.values[15]==2;
+
     lighting.cluster_available=clusterAvailable;lighting.clustered=clusterAvailable;
     if(const auto* setting=std::getenv("ART_CLUSTERED_LIGHTING"))lighting.clustered=clusterAvailable&&std::strcmp(setting,"0")!=0;
-    if(const auto* enabled=std::getenv("ART_LOCAL_LIGHTS"))lighting.local_points=lighting.local_spots=std::strcmp(enabled,"0")!=0;
+    if(const auto* enabled=std::getenv("ART_LOCAL_LIGHTS"))lighting.local_areas=lighting.local_points=lighting.local_spots=std::strcmp(enabled,"0")!=0;
+    if(const char* v=std::getenv("ART_AREA_LIGHTS"))lighting.local_areas=lighting.local_areas&&std::strcmp(v,"0")!=0;
     if(const auto* enabled=std::getenv("ART_SHADOWS"))lighting.shadows=std::strcmp(enabled,"0")!=0;
     const auto requiredShadowSupport=qhwi::FormatSupport_DepthStencilAttachment|qhwi::FormatSupport_SampledImage;
     const bool shadowSupported=(device->queryFormatSupport(qhwi::Format::eD32Float)&requiredShadowSupport)==requiredShadowSupport;
@@ -239,8 +251,12 @@ bool RunGeometry(std::span<const float> positions,
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
         .setSize(instanceData.size_bytes()).setAutomaticBarriers(true)):nullptr;
     if(pbr&&!instanceBuffer)return false;
-    const PbrLocalLight emptyLight;
-    const auto uploadLights=localLights.empty()?std::span<const PbrLocalLight>(&emptyLight,1):localLights;
+    std::vector<PbrLocalLight> lightStorage(localLights.begin(),localLights.end());
+    if(lightStorage.empty())lightStorage.resize(1);
+    if(hasRectangles){lightStorage.resize(64+4096);
+        for(unsigned i=0;i<4096;++i){auto& values=lightStorage[64+i].values;std::copy_n(ltc.matrix.begin()+i*4,4,values.begin());std::copy_n(ltc.amplitude.begin()+i*4,4,values.begin()+4);}}
+    const std::span<const PbrLocalLight> uploadLights=lightStorage;
+    if(hasRectangles)std::cout<<"LTC lookup: 4096 records in shared local-light SRV; total buffer bytes="<<uploadLights.size_bytes()<<"\n";
     auto localLightBuffer=pbr?device->createBuffer(qhwi::BufferDesc().setName("local_lights")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
         .setSize(uploadLights.size_bytes()).setAutomaticBarriers(true)):nullptr;
@@ -877,7 +893,7 @@ bool RunGeometry(std::span<const float> positions,
                 float(pendingWidth),float(pendingHeight),cameraConstants[7],20.f,
                 lighting.clustered?float(clusters.columns):0.f,float(clusters.rows),float(clusters.slices),float(clusters.capacity),
                 lighting.ibl?std::exp2(lighting.environment_exposure):0.f,lighting.environment_rotation*0.01745329252f,
-                hasEnvironment?float(environment.specular.size()-1):0.f,0.f};
+                hasEnvironment?float(environment.specular.size()-1):0.f,lighting.local_areas?1.f:0.f};
             std::copy(baseLocalConstants.begin(),baseLocalConstants.end(),localConstants.begin());
             if(shadowPlanner){for(unsigned c=1;c<4;++c)std::copy(cascadePlan.rows[c].begin(),cascadePlan.rows[c].end(),localConstants.begin()+16+(c-1)*12);
                 std::copy(cascadePlan.splits.begin(),cascadePlan.splits.end(),localConstants.begin()+52);
@@ -1175,7 +1191,7 @@ bool RunGeometry(std::span<const float> positions,
     std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
     std::cout<<"Shared graph executor: "<<graphFrames<<" recorded frames\n";
     std::cout<<"Clusters: "<<lighting.clustered<<", assignment="<<metrics.cluster_ms<<"ms, scene="<<metrics.scene_ms<<"ms, list bytes per slot="<<clusterBytes<<"\n";
-    std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<"\n";
+    std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<", rectangles="<<lighting.area_count<<", areas="<<lighting.local_areas<<"\n";
     std::cout<<"Visibility: "<<metrics.visible_instances<<"/"<<maximumVisibleIds<<" instances, "
         <<metrics.visible_batches<<"/"<<pbrDraws.size()<<" batches, "<<metrics.submitted_triangles
         <<" scene triangles, culling="<<frustumCulling<<", CPU="<<metrics.cull_ms<<"ms\n";
@@ -1204,7 +1220,7 @@ bool RunClearFrame() noexcept {
 }
 
 bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment,const PbrShadowPlanner& shadowPlanner) noexcept {
+                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment,const PbrShadowPlanner& shadowPlanner,const PbrLtcTables& ltc) noexcept {
     if (vertices.empty() || vertices.size()%21 || draws.empty()) return false;
     for (const auto index : indices) if (index>=vertices.size()/21) return false;
     for (const auto& draw : draws) {
@@ -1221,11 +1237,11 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
         std::copy_n(vertices.begin()+offset+16,3,draw.material.begin()+4);
         draw.material[7]=vertices[offset+19];draw.material[8]=vertices[offset+20];
     }
-    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph,resourceFactory,environment,shadowPlanner);
+    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph,resourceFactory,environment,shadowPlanner,ltc);
 }
 
 bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std::uint32_t> indices,
-    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment,const PbrShadowPlanner& shadowPlanner) noexcept {
+    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory,const PbrEnvironment& environment,const PbrShadowPlanner& shadowPlanner,const PbrLtcTables& ltc) noexcept {
     if(vertices.empty()||vertices.size()%12||indices.empty()||draws.empty()||instances.empty())return false;
     if(vertices.size_bytes()>0xffffffffull){std::cerr<<"Scene vertex view exceeds 4 GiB; partitioning required\n";return false;}
     for(auto index:indices)if(index>=vertices.size()/12)return false;
@@ -1234,7 +1250,7 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
     const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
     if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
-    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment,shadowPlanner);
+    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment,shadowPlanner,ltc);
 }
 
 bool RunBufferRoundTrip() noexcept {

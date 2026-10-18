@@ -58,3 +58,5 @@ shared memory budgets. See [ownership and validation](../../docs/lighting-resour
 `Environment.hpp` owns API-independent linear RGBE loading and startup diffuse/GGX/BRDF baking. The viewer composes the resulting images with the QHWI adapter. See [HDR environment IBL](../../docs/environment-ibl.md).
 
 `CascadedShadows.hpp` owns API-independent stable split fitting and overlap. See [cascaded shadows](../../docs/cascaded-shadows.md) for caster selection, cache contracts and validation.
+
+`Ltc.hpp` exposes immutable GGX fit tables and the CPU rectangle reference evaluator; `LocalLighting.hpp` packs validated one-sided rectangular emitters alongside point/spot lights. See [LTC area lights](../../docs/ltc-area-lights.md) for table provenance, material/range contracts and validation limits.

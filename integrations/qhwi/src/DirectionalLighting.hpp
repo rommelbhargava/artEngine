@@ -12,6 +12,8 @@ struct LightingControls {
     bool shadow_cache_hit=false;
     float environment_rotation=0,environment_exposure=0;
     std::size_t local_count=0;
+    bool local_areas=true;
+    std::size_t area_count=0;
     float local_gain=1;
     float azimuth=35, elevation=55, intensity=3, ambient=0.08f, bias=0.001f;
 };

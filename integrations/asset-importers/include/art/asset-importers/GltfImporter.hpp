@@ -35,6 +35,9 @@ struct GltfImportReport {
     std::vector<AssetId> materials;
     std::vector<AssetId> textures;
     std::size_t primitive_count = 0;
+    // Texture views omitted from the preview because their UV set or transform
+    // is not represented by the current viewer vertex/material contract.
+    std::size_t unsupported_texture_views = 0;
     // CPU geometry is flattened for the first renderer integration. Positions
     // retain their glTF object-space values; callers choose camera transforms.
     std::vector<float> positions;

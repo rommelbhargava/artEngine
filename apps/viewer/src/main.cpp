@@ -89,6 +89,18 @@ int main() {
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
             scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
+    if(scene_path&&scene_path[0]) {
+        auto scene=art::viewer::LoadInstancedSceneFile(scene_path);
+        if(!scene){std::cerr<<"Instanced glTF load failed: "<<scene.GetError().message<<"\n";return 1;}
+        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
+        if(!plan)return 1;
+        std::cout<<art::render_graph::Describe(plan.Value());
+        std::vector<art::qhwi_adapter::PbrFramePass> passes;
+        for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
+            art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
+        return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
+            scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
+    }
     const auto imported = art::import::GltfImporter::ImportFile(
         scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
     if (!imported) {

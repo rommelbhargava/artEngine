@@ -1,5 +1,5 @@
 param(
-    [string]$ScenePath = 'D:\GLTFs',
+    [string]$ScenePath = 'D:\GLTFs\TemplesOfCambodia_01_01_Exterior\TemplesOfCambodia_01_01_Exterior.gltf',
     [int]$Width = 1920,
     [int]$Height = 1080,
     [uint32]$DurationMs = 0,
@@ -14,10 +14,10 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $viewerPath = Join-Path $repoRoot 'out\build\windows-gltf-qhwi\apps\viewer\Release\art_viewer.exe'
 
-if (-not (Test-Path -LiteralPath $ScenePath -PathType Container)) { throw "Scene folder not found: $ScenePath" }
+if (-not (Test-Path -LiteralPath $ScenePath -PathType Leaf)) { throw "Scene file not found: $ScenePath" }
 if (-not (Test-Path -LiteralPath $viewerPath -PathType Leaf)) { throw 'Build art_viewer Release first; see docs/temples-of-cambodia.md.' }
 
-$progressPath = Join-Path $ScenePath 'TemplesOfCambodia_01_01_Exterior\progress.json'
+$progressPath = Join-Path ([System.IO.Path]::GetDirectoryName($ScenePath)) 'progress.json'
 if (Test-Path -LiteralPath $progressPath -PathType Leaf) {
     $progress = Get-Content -LiteralPath $progressPath -Raw | ConvertFrom-Json
     if ($progress.actors_processed -lt $progress.actor_count) {

@@ -24,19 +24,10 @@ inline std::uint64_t GeometryHash(std::span<const float> vertices,std::span<cons
         for(auto value:span){hash^=std::to_integer<unsigned char>(value);hash*=1099511628211ull;}
     return hash;
 }
-inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& directory) {
+inline Result<MultipartScene> LoadInstancedSceneFiles(std::vector<std::filesystem::path> files) {
     using Vector=std::array<float,3>;
     using Matrix=std::array<float,16>;
     const auto fail=[](std::string message){return Result<MultipartScene>::Failure(Error{ErrorCode::ImportFailed,std::move(message)});};
-    std::error_code error;
-    std::vector<std::filesystem::path> files;
-    for(std::filesystem::recursive_directory_iterator it(directory,error),end;it!=end&&!error;it.increment(error))
-        if(it->is_regular_file(error)) {
-            auto extension=it->path().extension().string();
-            std::transform(extension.begin(),extension.end(),extension.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
-            if(extension==".gltf"||extension==".glb")files.push_back(it->path());
-        }
-    if(error)return fail("Cannot enumerate scene directory: "+error.message());
     std::sort(files.begin(),files.end());
     if(files.empty())return fail("Scene directory has no glTF parts");
     struct Geometry {std::size_t first_vertex,vertices,first_index,indices;Vector minimum,maximum;};
@@ -48,12 +39,14 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
     Vector minimum{1e30f,1e30f,1e30f},maximum{-1e30f,-1e30f,-1e30f};
     auto allMinimum=minimum,allMaximum=maximum;
     std::size_t totalInstances=0;
+    std::size_t unsupportedTextureViews=0;
     std::cout<<"Loading multipart scene: "<<files.size()<<" glTF files"<<std::endl;
     for(std::size_t file=0;file<files.size();++file) {
         asset::AssetRegistry registry;
         auto imported=import::GltfImporter::ImportInstancedFile(files[file],registry);
         if(!imported)return fail(files[file].string()+": "+imported.GetError().message);
         auto& report=imported.Value();
+        unsupportedTextureViews+=report.unsupported_texture_views;
         std::vector<std::vector<Matrix>> worlds(report.primitives.size());
         for(const auto& instance:report.instances) {
             if(instance.primitive>=worlds.size())return fail("Invalid imported instance primitive");
@@ -157,6 +150,29 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
         <<output.vertices.size()/12<<" unique vertices, "<<output.indices.size()/3<<" unique triangles, "
         <<output.instances.size()<<" instances, "<<output.draws.size()<<" batches"<<std::endl;
     std::cout<<"Source bounds: "<<minimum[0]<<","<<minimum[1]<<","<<minimum[2]<<" to "<<maximum[0]<<","<<maximum[1]<<","<<maximum[2]<<std::endl;
+    if(unsupportedTextureViews)std::cerr<<"Preview omitted "<<unsupportedTextureViews
+        <<" texture views requiring unsupported TEXCOORD_1 or KHR_texture_transform mapping; material factors remain active."<<std::endl;
     return Result<MultipartScene>::Success(std::move(output));
+}
+inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& directory) {
+    const auto fail=[](std::string message){return Result<MultipartScene>::Failure(Error{ErrorCode::ImportFailed,std::move(message)});};
+    std::error_code error;
+    std::vector<std::filesystem::path> files;
+    for(std::filesystem::recursive_directory_iterator it(directory,error),end;it!=end&&!error;it.increment(error))
+        if(it->is_regular_file(error)) {
+            auto extension=it->path().extension().string();
+            std::transform(extension.begin(),extension.end(),extension.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
+            if(extension==".gltf"||extension==".glb")files.push_back(it->path());
+        }
+    if(error)return fail("Cannot enumerate scene directory: "+error.message());
+    return LoadInstancedSceneFiles(std::move(files));
+}
+inline Result<MultipartScene> LoadInstancedSceneFile(const std::filesystem::path& file) {
+    std::error_code error;
+    if(!std::filesystem::is_regular_file(file,error)) {
+        const auto detail=error ? ": "+error.message() : "";
+        return Result<MultipartScene>::Failure(Error{ErrorCode::ImportFailed,"Scene file is not readable: "+file.string()+detail});
+    }
+    return LoadInstancedSceneFiles({file});
 }
 }

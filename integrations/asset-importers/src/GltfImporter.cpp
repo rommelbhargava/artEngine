@@ -218,10 +218,13 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
                 for (std::size_t slot = 0; slot < 5; ++slot) {
                     const auto& view = *views[slot];
                     if (!view.texture) continue;
-                    // Reject unsupported coordinate/image sources explicitly instead of
-                    // presenting a plausible material with the wrong texture mapping.
-                    if (view.texcoord != 0 || view.has_transform || !view.texture->image || !view.texture->image->uri)
-                        return Result<GltfImportReport>::Failure(ImportError("Preview requires external images with TEXCOORD_0 and no texture transform", path));
+                    // The preview can retain the material factor safely, but its current
+                    // vertex/material transport has one untransformed UV set. Do not bind
+                    // a texture under the wrong mapping; report the omitted view instead.
+                    if (view.texcoord != 0 || view.has_transform || !view.texture->image || !view.texture->image->uri) {
+                        ++report.unsupported_texture_views;
+                        continue;
+                    }
                     draw.images[slot] = path.parent_path() / view.texture->image->uri;
                 }
             }

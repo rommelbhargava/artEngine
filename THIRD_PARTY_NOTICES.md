@@ -33,3 +33,18 @@ archives are retained under third_party/packages; SHA256 and origin are recorded
 in dependencies/manifest.json. Complete license texts are retained in
 dependencies/licenses/imgui.txt and dependencies/licenses/tracy.txt. These
 dependencies remain private to the viewer/QHWI integration.
+
+## LTC fit data
+
+Copyright (c) 2017 Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt.
+Pinned selfshadow/ltc_code commit `31e5e96b54f98f33098f8503003119ba2231a1c6`.
+Only generated GGX matrix and amplitude/Fresnel data are linked privately into the
+renderer; no upstream fitter or transitive library is compiled. The exact archive
+and hash are recorded in dependencies/manifest.json. Complete redistribution terms
+are in dependencies/licenses/ltc.txt and third_party/ltc/LICENSE; include these
+notices with binary distributions.
+
+Required reference: **Real-Time Polygonal-Light Shading with Linearly Transformed
+Cosines**. Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt. ACM
+Transactions on Graphics (Proceedings of ACM SIGGRAPH 2016) 35(4), 2016.
+https://eheitzresearch.wordpress.com/415-2/

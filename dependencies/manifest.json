@@ -56,6 +56,20 @@
       "configurations": [
         "engine"
       ]
+    },
+    {
+      "name": "ltc",
+      "version": "0.0.0+git.31e5e96b54f9",
+      "url": "https://codeload.github.com/selfshadow/ltc_code/tar.gz/31e5e96b54f98f33098f8503003119ba2231a1c6",
+      "sha256": "4c18b3a70ce42f23739ec5fb50e113725e8c0f9453923e70409e8315c0ac620c",
+      "license": "LicenseRef-LTC-Research",
+      "license_file": "licenses/ltc.txt",
+      "owner": "renderer",
+      "purpose": "Private immutable GGX LTC fit data for rectangular emitters; snapshot version is not an upstream release",
+      "update_policy": "Pin full upstream commit; verify archive and generated table hashes; retain paper citation and license; run numerical and GPU roughness/view reference comparisons.",
+      "configurations": [
+        "engine"
+      ]
     }
   ],
   "ci_actions": [

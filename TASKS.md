@@ -93,7 +93,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-002](#light-002) | M4 | P1 | Done | LIGHT-001, RG-002 lighting subset validated | renderer | GPU clustered light assignment |
 | [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Done | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
-| [LIGHT-005](#light-005) | M4 | P2 | Backlog | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
+| [LIGHT-005](#light-005) | M4 | P2 | In Progress | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
 | [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
@@ -886,7 +886,7 @@ Evidence (2026-10-18): Renderer-owned fitting supplies four practical splits, ro
 
 **LTC area lights**
 
-Milestone: M4 · Priority: P2 · Status: Backlog · Owner: renderer.
+Milestone: M4 · Priority: P2 · Status: In Progress · Owner: renderer.
 
 Dependencies: LIGHT-001, LIGHT-002.
 

@@ -6,6 +6,32 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
+## Active delivery order (agreed 2026-10-18)
+
+This queue takes precedence over issue-index grouping. Finish each bounded item
+and record its acceptance evidence before moving to the next lighting feature.
+
+1. **Now - MEM-001/RG-002 shared QHWI ownership:** move both frame slots' cluster
+   lists and lighting constants into shared allocation/budget/retirement. Verify
+   partial-allocation cleanup, no release before fence completion, shutdown,
+   resize and unchanged rendered output. Other engine resources remain tracked
+   separately; do not expand this step into unrelated infrastructure.
+2. **LIGHT-002 closure review:** assess clustered lighting against its acceptance
+   criteria and explicitly retain any broader MEM-001/RG-002 work that remains.
+3. **Next lighting feature - LIGHT-003 HDR IBL:** linear HDR environment loading,
+   diffuse irradiance, GGX prefilter and BRDF integration, rotation/exposure and
+   material-reference validation, through QHWI and Slang.
+4. **LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
+5. **LIGHT-005:** LTC area lights.
+6. **LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path).
+7. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
+
+Completed lighting foundations: LIGHT-001 point/spot baseline; LIGHT-002 GPU
+assignment and shared pass recording are implemented and validated. This queue
+separates remaining ownership work from the visual feature order. IBL immediately
+follows the ownership slice and LIGHT-002 review; no unrelated infrastructure is
+inserted ahead of it. Milestones and uncompleted parent issues keep their status.
+
 ## Milestones and exit gates
 
 | Milestone | Name | Exit gate | Status |

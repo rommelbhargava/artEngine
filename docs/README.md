@@ -62,3 +62,5 @@ contract, QHWI/Slang integration, controls and Debug/Release GPU validation.
 [Clustered lighting](clustered-lighting.md) records LIGHT-002 preview resources, GPU assignment, overflow behavior and remaining graph integration.
 
 [Shared graph recording](graph-recording.md) records typed bindings, QHWI pass integration and remaining resource ownership work.
+
+[Shared lighting ownership](lighting-resource-ownership.md) completes the bounded pre-IBL allocation/retirement work and records LIGHT-002 closure.

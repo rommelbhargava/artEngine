@@ -2,7 +2,9 @@
 
 A modular real-time rendering engine built around reusable task descriptions, explicit resource ownership and capability-driven rendering features.
 
-**Current state:** C++20/CMake foundation with implemented core, diagnostics, task graph, CPU asset, importer and scene libraries. The Windows viewer imports glTF positions and indices, uploads them through QHWI, and presents an unlit indexed geometry preview; PBR materials, lighting, depth and render-graph integration remain pending.
+**Current state:** C++20/CMake foundations and a Windows QHWI/Slang viewer rendering textured glTF scenes with PBR direct lighting, directional shadows, a bounded 64-light clustered path, fly controls, Dear ImGui and Tracy. Lighting uses shared graph recording and budgeted, fence-retired cluster/constant buffers. Broader renderer/runtime work remains in [TASKS.md](TASKS.md).
+
+**Next feature: LIGHT-003 — HDR environment IBL.** The [active delivery order](TASKS.md) records the completed lighting ownership step and LIGHT-002 closure.
 
 ## Start here
 

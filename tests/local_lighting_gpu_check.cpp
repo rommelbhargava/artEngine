@@ -2,9 +2,19 @@
 #include <art/renderer/ClusteredLighting.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <art/renderer/LightingExecution.hpp>
+#include <art/renderer/LightingResources.hpp>
 #include <cstdlib>
 #include <string>
 #include <iostream>
+class FixtureResourceOwner final:public art::qhwi_adapter::IPbrResourceOwner {
+public:
+    art::renderer::LightingResources owned;
+    art::qhwi_adapter::PbrOwnedBuffers Buffers(std::size_t slot)const noexcept override {const auto b=owned.Buffers(slot);return {b.clusters,b.constants};}
+    art::Result<void> Cancel()override{return owned.Cancel();}
+    art::Result<void> Retire(art::rhi::FencePoint after)override{return owned.Retire(after);}
+    art::Result<void> Collect()override{return owned.Collect();}
+    art::qhwi_adapter::PbrMemoryStatistics Statistics()const noexcept override {const auto s=owned.Statistics();return {s.live_bytes,s.pending_retirement_bytes,s.live_allocations,s.pending_retirements};}
+};
 int main() {
     std::cout<<std::unitbuf;std::cerr<<std::unitbuf;
     using namespace art::renderer;
@@ -51,9 +61,12 @@ int main() {
     for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?PbrFramePass::ClusterAssignment:
         pass.name=="Directional shadow"?PbrFramePass::DirectionalShadow:PbrFramePass::Scene);
     PbrGraphRecorder graphRecorder;
+    const auto* abortValue=std::getenv("ART_MEMORY_FIXTURE_ABORT");
+    const bool abortRecording=abortValue&&std::string(abortValue)=="1";
     const auto* graphSetting=std::getenv("ART_GRAPH_EXECUTOR");
-    if(!graphSetting||std::string(graphSetting)!="0")graphRecorder=[plan=plan.Value()](art::rhi::ICommandList& commands,
-        const PbrFrameResources& resources,const PbrPassRecorder& record)->art::Result<void> {
+    if(!graphSetting||std::string(graphSetting)!="0")graphRecorder=[plan=plan.Value(),abortRecording,recorded=0u](art::rhi::ICommandList& commands,
+        const PbrFrameResources& resources,const PbrPassRecorder& record)mutable->art::Result<void> {
+        if(abortRecording&&recorded++==1)return art::Result<void>::Failure(art::Error{art::ErrorCode::Cancelled,"Injected recording failure after a submitted frame"});
         const LightingFrameResources bindings{resources.local_lights,resources.lighting_constants,resources.cluster_lists,
             resources.color,resources.depth,resources.shadow};
         return RecordLightingPlan(plan,commands,bindings,[&](LightingPass pass)->art::Result<void> {
@@ -65,6 +78,17 @@ int main() {
             return art::Result<void>::Failure(art::Error{art::ErrorCode::InvalidArgument,"Unknown fixture pass"});
         });
     };
+    PbrResourceFactory factory=[plan=plan.Value()](art::rhi::IResourceDevice& device)->art::Result<std::unique_ptr<IPbrResourceOwner>> {
+        auto owner=std::make_unique<FixtureResourceOwner>();
+        art::gpu_memory::Budget budget{128ull*1024*1024,512,0};
+        if(const char* fault=std::getenv("ART_MEMORY_FIXTURE_FAIL");fault&&std::string(fault)=="1")budget.upload_bytes=256;
+        auto allocationPlan=plan;
+        if(const char* mismatch=std::getenv("ART_MEMORY_FIXTURE_MISMATCH");mismatch&&std::string(mismatch)=="1")
+            allocationPlan=BuildClusteredLightingPlan(true,{8,8,8,16}).Value();
+        auto initialized=owner->owned.Initialize(device,allocationPlan,budget);
+        if(!initialized)return art::Result<std::unique_ptr<IPbrResourceOwner>>::Failure(initialized.GetError());
+        return art::Result<std::unique_ptr<IPbrResourceOwner>>::Success(std::move(owner));
+    };
     std::cout<<"Local-light GPU fixture: "<<mode<<"\n";
-    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder)?0:1;
+    return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes,lights,{},graphRecorder,factory)?0:1;
 }

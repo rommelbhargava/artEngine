@@ -11,7 +11,7 @@ struct BufferLease { rhi::BufferHandle buffer; rhi::MemoryType memory = rhi::Mem
 struct TextureLease { rhi::TextureHandle texture; std::uint64_t size_bytes = 0; explicit operator bool() const noexcept { return static_cast<bool>(texture); } };
 class GpuMemory {
 public:
-    explicit GpuMemory(rhi::IDevice& device, Budget budget);
+    explicit GpuMemory(rhi::IResourceDevice& device, Budget budget);
     [[nodiscard]] Result<BufferLease> AllocateBuffer(rhi::BufferDesc description);
     [[nodiscard]] Result<TextureLease> AllocateTexture(rhi::TextureDesc description);
     [[nodiscard]] Result<void> Retire(BufferLease lease, rhi::FencePoint after);
@@ -27,7 +27,7 @@ private:
     [[nodiscard]] std::uint64_t& Used(rhi::MemoryType memory) noexcept;
     [[nodiscard]] std::uint64_t BudgetFor(rhi::MemoryType memory) const noexcept;
     [[nodiscard]] static std::uint64_t EstimateTextureBytes(const rhi::TextureDesc& description) noexcept;
-    rhi::IDevice& device_; Budget budget_; std::uint64_t device_local_used_ = 0, upload_used_ = 0, readback_used_ = 0;
+    rhi::IResourceDevice& device_; Budget budget_; std::uint64_t device_local_used_ = 0, upload_used_ = 0, readback_used_ = 0;
     std::vector<BufferRecord> buffers_; std::vector<TextureRecord> textures_;
 };
 } // namespace art::gpu_memory

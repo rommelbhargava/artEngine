@@ -2,7 +2,7 @@
 #include <algorithm>
 namespace art::gpu_memory {
 namespace { Error Failure(ErrorCode c, const char* m) { return Error(c, m); } }
-GpuMemory::GpuMemory(rhi::IDevice& d, Budget b) : device_(d), budget_(b) {}
+GpuMemory::GpuMemory(rhi::IResourceDevice& d, Budget b) : device_(d), budget_(b) {}
 std::uint64_t& GpuMemory::Used(rhi::MemoryType m) noexcept { if (m == rhi::MemoryType::Upload) return upload_used_; if (m == rhi::MemoryType::Readback) return readback_used_; return device_local_used_; }
 std::uint64_t GpuMemory::BudgetFor(rhi::MemoryType m) const noexcept { if (m == rhi::MemoryType::Upload) return budget_.upload_bytes; if (m == rhi::MemoryType::Readback) return budget_.readback_bytes; return budget_.device_local_bytes; }
 std::uint64_t GpuMemory::EstimateTextureBytes(const rhi::TextureDesc& d) noexcept { if (!d.width || !d.height || !d.mip_levels) return 0; std::uint64_t total=0; for (auto mip=0u; mip<d.mip_levels; ++mip) total += std::uint64_t(std::max(1u,d.width>>mip))*std::max(1u,d.height>>mip)*4; return total; }

@@ -2,9 +2,9 @@
 
 The viewer can now build GPU light lists through QHWI compute and consume them in
 Slang PBR shading. Renderer-owned declarations are in `ClusteredLighting.hpp`.
-LIGHT-002 remains In Progress: shared pass recording and resource bindings now
-work, while shared QHWI allocation/retirement remains pending. See
-[graph recording](graph-recording.md).
+LIGHT-002 now includes shared pass recording and shared QHWI allocation/retirement
+for its two cluster lists and two lighting-constant buffers. See
+[resource ownership and closure review](lighting-resource-ownership.md).
 No parent renderer, memory or graph issue is marked complete by this preview.
 
 ## Resource and execution contract
@@ -26,7 +26,8 @@ Cluster assignment ----> PBR scene + Dear ImGui
 Directional shadow ----> PBR scene + Dear ImGui
 ```
 
-The adapter allocates the declared list size; the shared executor binds resources,
+Renderer-owned GraphResources/GpuMemory allocate the lists through QHWI;
+the shared executor binds resources,
 invokes pass callbacks and derives transitions through a borrowed QHWI command
 list view. The assignment pass dispatches
 one thread per cell, in 64-thread groups. This is a single graphics-queue compute
@@ -112,9 +113,9 @@ Tracy plots for sustained comparisons with the actual light distribution.
 
 ## Remaining integration and scope
 
-RG-002 now records these declarations through the reusable graph executor. QHWI
-allocation/retirement must still integrate with the shared memory/resource owner.
-RG-002, MEM-001 and LIGHT-002 remain In Progress until full acceptance is recorded.
+The lighting subset now uses shared recording, allocation and fence-safe retirement.
+LIGHT-002 is complete for its validated 64-light raster scope. Broader RG-002 and
+MEM-001 ownership remains open; see the [closure review](lighting-resource-ownership.md).
 
 This work does not add authored glTF light import, mutable scene light snapshots,
 local-light shadows, IBL or GI. The GPU assignment is a conservative O(cells *

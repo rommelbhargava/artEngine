@@ -38,3 +38,7 @@ callbacks inside an already-recording RHI list. It validates before emitting wor
 derives ordering barriers and propagates recording failures without submitting.
 See [shared QHWI graph recording](../../docs/graph-recording.md) for ownership,
 validation and the remaining allocation/retirement integration.
+
+`GraphResources::Cancel` releases unsubmitted allocations during partial setup
+cleanup. The viewer lighting subset realizes graph buffers through shared QHWI
+resource ownership; see [validation](../../docs/lighting-resource-ownership.md).

@@ -13,6 +13,8 @@ for mode in ('spot','overflow','sparse-64'):
         scenes.append(b''.join(data[(y*1920+820)*3:(y+1)*1920*3] for y in range(1080)))
         raw=(root/(prefix+'.log')).read_bytes()
         log=raw.decode('utf-16' if raw.startswith(b'\xff\xfe') else 'utf-8',errors='replace')
+        assert 'Shared lighting memory allocated: 4 buffers, 470528 bytes' in log,prefix+' bypassed shared allocation'
+        assert 'Shared lighting memory released: live=0, pending=0, native handles=0' in log,prefix+' did not retire all resources'
         frames=re.search(r'Shared graph executor: ([0-9]+) recorded frames',log)
         assert frames and bool(int(frames.group(1)))==bool(enabled),prefix+' did not use requested recording path'
         assert 'Clusters: 1,' in log,prefix+' did not enable clustering'

@@ -38,6 +38,20 @@ using PbrPassRecorder=std::function<Result<void>(PbrFramePass)>;
 // Synchronous composition hook. Handles and pass callbacks are borrowed only for
 // this call. The adapter retains command-list submission and fence ownership.
 using PbrGraphRecorder=std::function<Result<void>(rhi::ICommandList&,const PbrFrameResources&,const PbrPassRecorder&)>;
+struct PbrOwnedBuffers {rhi::BufferHandle clusters,constants;};
+struct PbrMemoryStatistics {std::uint64_t live_bytes=0,pending_bytes=0;std::size_t live_allocations=0,pending_allocations=0;};
+class IPbrResourceOwner {
+public:
+    virtual ~IPbrResourceOwner()=default;
+    virtual PbrOwnedBuffers Buffers(std::size_t slot)const noexcept=0;
+    virtual Result<void> Cancel()=0;
+    virtual Result<void> Retire(rhi::FencePoint after)=0;
+    virtual Result<void> Collect()=0;
+    virtual PbrMemoryStatistics Statistics()const noexcept=0;
+};
+// Factory runs synchronously before any use of its buffers. Returned owner is
+// retired/collected before the resource device is destroyed, including errors.
+using PbrResourceFactory=std::function<Result<std::unique_ptr<IPbrResourceOwner>>(rhi::IResourceDevice&)>;
 struct PbrDraw {
     std::uint32_t first_index = 0, index_count = 0;
     std::array<std::filesystem::path, 5> images;
@@ -55,13 +69,14 @@ struct PbrInstance {
 // An optional ClusterAssignment precedes DirectionalShadow then Scene.
 // An empty span selects the baseline without clustering.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}) noexcept;
+                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}) noexcept;
 // Mesh-local XYZ, normal XYZ, linear RGBA, UV (12 floats), shared by instances.
 // World rows must already include common scene normalization.
 [[nodiscard]] bool RunInstancedPbrGeometry(std::span<const float> vertices,
     std::span<const std::uint32_t> indices,std::span<const PbrDraw> draws,
     std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,
-    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}) noexcept;
+    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}, const PbrGraphRecorder& graph = {}, const PbrResourceFactory& resources = {}) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
+[[nodiscard]] bool RunFrameMemoryCheck() noexcept;
 
 } // namespace art::qhwi_adapter

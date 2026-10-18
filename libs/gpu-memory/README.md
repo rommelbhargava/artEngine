@@ -23,7 +23,10 @@ Backlog: MEM-001. Acceptance: Upload/readback integrity is verified; in-flight a
 `GpuMemory` now allocates backend-neutral RHI buffers under separate device-local,
 upload and readback budgets. It defers `DestroyBuffer` until the supplied queue
 timeline fence is complete and exposes live/pending-retirement statistics.
-Focused lifecycle tests and integration with QHWI resources remain pending.
+Lifecycle tests pass, and the viewer lighting subset now uses QHWI-backed shared
+ownership through the resource-only IResourceDevice interface. See
+[lighting ownership](../../docs/lighting-resource-ownership.md) for budgets,
+fence completion, failure cleanup and the remaining broader MEM-001 scope.
 
 ## References
 

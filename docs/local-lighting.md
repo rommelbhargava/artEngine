@@ -87,7 +87,7 @@ Recorded validation on AMD Radeon PRO W7800 / QHWI D3D12:
 
 ## Follow-up work
 
-Shared graph integration for cluster assignment, authored glTF punctual-light import and scene/command editing,
+Authored glTF punctual-light import and scene/command editing,
 local-light shadow maps or rays, IBL, cascades, LTC and dynamic GI remain separate
 work. The full lighting backlog and dependencies are in TASKS.md. Completing this
 bounded baseline does not mark REN-002 or the renderer/runtime milestones done.

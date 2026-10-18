@@ -4,6 +4,7 @@
 #include "DirectionalLighting.hpp"
 #include "FrustumCulling.hpp"
 #include "BorrowedCommands.hpp"
+#include "FrameResourceDevice.hpp"
 #include "Win32CameraInput.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
@@ -78,7 +79,7 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {},std::span<const PbrInstance> instances={},std::span<const PbrLocalLight> localLights={},PbrClusterGrid clusters={},const PbrGraphRecorder& graph={},const PbrResourceFactory& resourceFactory={}) noexcept {
     const bool clusterAvailable=!framePasses.empty()&&framePasses.front()==PbrFramePass::ClusterAssignment;
     const auto clusterCells=std::uint64_t(clusters.columns)*clusters.rows*clusters.slices;
     const auto clusterBytes=clusterCells*(std::uint64_t(clusters.capacity)+1)*sizeof(std::uint32_t);
@@ -209,12 +210,29 @@ bool RunGeometry(std::span<const float> positions,
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
         .setSize(uploadLights.size_bytes()).setAutomaticBarriers(true)):nullptr;
     if(pbr&&!localLightBuffer)return false;
+    LightingMemorySession memorySession(*device.Get());
+    if(pbr) {
+        auto initialized=memorySession.Initialize(resourceFactory);
+        if(!initialized){std::cerr<<"Lighting memory initialization failed: "<<initialized.GetError().message<<"\n";DestroyWindow(window);return false;}
+    }
     // One writable list per in-flight frame; reuse follows that slot's fence.
     std::array<qre::RefCountPtr<qhwi::Buffer>,2> clusterBuffers,localConstantBuffers;
     std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2> clusterSets;
     qre::RefCountPtr<qhwi::PipelineLayout> clusterLayout;
     qre::RefCountPtr<qhwi::ComputePipeline> clusterPipeline;
     if(pbr) {
+        if(memorySession.owner) {
+            for(std::size_t slot=0;slot<clusterBuffers.size();++slot) {
+                const auto b=memorySession.owner->Buffers(slot);
+                clusterBuffers[slot]=memorySession.backend.Resolve(b.clusters,{clusterBytes,rhi::BufferUsage::Storage,rhi::MemoryType::DeviceLocal});
+                localConstantBuffers[slot]=memorySession.backend.Resolve(b.constants,{256,rhi::BufferUsage::Uniform,rhi::MemoryType::Upload});
+                if(!clusterBuffers[slot]||!localConstantBuffers[slot]||
+                   (slot&&(clusterBuffers[slot].Get()==clusterBuffers[0].Get()||localConstantBuffers[slot].Get()==localConstantBuffers[0].Get()))) {
+                    std::cerr<<"Lighting memory buffers do not match renderer configuration or overlap frame slots\n";
+                    DestroyWindow(window);return false;
+                }
+            }
+        } else {
         for(auto& buffer:clusterBuffers) {
             buffer=device->createBuffer(qhwi::BufferDesc().setName("cluster_light_lists")
                 .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer|qhwi::BufferUsage_StorageBuffer)
@@ -226,6 +244,7 @@ bool RunGeometry(std::span<const float> positions,
                 .setHeapType(qhwi::HeapType::eUpload).setUsage(qhwi::BufferUsage_ConstantBuffer)
                 .setSize(256).setAutomaticBarriers(true));
             if(!buffer)return false;
+        }
         }
         auto bindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc()
             .addStructuredBuffer(8,qhwi::ShaderStage_Compute).addStorageBuffer(0,qhwi::ShaderStage_Compute).addConstantBuffer(3,qhwi::ShaderStage_Compute));
@@ -637,6 +656,7 @@ bool RunGeometry(std::span<const float> positions,
         // instead of assuming it will appear in PeekMessage's posted messages.
         if (!IsIconic(window) && currentWidth && currentHeight && (currentWidth!=pendingWidth || currentHeight!=pendingHeight)) {
             pendingWidth=currentWidth; pendingHeight=currentHeight;
+            if(!memorySession.backend.Drain()){DestroyWindow(window);return false;}
             queue->waitForIdle();
             frameLists={};
             queue->reclaimResources();
@@ -683,6 +703,7 @@ bool RunGeometry(std::span<const float> positions,
                 ZoneScopedN("Frame fence wait");
 #endif
                 if (frameFences[frameSlot]->wait().code!=qhwi::ResultCode::eSuccess) { DestroyWindow(window); return false; }
+                memorySession.backend.SlotWaitSucceeded(frameSlot);
             }
             metrics.fence_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-fenceStart).count();
             if(gpuQueries[frameSlot] && querySubmitted[frameSlot]) {
@@ -940,6 +961,8 @@ bool RunGeometry(std::span<const float> positions,
             metrics.record_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-recordStart).count();
             qhwi::CommandList* frameCommands[] = {frameCommandList.Get()};
             queue->executeCommandLists(1, frameCommands, frameFences[frameSlot].Get(), swapchain.get());
+            auto tracked=memorySession.backend.Submitted(frameSlot,frameFences[frameSlot].Get());
+            if(!tracked){queue->waitForIdle();DestroyWindow(window);return false;}
             const auto presentStart=std::chrono::steady_clock::now();
             {
 #ifdef ART_VIEWER_TRACY
@@ -987,6 +1010,8 @@ bool RunGeometry(std::span<const float> positions,
             }
         }
     }
+    auto released=memorySession.Close();
+    if(!released){std::cerr<<"Lighting memory release failed: "<<released.GetError().message<<"\n";DestroyWindow(window);return false;}
     queue->waitForIdle();
     if(capturePath&&captureBuffer) {
         const auto* bytes=static_cast<const char*>(captureBuffer->map(0,std::size_t(capturePitch)*captureHeight));
@@ -1051,7 +1076,7 @@ bool RunClearFrame() noexcept {
 }
 
 bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph) noexcept {
+                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory) noexcept {
     if (vertices.empty() || vertices.size()%21 || draws.empty()) return false;
     for (const auto index : indices) if (index>=vertices.size()/21) return false;
     for (const auto& draw : draws) {
@@ -1068,11 +1093,11 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
         std::copy_n(vertices.begin()+offset+16,3,draw.material.begin()+4);
         draw.material[7]=vertices[offset+19];draw.material[8]=vertices[offset+20];
     }
-    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph);
+    return RunGeometry(vertices,indices,true,true,prepared,passes,{},lights,clusters,graph,resourceFactory);
 }
 
 bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std::uint32_t> indices,
-    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph) noexcept {
+    std::span<const PbrDraw> draws,std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,std::span<const PbrLocalLight> lights,PbrClusterGrid clusters,const PbrGraphRecorder& graph,const PbrResourceFactory& resourceFactory) noexcept {
     if(vertices.empty()||vertices.size()%12||indices.empty()||draws.empty()||instances.empty())return false;
     if(vertices.size_bytes()>0xffffffffull){std::cerr<<"Scene vertex view exceeds 4 GiB; partitioning required\n";return false;}
     for(auto index:indices)if(index>=vertices.size()/12)return false;
@@ -1081,7 +1106,7 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
     const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
     if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
-    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph);
+    return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory);
 }
 
 bool RunBufferRoundTrip() noexcept {
@@ -1123,6 +1148,40 @@ bool RunBufferRoundTrip() noexcept {
     if (!mapped) return false;
     const bool matches = std::memcmp(mapped, expected.data(), size) == 0;
     download->unmap();
+    return matches;
+}
+
+bool RunFrameMemoryCheck() noexcept {
+    auto context=qhwi::createContext(qhwi::Context::Description().setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12).setDebug(true));
+    if(!context)return false;
+    auto device=context->createDevice({});if(!device)return false;
+    auto queue=device->createCommandQueue();if(!queue)return false;
+    FrameResourceDevice backend(*device.Get());
+    if(backend.CreateBuffer({257,rhi::BufferUsage::Uniform,rhi::MemoryType::Upload})||
+       backend.CreateBuffer({64,rhi::BufferUsage::Storage,rhi::MemoryType::Readback})||
+       backend.CompletedValue({999,0,1}))return false;
+    auto storage=backend.CreateBuffer({64,rhi::BufferUsage::Storage,rhi::MemoryType::DeviceLocal});
+    if(!storage)return false;
+    auto native=backend.Resolve(storage.Value());
+    auto readback=device->createBuffer(qhwi::BufferDesc().setSize(64).setHeapType(qhwi::HeapType::eDownload)
+        .setUsage(qhwi::BufferUsage_ByteAddressBuffer).setAutomaticBarriers(true));
+    auto list=device->createCommandList(queue.Get(),{.supportsAutomaticBarriers=true});
+    auto fence=device->createFence(qhwi::FenceState_Unsignaled,"resource_test");
+    if(!native||!readback||!list||!fence)return false;
+    std::array<std::byte,64> data;for(unsigned i=0;i<data.size();++i)data[i]=std::byte(i+1);
+    list->begin();list->beginTransferPass();list->updateBuffer(native.Get(),0,data.data(),data.size());
+    list->copyBuffer(readback.Get(),native.Get(),{0,0,data.size()});list->endTransferPass();list->end();
+    qhwi::CommandList* raw[]={list.Get()};queue->executeCommandLists(1,raw,fence.Get());
+    if(!backend.Submitted(0,fence.Get())){queue->waitForIdle();return false;}
+    native=nullptr;
+    if(!backend.DestroyBuffer(storage.Value())||backend.Resolve(storage.Value())||backend.DeferredBuffers()!=1) {queue->waitForIdle();return false;}
+    auto replacement=backend.CreateBuffer({64,rhi::BufferUsage::Storage,rhi::MemoryType::DeviceLocal});
+    if(!replacement||replacement.Value()==storage.Value()||backend.Resolve(storage.Value())){queue->waitForIdle();return false;}
+    if(!backend.Drain()||backend.DeferredBuffers()!=0||backend.CompletedValue(backend.Queue()).Value()!=1)return false;
+    const auto* mapped=readback->map(0,data.size());if(!mapped)return false;
+    const bool matches=std::memcmp(mapped,data.data(),data.size())==0;readback->unmap();
+    if(!backend.DestroyBuffer(replacement.Value())||backend.LiveBuffers()!=0)return false;
+    std::cout<<"QHWI memory checks passed: alignment, unsupported usage, foreign timeline, stale generation, deferred native release, fence completion and GPU readback\n";
     return matches;
 }
 

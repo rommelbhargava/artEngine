@@ -54,14 +54,15 @@ now accurately named `lighting-constants`: it binds the actual per-frame b3 buff
 containing local-light and cluster settings. It is read by assignment and shading.
 After resize, color/depth handles bind the newly current native textures.
 
-The adapter still owns the two in-flight frame slots, native list/constants
-allocations, fence waits, submission and presentation. QHWI automatic resource
+The adapter still owns the two in-flight frame slots, fence waits, submission and
+presentation. List/constants allocation and retirement now use shared ownership;
+see [lighting resources](lighting-resource-ownership.md). QHWI automatic resource
 tracking remains active inside pass commands. Startup uploads, visibility upload,
 readback diagnostics and the swapchain presentation boundary are not yet a complete
 shared allocation/execution graph. This work does not complete MEM-001 or RG-002.
-The next integration step is QHWI allocation/retirement behind the shared memory
-and graph-resource ownership interfaces, including resize and device failure.
-LIGHT-002 remains In Progress for that dependency.
+The bounded lighting allocation/retirement step is complete. The remaining
+MEM-001/RG-002 scope covers other resource classes and complete frame/device
+lifecycle integration; it does not defer LIGHT-003 IBL.
 
 ## Validation
 

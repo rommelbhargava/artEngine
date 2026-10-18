@@ -11,14 +11,15 @@ Backlog â†’ Ready â†’ In Progress â†’ Review â†’ Done; Blocked records a concret
 This queue takes precedence over issue-index grouping. Finish each bounded item
 and record its acceptance evidence before moving to the next lighting feature.
 
-1. **Now - MEM-001/RG-002 shared QHWI ownership:** move both frame slots' cluster
+1. **Done - bounded MEM-001/RG-002 shared QHWI ownership:** move both frame slots' cluster
    lists and lighting constants into shared allocation/budget/retirement. Verify
    partial-allocation cleanup, no release before fence completion, shutdown,
    resize and unchanged rendered output. Other engine resources remain tracked
    separately; do not expand this step into unrelated infrastructure.
-2. **LIGHT-002 closure review:** assess clustered lighting against its acceptance
-   criteria and explicitly retain any broader MEM-001/RG-002 work that remains.
-3. **Next lighting feature - LIGHT-003 HDR IBL:** linear HDR environment loading,
+2. **Done - LIGHT-002 closure review:** its validated 64-light raster feature,
+   shared recording and shared lighting-buffer ownership meet acceptance. Broader
+   MEM-001/RG-002 resource classes/lifecycle work explicitly remain In Progress.
+3. **NEXT - LIGHT-003 HDR IBL:** linear HDR environment loading,
    diffuse irradiance, GGX prefilter and BRDF integration, rotation/exposure and
    material-reference validation, through QHWI and Slang.
 4. **LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
@@ -26,8 +27,8 @@ and record its acceptance evidence before moving to the next lighting feature.
 6. **LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path).
 7. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
-Completed lighting foundations: LIGHT-001 point/spot baseline; LIGHT-002 GPU
-assignment and shared pass recording are implemented and validated. This queue
+Completed lighting foundations: LIGHT-001 point/spot baseline and LIGHT-002
+cluster assignment, shared recording and shared lighting-buffer ownership. This queue
 separates remaining ownership work from the visual feature order. IBL immediately
 follows the ownership slice and LIGHT-002 review; no unrelated infrastructure is
 inserted ahead of it. Milestones and uncompleted parent issues keep their status.
@@ -40,7 +41,7 @@ inserted ahead of it. Milestones and uncompleted parent issues keep their status
 | M1 | Reusable generic task system | Standalone sequential and parallel task examples validate lifecycle, dependencies, cycles, errors and cancellation with no graphics dependencies. | Done (graph, executors, tracing and repeatable benchmarks verified) |
 | M2 | RHI and backend validation | Backend-neutral RHI and QHWI device, upload and indexed-presentation validation; resource retirement and capability matrix evidence remains. | In Progress (QHWI geometry preview complete) |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | In Progress (memory lifecycle and buffer-transition executor verified) |
-| M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | Planned |
+| M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | In Progress (glTF/PBR/direct clustered lighting validated; IBL next) |
 | M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
 | M6 | Animation extension | Known-pose CPU clips/blending/morph tests and optional GPU skinning match reference; previous-frame data is correct. | Planned |
 | M7 | Large-world streaming extension | Cell residency, LOD, budgets and camera-relative/double-precision coordinates demonstrated under constrained memory. | Planned |
@@ -89,7 +90,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [REN-001](#ren-001) | M4 | P0 | In Progress | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
 | [REN-002](#ren-002) | M4 | P0 | In Progress | REN-001 | renderer | Add lights and basic shadows |
 | [LIGHT-001](#light-001) | M4 | P1 | Done | REN-001 (PBR preview validated) | renderer | Validated point/spot lighting baseline |
-| [LIGHT-002](#light-002) | M4 | P1 | In Progress | LIGHT-001, RG-002 | renderer | GPU clustered light assignment |
+| [LIGHT-002](#light-002) | M4 | P1 | Done | LIGHT-001, RG-002 lighting subset validated | renderer | GPU clustered light assignment |
 | [LIGHT-003](#light-003) | M4 | P1 | Backlog | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Backlog | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
 | [LIGHT-005](#light-005) | M4 | P2 | Backlog | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
@@ -427,7 +428,7 @@ Acceptance criteria:
 - no physical allocation is reclaimed before completion
 - statistics and out-of-memory results are observable.
 
-Evidence: `GpuMemory` enforces separate buffer memory-class budgets and a device-local texture budget, defers both buffer and texture destruction until the supplied fence completes, and supports cancellation before submission. Focused tests cover allocation limits, partial allocation cleanup, mip-aware texture accounting, and retirement. QHWI-backed resource ownership remains open.
+Evidence: `GpuMemory` enforces separate buffer memory-class budgets and a device-local texture budget, defers both buffer and texture destruction until the supplied fence completes, and supports cancellation before submission. Focused tests cover allocation limits, partial allocation cleanup, mip-aware texture accounting, and retirement. The bounded lighting subset now uses QHWI-backed GraphResources/GpuMemory ownership: four budgeted buffers retire only after actual frame fences complete. 64 ownership checks and real-device failure cleanup pass. Broader geometry/texture/upload/readback ownership and recovery remain open; see docs/lighting-resource-ownership.md.
 
 ### RG-001
 
@@ -460,7 +461,7 @@ Acceptance criteria:
 - logical outputs map to physical allocations
 - no hand-coded feature synchronization bypasses graph.
 
-Evidence: `GraphExecutor` records compiled buffer state transitions into one RHI command list and submits it to the requested queue. The focused fake-device test verifies derived `Undefined -> CopyDestination -> Vertex` barriers and a single submission (11 assertions). Shared borrowed QHWI recording now executes lighting callbacks and derives buffer/texture transitions through GraphExecutor::Record. Renderer-owned resource/pass meanings are mapped by the app without changing module permissions. Its 53 recording checks, existing 36 executor assertions and 19 memory assertions pass; Debug/Release clustered GPU comparisons require shared-executor frame evidence. Sponza shadow/resize tests pass through 45 graph-recorded frames; the 747-part city records 141 frames and matches pre-executor scene pixels exactly. See docs/graph-recording.md. QHWI allocation/retirement through shared memory/resource ownership, startup/visibility uploads and complete frame presentation integration remain open.
+Evidence: `GraphExecutor` records compiled buffer state transitions into one RHI command list and submits it to the requested queue. The focused fake-device test verifies derived `Undefined -> CopyDestination -> Vertex` barriers and a single submission (11 assertions). Shared borrowed QHWI recording now executes lighting callbacks and derives buffer/texture transitions through GraphExecutor::Record. Renderer-owned resource/pass meanings are mapped by the app without changing module permissions. Its 53 recording checks, existing 36 executor assertions and 19 memory assertions pass; Debug/Release clustered GPU comparisons require shared-executor frame evidence. Sponza shadow/resize tests pass through 45 graph-recorded frames; the 747-part city records 141 frames and matches pre-executor scene pixels exactly. See docs/graph-recording.md. QHWI-backed shared allocation/retirement now owns the two lighting frame slots; real fence waits gate collection, including error paths. Broader resource classes, startup/visibility uploads and complete frame presentation integration remain open; see docs/lighting-resource-ownership.md.
 
 ### RG-003
 
@@ -849,13 +850,13 @@ Evidence: Debug/Release builds and 30 CPU checks pass. Six QHWI D3D12 GPU fixtur
 
 **GPU clustered light assignment**
 
-Milestone: M4 · Priority: P1 · Status: In Progress · Owner: renderer.
+Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
 
-Dependencies: LIGHT-001, RG-002.
+Dependencies: LIGHT-001; RG-002 lighting recording/resource subset validated. Safe overlap with broader parent infrastructure is recorded for this bounded feature; its remaining work does not defer LIGHT-003.
 
 Acceptance criteria: Renderer declares cluster resources/passes; QHWI compute builds depth-sliced cell lists; overflow has a correct fallback; empty/near-plane/intersecting lights match the baseline image; Tracy measures assignment and shading at multiple light counts.
 
-Evidence: Renderer-owned cluster dimensions/budget and transient resource/pass declarations compile to assignment and shading dependencies. The QHWI/Slang viewer dispatches conservative depth-sliced range-sphere assignment, uses fence-protected lists/constants and falls back to the full light list on overflow. Debug/Release pass 40,031 CPU checks and ten real-device baseline/clustered image pairs each (including empty, near-plane, boundary and 64-light overflow), with identical scene pixels and no console graphics validation warnings/errors on W7800. Sponza shadow readback/toggle and two resizes pass; the full 747-part city renders with GPU validation and exits zero. ImGui and Tracy expose mode and separate assignment/scene timings. See docs/clustered-lighting.md. Shared GraphExecutor::Record now binds physical buffers/textures and invokes the lighting passes; feature-local cluster/shadow transitions are disabled in this path. The app composes renderer and adapter public interfaces, and validation requires positive shared-executor frame counts. Remaining: QHWI allocation/retirement through shared RG-002/MEM-001 resource ownership; the issue and its parent dependencies remain In Progress. See docs/graph-recording.md.
+Evidence: Renderer-owned cluster dimensions/budget and transient resource/pass declarations compile to assignment and shading dependencies. The QHWI/Slang viewer dispatches conservative depth-sliced range-sphere assignment, uses fence-protected lists/constants and falls back to the full light list on overflow. Debug/Release pass 40,031 CPU checks and ten real-device baseline/clustered image pairs each (including empty, near-plane, boundary and 64-light overflow), with identical scene pixels and no console graphics validation warnings/errors on W7800. Sponza shadow readback/toggle and two resizes pass; the full 747-part city renders with GPU validation and exits zero. ImGui and Tracy expose mode and separate assignment/scene timings. See docs/clustered-lighting.md. Shared GraphExecutor::Record now binds physical buffers/textures and invokes the lighting passes; feature-local cluster/shadow transitions are disabled in this path. The app composes renderer and adapter public interfaces, and validation requires positive shared-executor frame counts. Closure evidence: LightingResources realizes both cluster lists through GraphResources and both constants through GpuMemory, backed by QHWI generational buffers and an actual frame-fence timeline. 64 CPU ownership checks pass in Debug/Release, along with hardware stale-handle/deferred-release/readback and partial-budget/post-submission error-cleanup tests. Image verifiers require shared allocation and complete release; Sponza shadow/two-resize tests and the 747-part city pass with unchanged scene pixels. This closes LIGHT-002 at its validated 64-light scope. MEM-001/RG-002 remain In Progress for broader resource classes and full frame/recovery contracts. Next is LIGHT-003 HDR IBL. See docs/lighting-resource-ownership.md.
 
 ### LIGHT-003
 

@@ -89,3 +89,7 @@ image pairs; see [cluster validation](../docs/clustered-lighting.md).
 callback/backend failures and alias/write hazards without a GPU. The clustered
 GPU verifier requires shared-executor frame evidence. See
 [graph recording validation](../docs/graph-recording.md#validation).
+
+`art_lighting_resources_check` covers shared lighting budgets and retirement.
+`art_qhwi_frame_memory_check` and `scripts/Test-LightingMemory.ps1` explicitly test
+real-device lifetime and error cleanup; see [ownership validation](../docs/lighting-resource-ownership.md).

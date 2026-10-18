@@ -28,14 +28,24 @@ Result<void> GraphResources::AllocateTransientBuffers(const ExecutionPlan& plan,
         }
         auto lease = memory.AllocateBuffer(*resource->buffer);
         if (!lease) {
-            for (const auto& allocated : allocations_) [[maybe_unused]] const auto cancelled = memory.Cancel(allocated.lease);
-            allocations_.clear();
-            buffers_.clear();
-            return Result<void>::Failure(std::move(lease).GetError());
+            auto error=lease.GetError();
+            auto cancelled=Cancel(memory);
+            if(!cancelled)error.context.push_back({"cleanup",cancelled.GetError().message});
+            return Result<void>::Failure(std::move(error));
         }
         allocations_.push_back({lease.Value(), *resource->buffer, resource->last_pass});
         buffers_.push_back({resource->id, lease.Value().buffer});
     }
+    return Result<void>::Success();
+}
+
+Result<void> GraphResources::Cancel(gpu_memory::GpuMemory& memory) {
+    while(!allocations_.empty()) {
+        auto cancelled=memory.Cancel(allocations_.back().lease);
+        if(!cancelled)return cancelled;
+        allocations_.pop_back();
+    }
+    buffers_.clear();
     return Result<void>::Success();
 }
 

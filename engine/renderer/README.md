@@ -51,3 +51,6 @@ controls and the remaining RG-002 executor integration.
 `LightingExecution.hpp` maps renderer lighting declarations to typed physical
 resources and shared graph recording. Applications supply pass recorders; no
 QHWI/adapter type enters the renderer API. See [recording](../../docs/graph-recording.md).
+
+`LightingResources` realizes two graph frame slots and their constant buffers under
+shared memory budgets. See [ownership and validation](../../docs/lighting-resource-ownership.md).

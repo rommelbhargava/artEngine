@@ -27,6 +27,8 @@ public:
     [[nodiscard]] Result<void> AllocateTransientBuffers(const ExecutionPlan& plan, gpu_memory::GpuMemory& memory);
     [[nodiscard]] std::span<const BufferBinding> Buffers() const noexcept { return buffers_; }
     [[nodiscard]] Result<void> Retire(gpu_memory::GpuMemory& memory, rhi::FencePoint after);
+    // Only for allocations that have never been submitted.
+    [[nodiscard]] Result<void> Cancel(gpu_memory::GpuMemory& memory);
 private:
     struct Allocation { gpu_memory::BufferLease lease; rhi::BufferDesc description; std::size_t last_pass = 0; };
     std::vector<Allocation> allocations_;

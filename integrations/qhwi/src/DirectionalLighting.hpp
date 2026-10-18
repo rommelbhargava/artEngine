@@ -1,0 +1,49 @@
+#pragma once
+#include <array>
+#include <algorithm>
+#include <cmath>
+namespace art::qhwi_adapter {
+struct LightingControls {
+    bool shadows=true;
+    float azimuth=35, elevation=55, intensity=3, ambient=0.08f, bias=0.001f;
+};
+using LightVector=std::array<float,3>;
+inline float LightDot(LightVector a,LightVector b) {return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+inline LightVector LightNormalize(LightVector a) {
+    const float length=std::sqrt(LightDot(a,a));
+    if(length<1e-8f)return {0,1,0};
+    for(auto& value:a)value/=length;
+    return a;
+}
+inline LightVector LightCross(LightVector a,LightVector b) {
+    return {a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]};
+}
+// Five float4 vectors appended after the camera constants: orthographic rows,
+// world-space direction/intensity, then shadow-enable/bias/ambient/map texel size.
+inline std::array<float,20> BuildDirectionalConstants(LightVector minimum,LightVector maximum,const LightingControls& control) {
+    const float az=control.azimuth*0.01745329252f,el=control.elevation*0.01745329252f;
+    const LightVector sun{std::cos(el)*std::sin(az),std::sin(el),std::cos(el)*std::cos(az)};
+    const LightVector forward{-sun[0],-sun[1],-sun[2]};
+    const auto right=LightNormalize(LightCross(forward,std::abs(forward[1])>0.99f ? LightVector{0,0,1}:LightVector{0,1,0}));
+    const auto up=LightCross(right,forward);
+    std::array<LightVector,3> axes{right,up,forward};
+    std::array<float,20> result{};
+    for(unsigned axis=0;axis<3;++axis) {
+        float lo=1e30f,hi=-1e30f;
+        for(unsigned corner=0;corner<8;++corner) {
+            LightVector p{};
+            for(unsigned d=0;d<3;++d)p[d]=(corner&(1<<d))?maximum[d]:minimum[d];
+            const float v=LightDot(p,axes[axis]);lo=std::min(lo,v);hi=std::max(hi,v);
+        }
+        const float padding=std::max(0.002f,(hi-lo)*0.03f);
+        lo-=padding;hi+=padding;
+        const float scale=(axis==2?1.f:2.f)/(hi-lo);
+        for(unsigned d=0;d<3;++d)result[axis*4+d]=axes[axis][d]*scale;
+        result[axis*4+3]=axis==2?-lo*scale:-(hi+lo)/(hi-lo);
+    }
+    for(unsigned d=0;d<3;++d)result[12+d]=sun[d];
+    result[15]=control.intensity;
+    result[16]=control.shadows?1.f:0.f;result[17]=control.bias;result[18]=control.ambient;result[19]=1.f/2048;
+    return result;
+}
+}

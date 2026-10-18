@@ -74,7 +74,7 @@ foreach(stage IN ITEMS vs ps)
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
             -o "${ART_QHWI_SHADER_DIR}/pbr_${stage}.dxil"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang")
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang")
 endforeach()
 foreach(stage IN ITEMS vs ps)
     if(stage STREQUAL "vs")
@@ -141,4 +141,29 @@ endif()
 if(ART_ENABLE_TRACY)
     target_link_libraries(art_qhwi_adapter PRIVATE Tracy::TracyClient)
     target_compile_definitions(art_qhwi_adapter PRIVATE ART_VIEWER_TRACY=1)
+endif()
+
+foreach(stage IN ITEMS vs ps)
+    if(stage STREQUAL "vs")
+        set(entry vertexMain)
+        set(shader_stage vertex)
+    else()
+        set(entry fragmentMain)
+        set(shader_stage fragment)
+    endif()
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/shadow_${stage}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shadow.slang"
+            -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
+            -o "${ART_QHWI_SHADER_DIR}/shadow_${stage}.dxil"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shadow.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang")
+endforeach()
+add_custom_target(art_qhwi_shadow_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/shadow_vs.dxil" "${ART_QHWI_SHADER_DIR}/shadow_ps.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_shadow_shaders)
+
+add_executable(art_qhwi_shadow_check EXCLUDE_FROM_ALL ../../tests/qhwi_shadow_check.cpp)
+target_include_directories(art_qhwi_shadow_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_features(art_qhwi_shadow_check PRIVATE cxx_std_20)
+if(BUILD_TESTING)
+    set_target_properties(art_qhwi_shadow_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME art.qhwi_shadow_check COMMAND art_qhwi_shadow_check)
 endif()

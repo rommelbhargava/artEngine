@@ -1371,6 +1371,10 @@ void qhwi::D3dTexture::init(const Description& desc)
         break;
     }
 
+    // A sampled D32 texture needs compatible DSV and SRV typed views.
+    // Retain d3dFormat for the DSV/clear value, use a typeless allocation.
+    if ((usage & TextureUsage_Sampled) && d3dFormat == DXGI_FORMAT_D32_FLOAT)
+        m_resourceDesc.Format = DXGI_FORMAT_R32_TYPELESS;
     if (usage & TextureUsage_Sampled)
     {
         m_defaultSrvDesc.Format = qhwi::d3dSrvFormat(d3dFormat);
@@ -4383,7 +4387,11 @@ qhwi::FormatSupportMask qhwi::D3dDevice::queryFormatSupport(Format format) const
         result |= FormatSupport_VertexBuffer;
     }
 
-    if (formatSupportData.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE)
+    // D32 sampled depth uses the compatible R32 SRV and typeless allocation above.
+    D3D12_FEATURE_DATA_FORMAT_SUPPORT sampledSupport{};
+    sampledSupport.Format = format == Format::eD32Float ? d3dSrvFormat(formatSupportData.Format) : formatSupportData.Format;
+    V(m_device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &sampledSupport, sizeof(sampledSupport)));
+    if (sampledSupport.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE)
     {
         result |= FormatSupport_SampledImage;
     }

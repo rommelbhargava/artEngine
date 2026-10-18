@@ -1,10 +1,12 @@
 #pragma once
 #include <qhwi/qhwi.h>
+#include "DirectionalLighting.hpp"
 #include <windows.h>
 #include <array>
 #include <vector>
 namespace art::qhwi_adapter {
 struct ViewerMetrics {
+    float shadow_ms=0;
     float frame_ms=0, record_ms=0, fence_ms=0, present_ms=0, gpu_ms=0;
     bool gpu_ready=false;
     unsigned width=0,height=0;
@@ -15,7 +17,7 @@ class PerformanceOverlay {
 public:
     ~PerformanceOverlay();
     bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window);
-    void NewFrame(const ViewerMetrics& metrics,bool mouseLook);
+    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting);
     bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
     void Render(qhwi::CommandList* commands,std::size_t frameSlot);
     static bool HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook);

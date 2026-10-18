@@ -24,6 +24,11 @@ public:
         position = {0.0f, 0.1f, 2.4f}; yaw = 0; pitch = -0.08f;
         velocity_ = {}; target_yaw_ = yaw; target_pitch_ = pitch; speed_multiplier_ = 1;
     }
+    void SetPose(std::array<float,3> location,float yawRadians,float pitchRadians) noexcept {
+        position=location;yaw=target_yaw_=yawRadians;
+        pitch=target_pitch_=std::clamp(pitchRadians,-1.553343f,1.553343f);
+        velocity_={};
+    }
     void Update(const CameraFrameInput& input, float elapsed) noexcept {
         if (!input.focused) {
             velocity_ = {}; target_yaw_ = yaw; target_pitch_ = pitch;

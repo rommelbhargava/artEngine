@@ -1,4 +1,6 @@
 #include "camera.slang"
+#include "lighting.slang"
+Texture2D<float> shadowMap : register(t5);
 Texture2D<float4> baseMap : register(t0);
 Texture2D<float4> metalRoughMap : register(t1);
 Texture2D<float4> normalMap : register(t2);
@@ -19,6 +21,7 @@ struct VertexOutput {
     float3 normal : NORMAL;
     float4 baseColor : COLOR0;
     float3 viewPosition : TEXCOORD0;
+    float3 shadowPosition : TEXCOORD5;
     float2 uv : TEXCOORD1;
     float4 factors : TEXCOORD2;
     float3 emissive : TEXCOORD3;
@@ -29,10 +32,23 @@ VertexOutput vertexMain(VertexInput input) {
     VertexOutput output;
     output.viewPosition=ToView(input.position-cameraPositionAndAspect.xyz);
     output.position=ProjectView(output.viewPosition);
+    output.shadowPosition=ShadowProject(input.position);
     output.normal=ToView(input.normal); output.baseColor=input.baseColor;
     output.uv=input.uv; output.factors=input.factors;
     output.emissive=input.emissive; output.alpha=input.alpha;
     return output;
+}
+float ShadowVisibility(float3 p,float nl) {
+    if(shadowSettings.x<0.5 || any(abs(p.xy)>1) || p.z<=0 || p.z>=1)return 1;
+    float2 uv=p.xy*float2(0.5,-0.5)+0.5;
+    int2 pixel=int2(uv*2048);
+    float bias=shadowSettings.y*(1+2*(1-nl));
+    float visibility=0;
+    [unroll] for(int y=-1;y<=1;++y) [unroll] for(int x=-1;x<=1;++x) {
+        int2 tap=pixel+int2(x,y);
+        visibility+=any(tap<0)||any(tap>=2048)?1:(p.z-bias<=shadowMap.Load(int3(tap,0))?1:0);
+    }
+    return visibility/9;
 }
 float EncodeSrgb(float x) { return x <= 0.0031308 ? 12.92*x : 1.055*pow(x, 1.0/2.4)-0.055; }
 [shader("fragment")]
@@ -57,7 +73,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
         n=normalize(tangent*mapped.x+bitangent*mapped.y+n*mapped.z);
     }
     float3 v=normalize(-input.viewPosition);
-    float3 l=normalize(float3(0.35,0.80,-0.45));
+    float3 l=normalize(ToView(sunDirectionAndIntensity.xyz));
     float3 h=normalize(v+l);
     float nl=saturate(dot(n,l)), nv=max(saturate(dot(n,v)),1e-4);
     float nh=saturate(dot(n,h)), vh=saturate(dot(v,h));
@@ -71,7 +87,8 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float3 specular=distribution*visibility*fresnel;
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(input.factors.w));
     // Ambient is a fixed preview approximation; environment IBL remains a separate feature.
-    float3 radiance=(diffuse+specular)*nl*3.0+base.rgb*(1.0-metallic)*0.12*ao;
+    float3 radiance=(diffuse+specular)*nl*sunDirectionAndIntensity.w*ShadowVisibility(input.shadowPosition,nl)
+        +base.rgb*(1.0-metallic)*shadowSettings.z*ao;
     radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*input.emissive;
     float3 mapped=radiance/(1.0+radiance);
     return float4(EncodeSrgb(mapped.r),EncodeSrgb(mapped.g),EncodeSrgb(mapped.b),input.alpha.x > 1.5 ? base.a : 1.0);

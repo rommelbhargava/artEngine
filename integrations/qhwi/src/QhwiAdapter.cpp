@@ -1,6 +1,7 @@
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <qhwi/qhwi_d3d12.h>
 #include "ImageDecode.hpp"
+#include "DirectionalLighting.hpp"
 #include "Win32CameraInput.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
@@ -12,6 +13,7 @@
 #include <iostream>
 #include <map>
 #include <cwchar>
+#include <cstdio>
 #include <memory>
 #include <array>
 #include <cstring>
@@ -68,7 +70,7 @@ bool RunDeviceProbe() noexcept {
 }
 
 bool RunGeometry(std::span<const float> positions,
-                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}) noexcept {
+                 std::span<const std::uint32_t> indices, bool lit, bool fly = false, std::span<const PbrDraw> pbrDraws = {}, std::span<const PbrFramePass> framePasses = {}) noexcept {
     const bool pbr = !pbrDraws.empty();
     const std::size_t floatsPerVertex = pbr ? 21 : fly ? 10 : lit ? 6 : 3;
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
@@ -93,6 +95,12 @@ bool RunGeometry(std::span<const float> positions,
     } dpiScope;
     Win32CameraInput cameraInput(fly);
     FlyCamera camera;
+    if(const auto* pose=std::getenv("ART_VIEWER_CAMERA")) {
+        float x,y,z,yaw,pitch;
+        if(std::sscanf(pose,"%f,%f,%f,%f,%f",&x,&y,&z,&yaw,&pitch)!=5||
+           !std::isfinite(x)||!std::isfinite(y)||!std::isfinite(z)||!std::isfinite(yaw)||!std::isfinite(pitch))return false;
+        camera.SetPose({x,y,z},yaw*0.01745329252f,pitch*0.01745329252f);
+    }
     const wchar_t* className = L"artEngineQhwiViewer";
     WNDCLASSW windowClass{};
     windowClass.lpfnWndProc = ViewerWindowProc;
@@ -139,13 +147,29 @@ bool RunGeometry(std::span<const float> positions,
     if (vertexDxil.empty() || pixelDxil.empty()) return false;
     auto vertexShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"), vertexDxil.data(), vertexDxil.size());
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
+    LightingControls lighting;
+    if(const auto* enabled=std::getenv("ART_SHADOWS"))lighting.shadows=std::strcmp(enabled,"0")!=0;
+    const auto requiredShadowSupport=qhwi::FormatSupport_DepthStencilAttachment|qhwi::FormatSupport_SampledImage;
+    const bool shadowSupported=(device->queryFormatSupport(qhwi::Format::eD32Float)&requiredShadowSupport)==requiredShadowSupport;
+    if(pbr && !shadowSupported) {std::cerr<<"Sampled D32 directional shadows unsupported\n";return false;}
+    auto shadowTexture=pbr?device->createTexture(qhwi::TextureDesc().setName("directional_shadow_depth")
+        .setWidth(2048).setHeight(2048).setFormat(qhwi::Format::eD32Float)
+        .setUsage(qhwi::TextureUsage_DepthStencilAttachment|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true)):nullptr;
+    if(pbr&&!shadowTexture)return false;
+    LightVector sceneMinimum{positions[0],positions[1],positions[2]},sceneMaximum=sceneMinimum;
+    for(std::size_t v=0;v<positions.size();v+=floatsPerVertex)for(unsigned axis=0;axis<3;++axis) {
+        sceneMinimum[axis]=std::min(sceneMinimum[axis],positions[v+axis]);
+        sceneMaximum[axis]=std::max(sceneMaximum[axis],positions[v+axis]);
+    }
     qre::RefCountPtr<qhwi::DescriptorSetLayout> materialLayout;
     qhwi::PipelineLayoutDesc layoutDescription;
     if (fly) layoutDescription.addPushConstantRange({.shaderRegister=0, .registerSpace=0,
-        .shaderStages=qhwi::ShaderStage_Vertex, .offset=0, .size=64});
+        .shaderStages=static_cast<qhwi::ShaderStageMask>(pbr ? (qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel) : qhwi::ShaderStage_Vertex), .offset=0, .size=64});
+    if(pbr) layoutDescription.addPushConstantRange({.shaderRegister=1,.registerSpace=0,
+        .shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.offset=0,.size=80});
     if (pbr) {
         qhwi::DescriptorSetLayoutDesc description;
-        for (unsigned slot=0; slot<5; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
+        for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
         materialLayout = device->createDescriptorSetLayout(description);
         if (!materialLayout) return false;
@@ -193,6 +217,30 @@ bool RunGeometry(std::span<const float> positions,
         if (!culledPipeline || !culledBlendedPipeline) return false;
     }
     if (!vertexShader || !pixelShader || !layout || !pipeline) return false;
+    qre::RefCountPtr<qhwi::GraphicsPipeline> shadowPipeline,shadowCulledPipeline;
+    qre::RefCountPtr<qhwi::DescriptorSetLayout> shadowMaterialLayout;
+    qre::RefCountPtr<qhwi::PipelineLayout> shadowLayout;
+    if(pbr) {
+        const auto vs=readShader("shadow_vs.dxil"),ps=readShader("shadow_ps.dxil");
+        if(vs.empty()||ps.empty())return false;
+        auto shadowVS=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
+        auto shadowPS=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"),ps.data(),ps.size());
+        shadowMaterialLayout=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc()
+            .addTexture(0,qhwi::ShaderStage_Pixel).addSampler(0,qhwi::ShaderStage_Pixel));
+        if(!shadowMaterialLayout)return false;
+        shadowLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(shadowMaterialLayout.Get())
+            .addPushConstantRange({.shaderRegister=1,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=80}));
+        if(!shadowLayout)return false;
+        auto desc=qhwi::GraphicsPipelineDesc().setLayout(shadowLayout).setVertexShader(shadowVS).setPixelShader(shadowPS)
+            .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
+            .setRasterizerState({.cullMode=qhwi::CullMode::eNone,.depthBias=100})
+            .setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true})
+            .setDepthStencilFormat(qhwi::Format::eD32Float);
+        shadowPipeline=device->createGraphicsPipeline(desc);
+        desc.setRasterizerState({.cullMode=qhwi::CullMode::eBack,.frontFaceCounterClockwise=true,.depthBias=100});
+        shadowCulledPipeline=device->createGraphicsPipeline(desc);
+        if(!shadowPipeline||!shadowCulledPipeline)return false;
+    }
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
@@ -209,7 +257,7 @@ bool RunGeometry(std::span<const float> positions,
     if (!depthTexture) return false;
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
-    std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> materialSets;
+    std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> materialSets,shadowMaterialSets;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
     auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
         .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
@@ -223,6 +271,7 @@ bool RunGeometry(std::span<const float> positions,
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
         for (const auto& draw : pbrDraws) {
             qhwi::DescriptorSetDesc set(materialLayout.Get());
+            qhwi::DescriptorSetDesc shadowSet(shadowMaterialLayout.Get());
             for (unsigned slot=0; slot<5; ++slot) {
                 const bool srgb = slot==0 || slot==4;
                 auto key=std::make_pair(draw.images[slot].empty() ? std::filesystem::path(slot==2 ? "__flat_normal" : "__white") : draw.images[slot], slot==2 ? 2 : srgb ? 1 : 0);
@@ -249,11 +298,17 @@ bool RunGeometry(std::span<const float> positions,
                     materialTextures.push_back(texture);
                 }
                 set.addTexture(slot,found->second.Get());
+                if(slot==0)shadowSet.addTexture(0,found->second.Get());
             }
             set.addSampler(0,sampler.Get());
+            set.addTexture(5,shadowTexture.Get());
             auto descriptor=device->createDescriptorSet(set);
             if (!descriptor) return false;
             materialSets.push_back(descriptor);
+            shadowSet.addSampler(0,sampler.Get());
+            auto shadowDescriptor=device->createDescriptorSet(shadowSet);
+            if(!shadowDescriptor)return false;
+            shadowMaterialSets.push_back(shadowDescriptor);
         }
         std::cout << "PBR prepared: " << materialSets.size() << " draws, " << materialTextures.size() << " textures (including defaults)\n";
     }
@@ -317,11 +372,13 @@ bool RunGeometry(std::span<const float> positions,
     metrics.triangles=indices.size()/3;metrics.textures=materialTextures.size();
     metrics.geometry_bytes=positions.size_bytes()+indices.size_bytes();metrics.texture_bytes=materialTextureBytes;
 #else
-    struct { float frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
+    struct { float shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
 #endif
     auto previousTick = std::chrono::steady_clock::now();
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> gpuQueries;
-    std::array<bool,2> querySubmitted{};
+    std::array<bool,2> querySubmitted{},shadowSubmitted{};
+    std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> shadowQueries;
+    for(auto& query:shadowQueries)query=device->createTimerQuery();
     for(auto& query:gpuQueries) query=device->createTimerQuery();
     std::array<qre::RefCountPtr<qhwi::Fence>,2> frameFences;
     std::array<qre::RefCountPtr<qhwi::CommandList>,2> frameLists;
@@ -339,8 +396,20 @@ bool RunGeometry(std::span<const float> positions,
         for(std::size_t index=range.first_index;index<range.first_index+range.index_count;++index)
             for(std::size_t axis=0;axis<3;++axis) drawCenters[draw][axis]+=positions[std::size_t(indices[index])*floatsPerVertex+axis]/range.index_count;
     }
+    const char* capturePath=std::getenv("ART_VIEWER_CAPTURE");
+    qre::RefCountPtr<qhwi::Buffer> captureBuffer;
+    unsigned captureWidth=0,captureHeight=0,capturePitch=0;
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0, titleFrames=0;
+    const bool shadowSelfTest=std::getenv("ART_VIEWER_SHADOW_TEST")!=nullptr;
+    constexpr std::size_t shadowReadbackBytes=2048ull*2048*4;
+    std::array<qre::RefCountPtr<qhwi::Buffer>,2> shadowReadbacks;
+    std::array<bool,2> shadowCopied{};
+    if(shadowSelfTest)for(auto& buffer:shadowReadbacks) {
+        buffer=device->createBuffer(qhwi::BufferDesc().setHeapType(qhwi::HeapType::eDownload)
+            .setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(shadowReadbackBytes).setAutomaticBarriers(true));
+        if(!buffer)return false;
+    }
     const bool resizeSelfTest=std::getenv("ART_VIEWER_RESIZE_TEST")!=nullptr;
     auto titleStart=measurementStart;
     while (running && GetTickCount64() < deadline) {
@@ -416,6 +485,11 @@ bool RunGeometry(std::span<const float> positions,
                     metrics.gpu_ms=seconds*1000;metrics.gpu_ready=true;
                 }
             }
+            if(shadowQueries[frameSlot]&&shadowSubmitted[frameSlot]) {
+                float seconds=0;
+                if(device->getTimerQueryTimeInSec(shadowQueries[frameSlot].Get(),queue.Get(),false,seconds))metrics.shadow_ms=seconds*1000;
+            } else metrics.shadow_ms=0;
+            metrics.gpu_ms+=metrics.shadow_ms;
             frameFences[frameSlot]->reset();
             const auto recordStart=std::chrono::steady_clock::now();
 #ifdef ART_VIEWER_UI
@@ -423,7 +497,7 @@ bool RunGeometry(std::span<const float> positions,
 #ifdef ART_VIEWER_TRACY
                 ZoneScopedN("Dear ImGui build");
 #endif
-                overlay.NewFrame(metrics,cameraInput.IsLooking());
+                overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting);
             }
 #endif
 #ifdef ART_VIEWER_TRACY
@@ -441,6 +515,60 @@ bool RunGeometry(std::span<const float> positions,
 #ifdef ART_VIEWER_UI
             if(!overlay.Upload(frameCommandList.Get(),frameSlot)) {queue->waitForIdle();DestroyWindow(window);return false;}
 #endif
+            if(shadowSelfTest) {
+                lighting.shadows=measuredFrames<15||measuredFrames>=30;
+                lighting.azimuth=measuredFrames<30?35.f:110.f;
+            }
+            const auto lightConstants=BuildDirectionalConstants(sceneMinimum,sceneMaximum,lighting);
+            const auto renderShadow=[&]() {
+                if(!pbr||!lighting.shadows) {shadowSubmitted[frameSlot]=false;return;}
+#ifdef ART_VIEWER_TRACY
+                ZoneScopedN("Record directional shadow");
+                QHWI_GPU_ZONE_SCOPED(queue.Get(),frameCommandList.Get(),"Directional shadow");
+#endif
+                if(shadowQueries[frameSlot]) {
+                    frameCommandList->resetTimerQueryPool(shadowQueries[frameSlot].Get());
+                    frameCommandList->beginTimerQuery(shadowQueries[frameSlot].Get());
+                }
+                qhwi::DepthStencilAttachmentDescription depth;
+                depth.setTexture(shadowTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
+                    .setDepthStoreOp(qhwi::AttachmentStoreOp::eStore).setClearValue({.depth=1});
+                frameCommandList->beginRenderPass(0,nullptr,&depth);
+                frameCommandList->setViewport({.w=2048,.h=2048});
+                frameCommandList->setScissor({.w=2048,.h=2048});
+                frameCommandList->bindVertexBuffer(vertexBuffer.Get(),0,0,gpuStride);
+                frameCommandList->bindIndexBuffer(indexBuffer.Get());
+                frameCommandList->bindGraphicsPipeline(shadowPipeline.Get());
+                frameCommandList->pushGraphicsConstants(shadowLayout.Get(),lightConstants.data());
+                for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
+                    const auto& material=pbrDraws[draw];
+                    // Transparent materials receive shadows but do not cast opaque silhouettes.
+                    if(material.alpha_blend)continue;
+                    frameCommandList->bindGraphicsPipeline(material.double_sided?shadowPipeline.Get():shadowCulledPipeline.Get());
+                    frameCommandList->bindGraphicsDescriptorSet(shadowMaterialSets[draw].Get());
+                    frameCommandList->drawIndexed(int(material.index_count),1,int(material.first_index));
+                }
+                frameCommandList->endRenderPass();
+                if(shadowSelfTest&&(measuredFrames==10||measuredFrames==35)) {
+                    const unsigned sample=measuredFrames==10?0:1;
+                    frameCommandList->beginTransferPass();
+                    frameCommandList->copyTextureToBuffer(shadowReadbacks[sample].Get(),shadowTexture.Get());
+                    frameCommandList->endTransferPass();
+                    shadowCopied[sample]=true;
+                }
+                frameCommandList->setState(shadowTexture.Get(),qhwi::TextureState_PixelShader_Sample);
+                if(shadowQueries[frameSlot]) {
+                    frameCommandList->endTimerQuery(shadowQueries[frameSlot].Get());
+                    frameCommandList->resolveTimerQueryData(shadowQueries[frameSlot].Get());
+                    shadowSubmitted[frameSlot]=true;
+                }
+            };
+            // The composition root supplies the renderer-compiled graph order.
+            // No renderer/render-graph dependency crosses into this adapter.
+            for(const auto pass:framePasses) {
+                if(pass==PbrFramePass::DirectionalShadow)renderShadow();
+                else break;
+            }
             if(gpuQueries[frameSlot]) {
                 frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
                 frameCommandList->beginTimerQuery(gpuQueries[frameSlot].Get());
@@ -465,6 +593,7 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
             if (fly) frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
+            if(pbr) frameCommandList->pushGraphicsConstants(layout.Get(),lightConstants.data(),1);
             if (pbr) {
                 for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                     const auto& center=drawCenters[draw];
@@ -494,6 +623,15 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->resolveTimerQueryData(gpuQueries[frameSlot].Get());
                 querySubmitted[frameSlot]=true;
             }
+            if(capturePath&&!captureBuffer&&measuredFrames==5) {
+                captureWidth=pendingWidth;captureHeight=pendingHeight;capturePitch=(captureWidth*4+255)&~255u;
+                captureBuffer=device->createBuffer(qhwi::BufferDesc().setHeapType(qhwi::HeapType::eDownload)
+                    .setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(std::size_t(capturePitch)*captureHeight).setAutomaticBarriers(true));
+                if(!captureBuffer)return false;
+                frameCommandList->beginTransferPass();
+                frameCommandList->copyTextureToBuffer(captureBuffer.Get(),swapchain->getCurrentImage());
+                frameCommandList->endTransferPass();
+            }
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
             frameCommandList->end();
             metrics.record_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-recordStart).count();
@@ -513,6 +651,7 @@ bool RunGeometry(std::span<const float> positions,
             TracyPlot("Fence wait ms",double(metrics.fence_ms));
             TracyPlot("Present CPU ms",double(metrics.present_ms));
             if(metrics.gpu_ready)TracyPlot("GPU render ms",double(metrics.gpu_ms));
+            TracyPlot("GPU directional shadow ms",double(metrics.shadow_ms));
             FrameMark;
 #endif
             frameSlot=(frameSlot+1)%frameFences.size();
@@ -524,7 +663,7 @@ bool RunGeometry(std::span<const float> positions,
                 AdjustWindowRectExForDpi(&testBounds,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForWindow(window));
                 SetWindowPos(window,nullptr,0,0,testBounds.right-testBounds.left,testBounds.bottom-testBounds.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
             }
-            if(resizeSelfTest && measuredFrames>=45)running=false;
+            if((resizeSelfTest||shadowSelfTest) && measuredFrames>=45)running=false;
             const auto titleNow=std::chrono::steady_clock::now();
             const float titleSeconds=std::chrono::duration<float>(titleNow-titleStart).count();
             if(titleSeconds>=0.5f) {
@@ -537,13 +676,39 @@ bool RunGeometry(std::span<const float> positions,
         }
     }
     queue->waitForIdle();
+    if(capturePath&&captureBuffer) {
+        const auto* bytes=static_cast<const char*>(captureBuffer->map(0,std::size_t(capturePitch)*captureHeight));
+        if(!bytes)return false;
+        std::ofstream image(capturePath,std::ios::binary);
+        image<<"P6\n"<<captureWidth<<" "<<captureHeight<<"\n255\n";
+        for(unsigned y=0;y<captureHeight;++y)for(unsigned x=0;x<captureWidth;++x)image.write(bytes+y*capturePitch+x*4,3);
+        captureBuffer->unmap();
+        if(!image)return false;
+        std::cout<<"Rendered frame saved: "<<capturePath<<"\n";
+    }
+    if(shadowSelfTest) {
+        if(!shadowCopied[0]||!shadowCopied[1]) {std::cerr<<"Shadow test did not collect both maps\n";DestroyWindow(window);return false;}
+        const auto* first=static_cast<const float*>(shadowReadbacks[0]->map(0,shadowReadbackBytes));
+        const auto* second=static_cast<const float*>(shadowReadbacks[1]->map(0,shadowReadbackBytes));
+        if(!first||!second)return false;
+        std::size_t written=0,changed=0,invalid=0;
+        for(std::size_t pixel=0;pixel<shadowReadbackBytes/4;++pixel) {
+            if(first[pixel]<0.9999f)++written;
+            if(std::abs(first[pixel]-second[pixel])>0.0001f)++changed;
+            if(!std::isfinite(first[pixel])||!std::isfinite(second[pixel])||first[pixel]<0||first[pixel]>1||second[pixel]<0||second[pixel]>1)++invalid;
+        }
+        shadowReadbacks[0]->unmap();shadowReadbacks[1]->unmap();
+        std::cout<<"Shadow GPU readback: covered="<<written<<", changed after sun rotation="<<changed<<", invalid="<<invalid<<"\n";
+        if(written<100||changed<100||invalid) {DestroyWindow(window);return false;}
+        std::cout<<"Shadow self-test passed (depth coverage, sun rotation, disable/re-enable)\n";
+    }
     if(resizeSelfTest && (pendingWidth!=800 || pendingHeight!=600 || measuredFrames<45)) {
         std::cerr << "Viewer resize self-test did not reach expected final size/frame count\n";
         DestroyWindow(window); return false;
     }
     if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy)\n";
     std::cout << "Performance metrics: record=" << metrics.record_ms << "ms, fence=" << metrics.fence_ms
-        << "ms, present=" << metrics.present_ms << "ms, GPU=" << metrics.gpu_ms << "ms, GPU timestamp valid=" << metrics.gpu_ready << "\n";
+        << "ms, present=" << metrics.present_ms << "ms, GPU=" << metrics.gpu_ms << "ms, shadow=" << metrics.shadow_ms << "ms, GPU timestamp valid=" << metrics.gpu_ready << "\n";
     const float measuredSeconds=std::chrono::duration<float>(std::chrono::steady_clock::now()-measurementStart).count();
     std::cout << "Frame throughput: " << measuredFrames << " frames / " << measuredSeconds << " seconds = " << measuredFrames/measuredSeconds << " FPS at " << pendingWidth << "x" << pendingHeight << "\n";
     DestroyWindow(window);
@@ -567,13 +732,16 @@ bool RunClearFrame() noexcept {
 }
 
 bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                    std::span<const PbrDraw> draws) noexcept {
+                    std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes) noexcept {
     if (vertices.empty() || vertices.size()%21 || draws.empty()) return false;
     for (const auto index : indices) if (index>=vertices.size()/21) return false;
     for (const auto& draw : draws) {
         if (!draw.index_count || draw.first_index>indices.size() || draw.index_count>indices.size()-draw.first_index) return false;
     }
-    return RunGeometry(vertices,indices,true,true,draws);
+    constexpr std::array defaultPasses{PbrFramePass::DirectionalShadow,PbrFramePass::Scene};
+    if(passes.empty())passes=defaultPasses;
+    if(passes.size()!=2||passes[0]!=PbrFramePass::DirectionalShadow||passes[1]!=PbrFramePass::Scene)return false;
+    return RunGeometry(vertices,indices,true,true,draws,passes);
 }
 
 bool RunBufferRoundTrip() noexcept {

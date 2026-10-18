@@ -1,6 +1,7 @@
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <art/asset-importers/GltfImporter.hpp>
 #include <art/renderer/RenderScene.hpp>
+#include <art/renderer/LightingPlan.hpp>
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -30,6 +31,7 @@ std::vector<float> MakePreviewVertices(const std::vector<float>& source, const s
 } // namespace
 
 int main() {
+    std::cout.setf(std::ios::unitbuf);
     art::asset::AssetRegistry registry;
     const char* scene_path = std::getenv("ART_SCENE_PATH");
     const auto imported = art::import::GltfImporter::ImportFile(
@@ -74,7 +76,13 @@ int main() {
             pbr.insert(pbr.end(), {static_cast<float>(primitive.alpha_mode), primitive.alpha_cutoff});
         }
     }
-    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws)) {
+    const auto lighting=art::renderer::BuildDirectionalLightingPlan(true);
+    if(!lighting) {std::cerr<<"Lighting graph compilation failed\n";return 1;}
+    std::cout<<art::render_graph::Describe(lighting.Value());
+    std::vector<art::qhwi_adapter::PbrFramePass> passes;
+    for(const auto& pass:lighting.Value().passes)
+        passes.push_back(pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
+    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes)) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

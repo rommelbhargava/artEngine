@@ -59,6 +59,12 @@ int main() {
     scroll.Update({.speed_steps=1},1.f/60);
     for(int i=0;i<60;++i)scroll.Update(forward,1.f/60);
     Check(std::abs(Distance(scroll.position,initial.position)/Distance(at30.position,initial.position)-1.2f)<0.001f,"Wheel speed mapping incorrect");
+    FlyCamera posed;
+    posed.SetPose({0.2f,-0.1f,0.3f},1.2f,-0.2f);
+    posed.Update({},0.1f);
+    Check(std::abs(posed.yaw-1.2f)<1e-5f && std::abs(posed.pitch+0.2f)<1e-5f,
+        "Explicit camera pose must survive smoothing without drifting");
+    Check(Distance(posed.position,{0.2f,-0.1f,0.3f})<1e-5f,"Explicit camera position changed without input");
     Win32CameraInput mapping(true);
     mapping.Handle(nullptr,WM_KEYDOWN,'W',0);
     mapping.Handle(nullptr,WM_KEYDOWN,'D',0);

@@ -81,5 +81,7 @@ scene. It resizes at frames 15 and 30, checks the final dimensions and exits aft
 45 presented frames. Resize releases retained command lists and reclaims queue
 resources before replacing swapchain buffers.
 
-Formal benchmark percentiles, capture controls and runtime composition remain
+See [directional lighting](viewer-lighting.md) for shadow pass timing and optional GPU frame readback.
+
+Formal benchmark percentiles and runtime composition remain
 open in the backlog.

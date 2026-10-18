@@ -81,3 +81,9 @@ Dear ImGui now displays frame history, CPU recording/wait/present timings, GPU
 timestamps, scene counts and payload estimates. The renderer uses QHWI and Slang.
 See [profiling instructions](../../docs/viewer-profiling.md) for Tracy connection,
 capture commands, configuration and measured validation.
+
+## Directional lighting
+
+The viewer now has world-space sun controls, filtered directional shadows and
+per-pass Tracy timing. See [lighting implementation and verification](../../docs/viewer-lighting.md).
+REN-002 remains open for cascades, point/spot lights and environment lighting.

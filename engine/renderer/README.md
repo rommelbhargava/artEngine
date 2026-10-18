@@ -32,3 +32,9 @@ controls and PBR passes remain REN-001 work.
 - [Architecture rules](../../docs/architecture/ARC-002-module-boundaries.md)
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
+
+## Directional lighting
+
+The viewer now has world-space sun controls, filtered directional shadows and
+per-pass Tracy timing. See [lighting implementation and verification](../../docs/viewer-lighting.md).
+REN-002 remains open for cascades, point/spot lights and environment lighting.

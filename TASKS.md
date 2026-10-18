@@ -61,7 +61,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [IMPORT-001](#import-001) | M4 | P0 | Done | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
 | [SCENE-001](#scene-001) | M4 | P0 | Done | ASSET-001 | scene-core | Implement authoritative scene |
 | [REN-001](#ren-001) | M4 | P0 | In Progress | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
-| [REN-002](#ren-002) | M4 | P0 | Backlog | REN-001 | renderer | Add lights and basic shadows |
+| [REN-002](#ren-002) | M4 | P0 | In Progress | REN-001 | renderer | Add lights and basic shadows |
 | [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
@@ -513,7 +513,7 @@ Evidence: The QHWI viewer now uses per-primitive five-map glTF material descript
 
 **Add lights and basic shadows**
 
-Milestone: M4 · Priority: P0 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: In Progress · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: REN-001.
 
@@ -523,7 +523,7 @@ Acceptance criteria:
 - cascaded directional shadows are capability-driven graph features
 - supported image-based lighting has reference fixtures.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: World-space directional sun, a scene-fit 2048 D32 shadow pass with alpha cutouts and 3x3 PCF, renderer-owned graph ordering, ImGui controls and per-pass Tracy GPU/CPU profiling are implemented through QHWI/Slang. Debug/Release math, graph and camera checks and Sponza depth readback/toggle/resize tests pass. Interior on/off captures verify receiver shading; a connected Tracy capture is saved locally. See docs/viewer-lighting.md. Cascades, point/spot lights, IBL reference fixtures and full renderer integration remain pending; REN-001 dependency work is not waived.
 
 ### REN-003
 
@@ -605,7 +605,7 @@ Acceptance criteria:
 - resize and close safely
 - selected backend factory is owned at composition root.
 
-Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. The viewer now renders at DPI-aware physical client resolution with GPU camera transforms, bounded frame fences and FPS reporting; a short W7800 run measured about 60 FPS at 3840x2054 (docs/viewer-performance.md). Dear ImGui now displays CPU/GPU timings, frame history and scene counts through QHWI/Slang; Tracy CPU/GPU instrumentation and a connected Sponza two-resize regression pass (docs/viewer-profiling.md). Interactive capture/Alt-Tab/DPI evaluation, frame capture and runtime composition remain open.
+Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. The viewer now renders at DPI-aware physical client resolution with GPU camera transforms, bounded frame fences and FPS reporting; a short W7800 run measured about 60 FPS at 3840x2054 (docs/viewer-performance.md). Dear ImGui now displays CPU/GPU timings, frame history and scene counts through QHWI/Slang; Tracy CPU/GPU instrumentation and a connected Sponza two-resize regression pass (docs/viewer-profiling.md). Optional GPU frame readback and a reproducible camera pose are available for diagnostics (docs/viewer-lighting.md). Interactive capture/Alt-Tab/DPI evaluation, long-duration/background stability and runtime composition remain open.
 
 ### MCP-001
 

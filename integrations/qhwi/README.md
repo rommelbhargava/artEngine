@@ -39,3 +39,9 @@ The private Dear ImGui renderer uses QHWI command lists and Slang shaders.
 Tracy CPU/GPU instrumentation is on demand and restricted to localhost.
 Dependency source archives are pinned and retained for offline builds.
 See [viewer profiling](../../docs/viewer-profiling.md) for metrics and validation.
+
+## Directional lighting
+
+The viewer now has world-space sun controls, filtered directional shadows and
+per-pass Tracy timing. See [lighting implementation and verification](../../docs/viewer-lighting.md).
+REN-002 remains open for cascades, point/spot lights and environment lighting.

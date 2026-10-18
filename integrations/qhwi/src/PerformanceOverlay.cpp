@@ -69,7 +69,7 @@ bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* que
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
     return bool(vertex_shader_&&pixel_shader_&&pipeline_);
 }
-void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook) {
+void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting) {
     auto& io=ImGui::GetIO();
     if(mouseLook)io.ConfigFlags|=ImGuiConfigFlags_NoMouseCursorChange;
     else io.ConfigFlags&=~ImGuiConfigFlags_NoMouseCursorChange;
@@ -89,7 +89,8 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook) {
     ImGui::Text("CPU present call: %7.3f ms",m.present_ms);
     if(m.gpu_ready)ImGui::Text("GPU render:       %7.3f ms",m.gpu_ms);
     else ImGui::TextUnformatted("GPU render: waiting for timestamp sample");
-    ImGui::TextWrapped("GPU timestamps: scene + overlay, up to two frames delayed.");
+    ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
+    ImGui::TextWrapped("GPU timestamps: shadows + scene + overlay, up to two frames delayed.");
     ImGui::Separator();
     ImGui::Text("Scene draws: %zu | triangles: %zu",m.draws,m.triangles);
     ImGui::Text("Vertices: %zu | material textures: %zu",m.vertices,m.textures);
@@ -102,6 +103,15 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook) {
 #else
     ImGui::TextUnformatted("Tracy: disabled in this build");
 #endif
+    if(ImGui::CollapsingHeader("Directional lighting",ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Checkbox("Shadows (2048, 3x3 PCF)",&lighting.shadows);
+        ImGui::SliderFloat("Sun azimuth",&lighting.azimuth,-180,180,"%.1f deg");
+        ImGui::SliderFloat("Sun elevation",&lighting.elevation,5,90,"%.1f deg");
+        ImGui::SliderFloat("Sun intensity",&lighting.intensity,0,10);
+        ImGui::SliderFloat("Ambient preview",&lighting.ambient,0,0.4f);
+        ImGui::SliderFloat("Shadow bias",&lighting.bias,0.00005f,0.005f,"%.5f");
+        ImGui::TextWrapped("Scene-fit directional map. Cascades and environment IBL remain pending.");
+    }
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");
     }

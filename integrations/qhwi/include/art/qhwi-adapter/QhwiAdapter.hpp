@@ -20,6 +20,7 @@ namespace art::qhwi_adapter {
 // wheel adjusts speed, arrows look, R resets and Escape releases capture.
 [[nodiscard]] bool RunIndexedFlyGeometry(std::span<const float> vertices,
                                          std::span<const std::uint32_t> indices) noexcept;
+enum class PbrFramePass { DirectionalShadow, Scene };
 struct PbrDraw {
     std::uint32_t first_index = 0, index_count = 0;
     std::array<std::filesystem::path, 5> images;
@@ -27,8 +28,9 @@ struct PbrDraw {
 };
 // Packed XYZ, normal XYZ, RGBA, UV, metallic/roughness/normalScale/AO,
 // emissive RGB, alphaMode/cutoff (21 floats). Textures bind per draw.
+// Pass order is DirectionalShadow then Scene; an empty span selects that default.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                                std::span<const PbrDraw> draws) noexcept;
+                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 
 } // namespace art::qhwi_adapter

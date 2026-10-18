@@ -60,3 +60,11 @@ shared memory budgets. See [ownership and validation](../../docs/lighting-resour
 `CascadedShadows.hpp` owns API-independent stable split fitting and overlap. See [cascaded shadows](../../docs/cascaded-shadows.md) for caster selection, cache contracts and validation.
 
 `Ltc.hpp` exposes immutable GGX fit tables and the CPU rectangle reference evaluator; `LocalLighting.hpp` packs validated one-sided rectangular emitters alongside point/spot lights. See [LTC area lights](../../docs/ltc-area-lights.md) for table provenance, material/range contracts and validation limits.
+
+## Ambient occlusion
+
+`AmbientOcclusion.hpp` begins REN-003 with a backend-neutral Off/SSAO/GTAO mode
+contract. SSAO and GTAO write the shared logical `ambient-occlusion` graph output
+before the PBR scene consumes it. Unsupported modes either resolve to Off when a
+fallback is allowed or report `Unsupported`; QHWI execution and temporal history
+remain the next implementation slice.

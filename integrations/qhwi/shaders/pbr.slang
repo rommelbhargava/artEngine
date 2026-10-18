@@ -8,9 +8,8 @@ Texture2D<float4> normalMap : register(t2);
 Texture2D<float4> occlusionMap : register(t3);
 Texture2D<float4> emissiveMap : register(t4);
 SamplerState materialSampler : register(s0);
-struct LocalLightData {float4 positionRange,colorIntensity,directionOuter,coneTypeMinimum;};
-StructuredBuffer<LocalLightData> localLights : register(t8);
-cbuffer LocalLightingSettings : register(b3) {float4 localSettings;};
+#include "clusters.slang"
+StructuredBuffer<uint> clusterLists : register(t9);
 float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness) {
     const float3 sum=v+l;
     const float3 h=sum*rsqrt(max(dot(sum,sum),1e-12));
@@ -93,7 +92,16 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.shadowPosition,nl)
         +base.rgb*(1.0-metallic)*shadowSettings.z*ao;
     // Keep the zero-local-light path identical to directional-only shading.
-    [loop] for(uint i=0;i<min(uint(localSettings.x),64u);++i) {
+    const uint total=min(uint(localSettings.x),64u);
+    uint count=total,offset=0;
+    bool useList=clusterShape.x>0;
+    if(useList) {
+        offset=FragmentCluster(input.position.xy,input.viewPosition.z)*(uint(clusterShape.w)+1);
+        count=clusterLists[offset];
+        if(count>uint(clusterShape.w)) {useList=false;count=total;}
+    }
+    [loop] for(uint entry=0;entry<count;++entry) {
+        const uint i=useList?clusterLists[offset+1+entry]:entry;
         const LocalLightData light=localLights[i];
         const bool spot=light.coneTypeMinimum.y>0.5;
         if((spot?localSettings.z:localSettings.y)<0.5||localSettings.w<=0)continue;

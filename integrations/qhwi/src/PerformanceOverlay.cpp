@@ -91,7 +91,9 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     if(m.gpu_ready)ImGui::Text("GPU render:       %7.3f ms",m.gpu_ms);
     else ImGui::TextUnformatted("GPU render: waiting for timestamp sample");
     ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
-    ImGui::TextWrapped("GPU timestamps: shadows + scene + overlay, up to two frames delayed.");
+    ImGui::Text("GPU cluster assignment: %.3f ms",m.cluster_ms);
+    ImGui::Text("GPU scene + overlay: %.3f ms",m.scene_ms);
+    ImGui::TextWrapped("GPU timestamps: clusters + shadows + scene + overlay, up to two frames delayed.");
     ImGui::Separator();
     ImGui::Checkbox("Frustum culling",&frustumCulling);
     ImGui::Text("Visible instances: %zu / %zu",m.visible_instances,m.instances);
@@ -114,8 +116,9 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::Text("Demo point/spot lights: %zu / 64",lighting.local_count);
         ImGui::Checkbox("Point lights",&lighting.local_points);
         ImGui::Checkbox("Spot lights",&lighting.local_spots);
+        if(lighting.cluster_available)ImGui::Checkbox("GPU clustered lighting",&lighting.clustered);
         ImGui::SliderFloat("Local light gain",&lighting.local_gain,0,10);
-        ImGui::TextWrapped("Inverse-square falloff with smooth range and cone boundaries. Local shadows and clustered culling are separate tasks.");
+        ImGui::TextWrapped("Inverse-square falloff with smooth range and cone boundaries. Conservative depth clusters; overflowing cells use all lights. Local shadows remain pending.");
     }
     if(ImGui::CollapsingHeader("Directional lighting",ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Checkbox("Shadows (2048, 3x3 PCF)",&lighting.shadows);

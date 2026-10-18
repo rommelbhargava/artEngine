@@ -58,3 +58,5 @@ Update module guides and affected tickets when changing an interface. Supersede 
 
 [LIGHT-001 point/spot lighting](local-lighting.md) records the renderer-owned light
 contract, QHWI/Slang integration, controls and Debug/Release GPU validation.
+
+[Clustered lighting](clustered-lighting.md) records LIGHT-002 preview resources, GPU assignment, overflow behavior and remaining graph integration.

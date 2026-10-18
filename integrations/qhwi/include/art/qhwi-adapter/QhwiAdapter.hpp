@@ -25,7 +25,9 @@ namespace art::qhwi_adapter {
 // Positions/ranges/intensities must already use the same normalization as geometry.
 struct PbrLocalLight {std::array<float,16> values{};};
 static_assert(sizeof(PbrLocalLight)==64);
-enum class PbrFramePass { DirectionalShadow, Scene };
+// Neutral transport of renderer-owned dimensions; no renderer dependency here.
+struct PbrClusterGrid {std::uint32_t columns=16,rows=9,slices=24,capacity=16;};
+enum class PbrFramePass { ClusterAssignment, DirectionalShadow, Scene };
 struct PbrDraw {
     std::uint32_t first_index = 0, index_count = 0;
     std::array<std::filesystem::path, 5> images;
@@ -40,15 +42,16 @@ struct PbrInstance {
 };
 // Packed XYZ, normal XYZ, RGBA, UV, metallic/roughness/normalScale/AO,
 // emissive RGB, alphaMode/cutoff (21 floats). Textures bind per draw.
-// Pass order is DirectionalShadow then Scene; an empty span selects that default.
+// An optional ClusterAssignment precedes DirectionalShadow then Scene.
+// An empty span selects the baseline without clustering.
 [[nodiscard]] bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32_t> indices,
-                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}) noexcept;
+                                std::span<const PbrDraw> draws, std::span<const PbrFramePass> passes = {}, std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}) noexcept;
 // Mesh-local XYZ, normal XYZ, linear RGBA, UV (12 floats), shared by instances.
 // World rows must already include common scene normalization.
 [[nodiscard]] bool RunInstancedPbrGeometry(std::span<const float> vertices,
     std::span<const std::uint32_t> indices,std::span<const PbrDraw> draws,
     std::span<const PbrInstance> instances,std::span<const PbrFramePass> passes,
-    std::span<const PbrLocalLight> lights = {}) noexcept;
+    std::span<const PbrLocalLight> lights = {}, PbrClusterGrid clusters = {}) noexcept;
 [[nodiscard]] bool RunBufferRoundTrip() noexcept;
 
 } // namespace art::qhwi_adapter

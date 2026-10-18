@@ -80,3 +80,7 @@ creating a GPU device. The explicitly built `art_local_lighting_gpu_check` and
 `scripts/Test-LocalLighting.ps1` exercise real QHWI readback and compare six modes.
 The GPU fixture is excluded from headless runs. See
 [local lighting validation](../docs/local-lighting.md#validation) for commands.
+
+`art_clustered_lighting_check` validates renderer cluster geometry/graph contracts.
+`scripts/Test-ClusteredLighting.ps1` compares ten real-device clustered/baseline
+image pairs; see [cluster validation](../docs/clustered-lighting.md).

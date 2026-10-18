@@ -1,8 +1,8 @@
 # Point and spot lighting — LIGHT-001
 
 This is a bounded forward-lighting baseline, implemented through QHWI and Slang.
-It evaluates up to 64 local lights per shaded pixel. LIGHT-002 replaces the full
-list traversal with GPU cluster lists; it is not implemented by this task.
+It evaluates up to 64 local lights per shaded pixel. The full-list traversal remains the comparison baseline for the optional
+[GPU clustered path](clustered-lighting.md).
 
 ## Ownership and data
 
@@ -87,7 +87,7 @@ Recorded validation on AMD Radeon PRO W7800 / QHWI D3D12:
 
 ## Follow-up work
 
-Cluster assignment, authored glTF punctual-light import and scene/command editing,
+Shared graph integration for cluster assignment, authored glTF punctual-light import and scene/command editing,
 local-light shadow maps or rays, IBL, cascades, LTC and dynamic GI remain separate
 work. The full lighting backlog and dependencies are in TASKS.md. Completing this
 bounded baseline does not mark REN-002 or the renderer/runtime milestones done.

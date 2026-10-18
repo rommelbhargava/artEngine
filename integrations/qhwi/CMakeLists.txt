@@ -74,7 +74,7 @@ foreach(stage IN ITEMS vs ps)
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
             -o "${ART_QHWI_SHADER_DIR}/pbr_${stage}.dxil"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clusters.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
 endforeach()
 foreach(stage IN ITEMS vs ps)
     if(stage STREQUAL "vs")
@@ -176,3 +176,11 @@ if(BUILD_TESTING)
     add_test(NAME art.qhwi_frustum_check COMMAND art_qhwi_frustum_check)
     set_tests_properties(art.qhwi_frustum_check PROPERTIES LABELS "headless;unit")
 endif()
+
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/cluster_assignment.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/cluster_assignment.slang"
+        -target dxil -profile sm_6_6 -entry computeMain -stage compute
+        -o "${ART_QHWI_SHADER_DIR}/cluster_assignment.dxil"
+    DEPENDS shaders/cluster_assignment.slang shaders/clusters.slang shaders/camera.slang)
+add_custom_target(art_qhwi_cluster_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/cluster_assignment.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_cluster_shaders)

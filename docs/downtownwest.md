@@ -163,3 +163,7 @@ Point/spot preview fixtures are now available; see [local lighting](local-lighti
 Authored light import, clustered lighting, local shadows, cascaded sun shadows and
 environment IBL remain separate backlog work. The historical culling comparison
 above predates local lights; it is not a benchmark of the updated lighting path.
+
+The launcher enables GPU clustered local lighting by default. Use `-NoClusters`
+or the ImGui Local lights checkbox to compare the full-list baseline. See
+[clustered lighting](clustered-lighting.md) for correctness checks and timing limits.

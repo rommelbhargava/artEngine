@@ -63,7 +63,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [REN-001](#ren-001) | M4 | P0 | In Progress | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
 | [REN-002](#ren-002) | M4 | P0 | In Progress | REN-001 | renderer | Add lights and basic shadows |
 | [LIGHT-001](#light-001) | M4 | P1 | Done | REN-001 (PBR preview validated) | renderer | Validated point/spot lighting baseline |
-| [LIGHT-002](#light-002) | M4 | P1 | Backlog | LIGHT-001, RG-002 | renderer | GPU clustered light assignment |
+| [LIGHT-002](#light-002) | M4 | P1 | In Progress | LIGHT-001, RG-002 | renderer | GPU clustered light assignment |
 | [LIGHT-003](#light-003) | M4 | P1 | Backlog | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Backlog | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
 | [LIGHT-005](#light-005) | M4 | P2 | Backlog | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
@@ -823,11 +823,13 @@ Evidence: Debug/Release builds and 30 CPU checks pass. Six QHWI D3D12 GPU fixtur
 
 **GPU clustered light assignment**
 
-Milestone: M4 · Priority: P1 · Status: Backlog · Owner: renderer.
+Milestone: M4 · Priority: P1 · Status: In Progress · Owner: renderer.
 
 Dependencies: LIGHT-001, RG-002.
 
 Acceptance criteria: Renderer declares cluster resources/passes; QHWI compute builds depth-sliced cell lists; overflow has a correct fallback; empty/near-plane/intersecting lights match the baseline image; Tracy measures assignment and shading at multiple light counts.
+
+Evidence: Renderer-owned cluster dimensions/budget and transient resource/pass declarations compile to assignment and shading dependencies. The QHWI/Slang viewer dispatches conservative depth-sliced range-sphere assignment, uses fence-protected lists/constants and falls back to the full light list on overflow. Debug/Release pass 40,031 CPU checks and ten real-device baseline/clustered image pairs each (including empty, near-plane, boundary and 64-light overflow), with identical scene pixels and no console graphics validation warnings/errors on W7800. Sponza shadow readback/toggle and two resizes pass; the full 747-part city renders with GPU validation and exits zero. ImGui and Tracy expose mode and separate assignment/scene timings. See docs/clustered-lighting.md. Remaining: RG-002 reusable executor/resource binding; current adapter records the renderer-compiled order manually, so the issue and its parent dependencies remain In Progress.
 
 ### LIGHT-003
 

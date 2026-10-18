@@ -250,14 +250,16 @@ bool RunGeometry(std::span<const float> positions,
         sceneMaximum[axis]=std::max(sceneMaximum[axis],positions[v+axis]);
     }
     const PbrInstance identityInstance;
-    auto instanceData=instances.empty()?std::span<const PbrInstance>(&identityInstance,1):instances;
+    std::vector<PbrInstance> instanceStorage;
+    if(instances.empty())instanceStorage.assign(1,identityInstance);
+    else instanceStorage.assign(instances.begin(),instances.end());
+    auto instanceData=std::span<PbrInstance>(instanceStorage);
     const bool cascadeSelfTest=EnvironmentEnabled("ART_CASCADE_SELF_TEST")&&bool(shadowPlanner);
-    std::vector<PbrInstance> testInstances;
-    if(cascadeSelfTest){testInstances.assign(instanceData.begin(),instanceData.end());instanceData=testInstances;}
     auto instanceBuffer=pbr?device->createBuffer(qhwi::BufferDesc().setName("scene_instances")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
         .setSize(instanceData.size_bytes()).setAutomaticBarriers(true)):nullptr;
     if(pbr&&!instanceBuffer)return false;
+    std::vector<std::uint8_t> instanceActive(instanceData.size(),1);
     std::vector<PbrLocalLight> lightStorage(localLights.begin(),localLights.end());
     if(lightStorage.empty())lightStorage.resize(1);
     if(hasRectangles){lightStorage.resize(64+4096);
@@ -668,6 +670,8 @@ bool RunGeometry(std::span<const float> positions,
     // Cache exact mesh-local bounds once, then transform them per primitive instance.
     std::map<std::pair<std::uint32_t,std::uint32_t>,VisibilityBounds> localBoundsCache;
     std::vector<VisibilityBounds> instanceBounds;
+    std::vector<VisibilityBounds> boundsByInstance(instanceData.size());
+    std::vector<VisibilityBounds> localBoundsByInstance(instanceData.size());
     std::vector<VisibilityBatch> visibilityBatches;
     instanceBounds.reserve(maximumVisibleIds);
     for(const auto& draw:pbrDraws) {
@@ -685,13 +689,23 @@ bool RunGeometry(std::span<const float> positions,
             found=localBoundsCache.emplace(key,bounds).first;
         }
         visibilityBatches.push_back({draw.first_instance,draw.instance_count,instanceBounds.size()});
-        for(std::size_t i=draw.first_instance;i<std::size_t(draw.first_instance)+draw.instance_count;++i)
-            instanceBounds.push_back(TransformVisibilityBounds(found->second,instanceData[i].values));
+        for(std::size_t i=draw.first_instance;i<std::size_t(draw.first_instance)+draw.instance_count;++i) {
+            localBoundsByInstance[i]=found->second;
+            boundsByInstance[i]=TransformVisibilityBounds(found->second,instanceData[i].values);
+            instanceBounds.push_back(boundsByInstance[i]);
+        }
     }
+    auto refreshInstanceBounds=[&](std::uint32_t instance) {
+        boundsByInstance[instance]=TransformVisibilityBounds(localBoundsByInstance[instance],instanceData[instance].values);
+        for(const auto& batch:visibilityBatches)if(instance>=batch.first_instance&&instance<batch.first_instance+batch.count) {
+            instanceBounds[batch.first_bound+instance-batch.first_instance]=boundsByInstance[instance];
+            break;
+        }
+    };
     auto updateCasterBounds=[&](){
         LightVector lo{1e30f,1e30f,1e30f},hi{-1e30f,-1e30f,-1e30f};bool any=false;
         for(std::size_t b=0;b<visibilityBatches.size();++b){if(pbrDraws[b].material[10]>.5f)continue;
-            const auto& batch=visibilityBatches[b];for(std::size_t i=0;i<batch.count;++i){const auto& bound=instanceBounds[batch.first_bound+i];
+            const auto& batch=visibilityBatches[b];for(std::size_t i=0;i<batch.count;++i){if(!instanceActive[batch.first_instance+i])continue;const auto& bound=instanceBounds[batch.first_bound+i];
                 for(unsigned d=0;d<3;++d){lo[d]=std::min(lo[d],bound.center[d]-bound.extent[d]);hi[d]=std::max(hi[d],bound.center[d]+bound.extent[d]);}any=true;}}
         if(any){sceneMinimum=lo;sceneMaximum=hi;}
     };
@@ -704,6 +718,9 @@ bool RunGeometry(std::span<const float> positions,
     if(const auto* setting=std::getenv("ART_FRUSTUM_CULLING"))frustumCulling=std::strcmp(setting,"0")!=0;
     std::vector<std::uint32_t> visibleIds;visibleIds.reserve(maximumVisibleIds);
     std::vector<VisibilityRange> visibleRanges;
+#ifdef ART_VIEWER_UI
+    SceneEditingState editing;
+#endif
     const bool lockCamera=EnvironmentEnabled("ART_VIEWER_LOCK_CAMERA");
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0,graphFrames=0,titleFrames=0;
@@ -767,11 +784,12 @@ bool RunGeometry(std::span<const float> positions,
             const auto now = std::chrono::steady_clock::now();
             const float step = std::chrono::duration<float>(now - previousTick).count();
             previousTick = now;
+            CameraFrameInput input{};
             if (fly) {
-                auto input=cameraInput.Consume();
+                input=cameraInput.Consume();
 #ifdef ART_VIEWER_UI
                 if(PerformanceOverlay::WantsKeyboard()) {
-                    input.forward=input.right=input.up=input.look_right=input.look_up=0;input.reset=false;
+                    input.forward=input.right=input.up=input.look_right=input.look_up=0;input.reset=input.select=input.delete_selected=false;
                 }
 #endif
                 if(!lockCamera)camera.Update(input,step);
@@ -779,8 +797,8 @@ bool RunGeometry(std::span<const float> positions,
             metrics.frame_ms=step*1000;metrics.width=pendingWidth;metrics.height=pendingHeight;
             if(cascadeSelfTest&&measuredFrames==12)camera.position[0]+=.015f;
             bool casterMoved=cascadeSelfTest&&measuredFrames==18;
-            if(casterMoved){testInstances[testInstances.size()>1?1:0].values[3]+=.03f;++casterRevision;
-                for(const auto& batch:visibilityBatches)for(unsigned i=0;i<batch.count;++i)if(batch.first_instance+i==(testInstances.size()>1?1u:0u))instanceBounds[batch.first_bound+i].center[0]+=.03f;
+            if(casterMoved){const auto testInstance=static_cast<std::uint32_t>(instanceData.size()>1?1:0);instanceData[testInstance].values[3]+=.03f;++casterRevision;
+                refreshInstanceBounds(testInstance);
                 updateCasterBounds();}
             const auto [cameraX,cameraY,cameraZ] = camera.position;
             const float yaw = camera.yaw, pitch = camera.pitch;
@@ -824,8 +842,32 @@ bool RunGeometry(std::span<const float> positions,
 #ifdef ART_VIEWER_TRACY
                 ZoneScopedN("Dear ImGui build");
 #endif
-                if(!hideOverlay)overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting,frustumCulling);
+                if(input.select&&pendingWidth&&pendingHeight) {
+                    const float x=(2.f*(input.select_x+.5f)/pendingWidth-1.f)*.75f*cameraConstants[3];
+                    const float y=(1.f-2.f*(input.select_y+.5f)/pendingHeight)*.75f;
+                    std::array<float,3> ray{cameraConstants[12]+cameraConstants[4]*x+cameraConstants[8]*y,
+                        cameraConstants[13]+cameraConstants[5]*x+cameraConstants[9]*y,
+                        cameraConstants[14]+cameraConstants[6]*x+cameraConstants[10]*y};
+                    const float length=std::sqrt(ray[0]*ray[0]+ray[1]*ray[1]+ray[2]*ray[2]);
+                    if(length>0)for(auto& value:ray)value/=length;
+                    editing.selected=SelectBoundsByRay(boundsByInstance,instanceActive,{cameraX,cameraY,cameraZ},ray);
+                    if(editing.selected!=SceneEditingState::no_selection) {
+                        for(unsigned axis=0;axis<3;++axis)editing.translation[axis]=instanceData[editing.selected].values[axis*4+3];
+                    }
+                }
+                if(input.delete_selected&&editing.selected!=SceneEditingState::no_selection)editing.delete_requested=true;
+                if(!hideOverlay)overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting,frustumCulling,editing);
             }
+            bool edited=false;
+            if(editing.selected!=SceneEditingState::no_selection&&editing.translation_changed) {
+                for(unsigned axis=0;axis<3;++axis)instanceData[editing.selected].values[axis*4+3]=editing.translation[axis];
+                refreshInstanceBounds(editing.selected);editing.translation_changed=false;edited=true;
+            }
+            if(editing.selected!=SceneEditingState::no_selection&&editing.delete_requested) {
+                instanceActive[editing.selected]=0;++editing.deleted;editing.selected=SceneEditingState::no_selection;
+                editing.delete_requested=false;edited=true;
+            }
+            if(edited) {++casterRevision;casterMoved=true;updateCasterBounds();}
 #endif
             const auto cullingStart=std::chrono::steady_clock::now();
             {
@@ -833,7 +875,7 @@ bool RunGeometry(std::span<const float> positions,
                 ZoneScopedN("CPU frustum culling");
 #endif
                 SelectVisibleInstances(CameraFrustum(cameraConstants),visibilityBatches,instanceBounds,
-                    frustumCulling,visibleIds,visibleRanges);
+                    frustumCulling,instanceActive,visibleIds,visibleRanges);
             }
             metrics.cull_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-cullingStart).count();
             metrics.visible_instances=visibleIds.size();metrics.visible_batches=0;metrics.submitted_triangles=0;
@@ -932,7 +974,7 @@ bool RunGeometry(std::span<const float> positions,
                     for(unsigned d=0;d<4;++d){planes[0][d]=r[d];planes[1][d]=-r[d];planes[2][d]=r[4+d];planes[3][d]=-r[4+d];planes[4][d]=r[8+d];planes[5][d]=-r[8+d];}
                     for(unsigned j=0;j<4;++j)planes[j][3]+=1;planes[5][3]+=1;
                     std::vector<std::uint32_t> ids;
-                    SelectVisibleInstances(planes,visibilityBatches,instanceBounds,lighting.caster_culling,ids,shadowRanges[c]);
+                    SelectVisibleInstances(planes,visibilityBatches,instanceBounds,lighting.caster_culling,instanceActive,ids,shadowRanges[c]);
                     const auto offset=static_cast<std::uint32_t>(shadowVisibleIds.size());
                     for(std::size_t b=0;b<shadowRanges[c].size();++b){auto& range=shadowRanges[c][b];range.first+=offset;
                         if(!pbrDraws[b].alpha_blend&&pbrDraws[b].material[10]<.5f){lighting.shadow_casters+=range.count;lighting.shadow_batches+=range.count>0;shadowPotential+=pbrDraws[b].instance_count;}}
@@ -1162,7 +1204,7 @@ bool RunGeometry(std::span<const float> positions,
         std::cout<<"Rendered frame saved: "<<capturePath<<"\n";
     }
     if(shadowPlanner)std::cout<<"Cascade atlas: 4x2048, updates="<<shadowUpdates<<", cache hits="<<shadowHits<<", caster selections="<<shadowSelected<<"/"<<shadowPotential<<", moving revision="<<casterRevision<<", caster-only invalidations="<<casterOnlyInvalidations<<"\n";
-    if(cascadeSelfTest&&(casterRevision!=2||shadowUpdates<(shadowSelfTest?3u:4u)||shadowHits<1||(testInstances.size()>1&&casterOnlyInvalidations!=1))){std::cerr<<"Cascade invalidation self-test failed\n";return false;}
+    if(cascadeSelfTest&&(casterRevision!=2||shadowUpdates<(shadowSelfTest?3u:4u)||shadowHits<1||(instanceData.size()>1&&casterOnlyInvalidations!=1))){std::cerr<<"Cascade invalidation self-test failed\n";return false;}
     if(shadowSelfTest) {
         if(!shadowCopied[0]||!shadowCopied[1]) {std::cerr<<"Shadow test did not collect both maps\n";DestroyWindow(window);return false;}
         const auto* first=static_cast<const float*>(shadowReadbacks[0]->map(0,shadowReadbackBytes));

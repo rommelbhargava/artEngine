@@ -53,5 +53,14 @@ int main() {
     const std::vector<VisibilityBounds> outside{point(0,0,1)};
     SelectVisibleInstances(planes,hidden,outside,true,ids,ranges);
     check(ids.empty()&&ranges.size()==1&&ranges[0].count==0,"all culled");
+    const std::array<float,3> origin{0,0,0},forward{0,0,-1};
+    float distance=0;
+    check(RayIntersectsBounds(origin,forward,{{0,0,-4},{1,1,1}},distance)&&std::abs(distance-3)<1e-5f,"ray aabb hit distance");
+    check(!RayIntersectsBounds(origin,forward,{{3,0,-4},{.5f,.5f,.5f}},distance),"ray aabb miss");
+    const std::vector<VisibilityBounds> selectable{point(0,0,-6),{{0,0,-3},{.5f,.5f,.5f}},{{0,0,-2},{.5f,.5f,.5f}}};
+    std::vector<std::uint8_t> active{1,1,0};
+    check(SelectBoundsByRay(selectable,active,origin,forward)==1,"nearest active ray selection");
+    active[1]=0;
+    check(SelectBoundsByRay(selectable,active,origin,forward)==0,"deleted instance excluded from selection");
     std::cout<<checks<<" frustum checks passed\n";
 }

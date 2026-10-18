@@ -2,6 +2,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <vector>
 namespace art::qhwi_adapter {
@@ -51,17 +52,53 @@ inline bool FrustumVisible(const FrustumPlanes& planes,const VisibilityBounds& b
     }
     return true;
 }
+inline bool RayIntersectsBounds(const std::array<float,3>& origin,const std::array<float,3>& direction,
+    const VisibilityBounds& bounds,float& distance) {
+    if(bounds.extent[0]<0||bounds.extent[1]<0||bounds.extent[2]<0)return false;
+    float nearDistance=0,farDistance=std::numeric_limits<float>::infinity();
+    for(unsigned axis=0;axis<3;++axis) {
+        const float minimum=bounds.center[axis]-bounds.extent[axis],maximum=bounds.center[axis]+bounds.extent[axis];
+        if(std::abs(direction[axis])<1e-7f) {
+            if(origin[axis]<minimum||origin[axis]>maximum)return false;
+            continue;
+        }
+        float first=(minimum-origin[axis])/direction[axis],last=(maximum-origin[axis])/direction[axis];
+        if(first>last)std::swap(first,last);
+        nearDistance=std::max(nearDistance,first);farDistance=std::min(farDistance,last);
+        if(farDistance<nearDistance)return false;
+    }
+    distance=nearDistance;return farDistance>=0;
+}
+inline std::uint32_t SelectBoundsByRay(std::span<const VisibilityBounds> bounds,std::span<const std::uint8_t> active,
+    const std::array<float,3>& origin,const std::array<float,3>& direction) {
+    float closest=std::numeric_limits<float>::infinity();std::uint32_t selected=std::numeric_limits<std::uint32_t>::max();
+    for(std::size_t index=0;index<bounds.size();++index) {
+        if(!active.empty()&&(!active[index]))continue;
+        float distance=0;
+        if(RayIntersectsBounds(origin,direction,bounds[index],distance)&&distance<closest) {
+            closest=distance;selected=static_cast<std::uint32_t>(index);
+        }
+    }
+    return selected;
+}
 struct VisibilityBatch {std::uint32_t first_instance=0,count=0;std::size_t first_bound=0;};
 struct VisibilityRange {std::uint32_t first=0,count=0;};
 inline void SelectVisibleInstances(const FrustumPlanes& planes,std::span<const VisibilityBatch> batches,
-    std::span<const VisibilityBounds> bounds,bool enabled,std::vector<std::uint32_t>& ids,std::vector<VisibilityRange>& ranges) {
+    std::span<const VisibilityBounds> bounds,bool enabled,std::span<const std::uint8_t> active,
+    std::vector<std::uint32_t>& ids,std::vector<VisibilityRange>& ranges) {
     ids.clear();ranges.resize(batches.size());
     for(std::size_t b=0;b<batches.size();++b) {
         const auto& batch=batches[b];
         ranges[b].first=static_cast<std::uint32_t>(ids.size());
-        for(std::uint32_t i=0;i<batch.count;++i)
-            if(!enabled||FrustumVisible(planes,bounds[batch.first_bound+i]))ids.push_back(batch.first_instance+i);
+        for(std::uint32_t i=0;i<batch.count;++i) {
+            const auto instance=batch.first_instance+i;
+            if((active.empty()||active[instance])&&(!enabled||FrustumVisible(planes,bounds[batch.first_bound+i])))ids.push_back(instance);
+        }
         ranges[b].count=static_cast<std::uint32_t>(ids.size())-ranges[b].first;
     }
+}
+inline void SelectVisibleInstances(const FrustumPlanes& planes,std::span<const VisibilityBatch> batches,
+    std::span<const VisibilityBounds> bounds,bool enabled,std::vector<std::uint32_t>& ids,std::vector<VisibilityRange>& ranges) {
+    SelectVisibleInstances(planes,batches,bounds,enabled,{},ids,ranges);
 }
 }

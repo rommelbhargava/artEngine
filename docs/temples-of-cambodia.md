@@ -29,6 +29,16 @@ camera pose, movement speed, far plane and cascade shadow distance scale with th
 scene too, so clipping, clustered light assignment and shadows retain their
 previous relationships. The source glTF remains unmodified.
 
+## Runtime object editing
+
+Left-click a scene object outside the ImGui overlay to select the nearest active
+instance under the cursor. The overlay's **Scene editing** panel shows its
+instance ID, provides a world-space `Position` control, and can delete it. The
+`Delete` key works when an ImGui field is not active. Moving or deleting updates
+the GPU instance buffer and makes the shadow atlas refresh; deleted instances are
+also removed from camera and shadow-caster culling. These edits exist only while
+the viewer runs and never alter the Cambodia glTF or its textures.
+
 Options match the Downtown West launcher, including `-Width`, `-Height`,
 `-DurationMs`, `-VSync`, `-NoShadows`, `-NoCulling`, `-NoLocalLights`, and
 `-NoClusters`. Pass `-ScenePath` to use another glTF/GLB scene file.

@@ -69,7 +69,7 @@ bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* que
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
     return bool(vertex_shader_&&pixel_shader_&&pipeline_);
 }
-void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling) {
+void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing) {
     auto& io=ImGui::GetIO();
     if(mouseLook)io.ConfigFlags|=ImGuiConfigFlags_NoMouseCursorChange;
     else io.ConfigFlags&=~ImGuiConfigFlags_NoMouseCursorChange;
@@ -149,6 +149,20 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");
     }
+    if(ImGui::CollapsingHeader("Scene editing",ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TextUnformatted("Left-click an object to select it.");
+        if(editing.selected==SceneEditingState::no_selection) {
+            ImGui::TextUnformatted("No object selected.");
+        } else {
+            ImGui::Text("Instance: %u",editing.selected);
+            if(ImGui::DragFloat3("Position",editing.translation.data(),.01f))editing.translation_changed=true;
+            if(ImGui::Button("Delete selected")||ImGui::IsKeyPressed(ImGuiKey_Delete,false))editing.delete_requested=true;
+            ImGui::SameLine();
+            if(ImGui::Button("Clear selection"))editing.selected=SceneEditingState::no_selection;
+        }
+        ImGui::Text("Removed this session: %zu",editing.deleted);
+        ImGui::TextWrapped("Edits affect the running viewer only; source glTF files are never modified.");
+    }
     ImGui::End();ImGui::Render();
 }
 bool PerformanceOverlay::Upload(qhwi::CommandList* cmd,std::size_t slotIndex) {
@@ -202,7 +216,8 @@ void PerformanceOverlay::Render(qhwi::CommandList* cmd,std::size_t slotIndex) {
 bool PerformanceOverlay::HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook) {
     if(!ImGui::GetCurrentContext())return false;
     ImGui_ImplWin32_WndProcHandler(window,message,wParam,lParam);
-    return !mouseLook && ImGui::GetIO().WantCaptureMouse && message==WM_RBUTTONDOWN;
+    return !mouseLook && ImGui::GetIO().WantCaptureMouse &&
+        (message==WM_LBUTTONDOWN||message==WM_LBUTTONUP||message==WM_RBUTTONDOWN||message==WM_RBUTTONUP||message==WM_MOUSEWHEEL);
 }
 bool PerformanceOverlay::WantsKeyboard() {return ImGui::GetCurrentContext()&&ImGui::GetIO().WantCaptureKeyboard;}
 }

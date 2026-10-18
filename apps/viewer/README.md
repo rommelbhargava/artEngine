@@ -57,6 +57,16 @@ autorepeat handling and speed modifiers. A Sponza hardware smoke run verifies
 that input registration and the PBR rendering loop start and exit successfully.
 Interactive mouse capture/Alt-Tab feel still needs hands-on evaluation.
 
+## Runtime scene editing
+
+With the Dear ImGui overlay enabled, left-click a visible object outside the
+overlay to select its glTF instance. The **Scene editing** panel exposes its
+world-space position and a **Delete selected** button; the `Delete` key provides
+the same removal action when the overlay does not own keyboard focus. Moving an
+instance updates its GPU transform, bounds and directional-shadow invalidation.
+Deletion excludes the instance from camera and shadow culling. These are
+session-only edits: they never write to the source glTF.
+
 ## References
 
 - [Project overview](../../README.md)

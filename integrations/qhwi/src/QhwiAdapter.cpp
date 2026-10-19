@@ -722,6 +722,7 @@ bool RunGeometry(std::span<const float> positions,
     if(const auto* setting=std::getenv("ART_FRUSTUM_CULLING"))frustumCulling=std::strcmp(setting,"0")!=0;
     std::vector<std::uint32_t> visibleIds;visibleIds.reserve(maximumVisibleIds);
     std::vector<VisibilityRange> visibleRanges;
+    std::uint32_t selectedInstance=std::numeric_limits<std::uint32_t>::max();
 #ifdef ART_VIEWER_UI
     SceneEditingState editing;
 #endif
@@ -872,6 +873,7 @@ bool RunGeometry(std::span<const float> positions,
                 editing.delete_requested=false;edited=true;
             }
             if(edited) {++casterRevision;casterMoved=true;updateCasterBounds();}
+            selectedInstance=editing.selected;
 #endif
             const auto cullingStart=std::chrono::steady_clock::now();
             {
@@ -1085,6 +1087,7 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->bindGraphicsPipeline(selected);
                     frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
                     auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
+                    constants[11]=std::bit_cast<float>(selectedInstance);
                     frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),2);
                     frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
                 }

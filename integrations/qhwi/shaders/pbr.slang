@@ -64,6 +64,7 @@ struct VertexOutput {
     float4 baseColor : COLOR0;
     float3 viewPosition : TEXCOORD0;
     float3 shadowPosition : TEXCOORD5;
+    nointerpolation uint selected : TEXCOORD6;
     float2 uv : TEXCOORD1;
 };
 [shader("vertex")]
@@ -74,6 +75,7 @@ VertexOutput vertexMain(VertexInput input,uint instance : SV_InstanceID) {
     output.position=ProjectView(output.viewPosition);
     output.shadowPosition=ShadowProject(worldPosition);
     output.normal=ToView(InstanceNormal(input.normal,instance)); output.baseColor=input.baseColor;
+    output.selected=ResolveInstanceId(instance)==asuint(materialCutoff.w);
     output.uv=input.uv;
     return output;
 }
@@ -179,6 +181,10 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
             (light.colorIntensity.w*attenuation*localSettings.w);
     }
     radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*materialEmissiveAndMode.xyz;
+    if(input.selected!=0) {
+        const float rim=pow(1-saturate(dot(n,v)),3);
+        radiance+=float3(1.0,.42,.03)*(.18+2.8*rim);
+    }
     if(cascadeSettings.z>.5&&cascadeSettings.x>0){
         const float3 colors[4]={float3(1,.15,.15),float3(.15,1,.15),float3(.15,.3,1),float3(1,.8,.1)};
         radiance=lerp(radiance,colors[CascadeIndex(input.viewPosition.z)],.65);

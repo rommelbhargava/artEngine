@@ -67,6 +67,10 @@ instance updates its GPU transform, bounds and directional-shadow invalidation.
 Deletion excludes the instance from camera and shadow culling. These are
 session-only edits: they never write to the source glTF.
 
+The selected instance receives a warm rim and tint in the PBR pass. The marker
+uses its global instance ID, so it remains correct when many scene objects share
+one mesh and material.
+
 ## References
 
 - [Project overview](../../README.md)

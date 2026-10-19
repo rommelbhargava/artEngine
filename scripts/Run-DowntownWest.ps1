@@ -61,8 +61,20 @@ try {
     } else {
         "artEngine Downtown West launch $(Get-Date -Format o)" | Tee-Object -FilePath $LogPath
         "ScenePath=$ScenePath Width=$Width Height=$Height VSync=$VSync Shadows=$(-not $NoShadows) Culling=$(-not $NoCulling)" | Tee-Object -FilePath $LogPath -Append
-        & $viewerPath 2>&1 | Tee-Object -FilePath $LogPath -Append
-        "Viewer exit code: $LASTEXITCODE" | Tee-Object -FilePath $LogPath -Append
+        $outputLogPath = $LogPath + '.stdout'
+        $errorLogPath = $LogPath + '.stderr'
+        Remove-Item -LiteralPath $outputLogPath,$errorLogPath -Force -ErrorAction SilentlyContinue
+        $viewer = Start-Process -FilePath $viewerPath -WorkingDirectory $repoRoot -PassThru -Wait -RedirectStandardOutput $outputLogPath -RedirectStandardError $errorLogPath
+        if (Test-Path -LiteralPath $outputLogPath) {
+            Get-Content -LiteralPath $outputLogPath | Tee-Object -FilePath $LogPath -Append
+            Remove-Item -LiteralPath $outputLogPath -Force
+        }
+        if (Test-Path -LiteralPath $errorLogPath) {
+            Get-Content -LiteralPath $errorLogPath | Tee-Object -FilePath $LogPath -Append
+            Remove-Item -LiteralPath $errorLogPath -Force
+        }
+        $global:LASTEXITCODE = $viewer.ExitCode
+        "Viewer exit code: $($viewer.ExitCode)" | Tee-Object -FilePath $LogPath -Append
         Write-Host "Viewer log: $LogPath"
     }
     if ($LASTEXITCODE -ne 0) { throw "Viewer exited with code $LASTEXITCODE" }

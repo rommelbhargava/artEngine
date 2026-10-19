@@ -8,6 +8,8 @@ param(
     [switch]$NoCulling,
     [switch]$NoLocalLights,
     [switch]$NoClusters,
+    [ValidateRange(64,8192)]
+    [int]$TextureMaxDimension = 512,
     [string]$LogPath,
     [switch]$NoLog
 )
@@ -25,6 +27,7 @@ if (-not $NoLog) {
 }
 $settings = @{
     ART_SCENE_PATH = $ScenePath
+    ART_TEXTURE_MAX_DIM = "$TextureMaxDimension"
     ART_VIEWER_WIDTH = "$Width"
     ART_VIEWER_HEIGHT = "$Height"
     ART_VIEWER_DURATION_MS = "$DurationMs"

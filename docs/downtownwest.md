@@ -24,6 +24,10 @@ closes and restores the caller's environment afterward. Options include
 Each normal launch writes its complete console output to a timestamped file below
 `out\logs`. Pass `-LogPath <path>` to choose a file or `-NoLog` to disable file
 logging deliberately.
+
+The launcher defaults `-TextureMaxDimension` to `512`, scaling source textures
+during decode before GPU upload. This bounds CPU/GPU preparation for the full city;
+raise it deliberately for higher-detail material validation.
 Loading progress is printed per ten parts and shown in the window during material
 preparation. The exported sky and terrain remain in the scene.
 

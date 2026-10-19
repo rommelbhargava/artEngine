@@ -55,13 +55,13 @@ bool DecodeImage(const std::filesystem::path& path, DecodedImage& output, unsign
     if (FAILED(factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad, &decoder))) return false;
     ComPtr<IWICBitmapFrameDecode> frame;
     if (FAILED(decoder->GetFrame(0, &frame))) return false;
-    ComPtr<IWICFormatConverter> converter;
-    if (FAILED(factory->CreateFormatConverter(&converter))) return false;
-    if (FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) return false;
-    IWICBitmapSource* source=converter.Get();
-    ComPtr<IWICBitmapScaler> scaler;
     UINT sourceWidth=0,sourceHeight=0;
-    if (FAILED(source->GetSize(&sourceWidth,&sourceHeight))) return false;
+    if (FAILED(frame->GetSize(&sourceWidth,&sourceHeight))) return false;
+    // Scale the native frame before pixel-format conversion. Converting a 4K PNG
+    // first materializes a full RGBA surface per texture and makes large scenes
+    // exhaust host memory even when their requested upload cap is small.
+    IWICBitmapSource* source=frame.Get();
+    ComPtr<IWICBitmapScaler> scaler;
     if(maximumDimension&&(sourceWidth>maximumDimension||sourceHeight>maximumDimension)) {
         const auto scale=std::min(float(maximumDimension)/sourceWidth,float(maximumDimension)/sourceHeight);
         const auto width=std::max(1u,static_cast<UINT>(std::lround(sourceWidth*scale)));
@@ -69,6 +69,10 @@ bool DecodeImage(const std::filesystem::path& path, DecodedImage& output, unsign
         if(FAILED(factory->CreateBitmapScaler(&scaler))||FAILED(scaler->Initialize(source,width,height,WICBitmapInterpolationModeFant)))return false;
         source=scaler.Get();
     }
+    ComPtr<IWICFormatConverter> converter;
+    if (FAILED(factory->CreateFormatConverter(&converter))) return false;
+    if (FAILED(converter->Initialize(source, GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) return false;
+    source=converter.Get();
     DecodedImage result;
     if (FAILED(source->GetSize(&result.width, &result.height))) return false;
     const auto size = std::uint64_t(result.width) * result.height * 4;

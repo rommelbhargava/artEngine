@@ -3,6 +3,14 @@
 #include <algorithm>
 #include <cmath>
 namespace art::qhwi_adapter {
+enum class AmbientOcclusionRequest : unsigned char { Off, Ssao, Gtao };
+inline const char* AmbientOcclusionName(AmbientOcclusionRequest value) {
+    switch(value) {
+    case AmbientOcclusionRequest::Ssao: return "SSAO";
+    case AmbientOcclusionRequest::Gtao: return "GTAO";
+    default: return "Off";
+    }
+}
 struct LightingControls {
     bool shadows=true,local_points=true,local_spots=true,clustered=false;
     bool cluster_available=false;
@@ -16,6 +24,10 @@ struct LightingControls {
     std::size_t area_count=0;
     float local_gain=1;
     float azimuth=35, elevation=55, intensity=3, ambient=0.08f, bias=0.001f;
+    // The adapter retains a sampled depth target whenever the device supports
+    // it. The screen-space pass will consume this request in a later slice.
+    AmbientOcclusionRequest ambient_occlusion=AmbientOcclusionRequest::Off;
+    bool sampled_depth_available=false;
 };
 using LightVector=std::array<float,3>;
 inline float LightDot(LightVector a,LightVector b) {return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}

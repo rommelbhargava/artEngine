@@ -7,13 +7,22 @@ param(
     [switch]$NoShadows,
     [switch]$NoCulling,
     [switch]$NoLocalLights,
-    [switch]$NoClusters
+    [switch]$NoClusters,
+    [string]$LogPath,
+    [switch]$NoLog
 )
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $viewerPath = Join-Path $repoRoot 'out\build\windows-gltf-qhwi\apps\viewer\Release\art_viewer.exe'
 if (-not (Test-Path -LiteralPath $ScenePath -PathType Container)) { throw "Scene folder not found: $ScenePath" }
 if (-not (Test-Path -LiteralPath $viewerPath -PathType Leaf)) { throw 'Build art_viewer Release first; see docs/downtownwest.md.' }
+if (-not $NoLog -and [string]::IsNullOrWhiteSpace($LogPath)) {
+    $LogPath = Join-Path $repoRoot ('out\logs\DowntownWest-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+}
+if (-not $NoLog) {
+    $logDirectory = Split-Path -Parent $LogPath
+    if ($logDirectory) { New-Item -ItemType Directory -Force -Path $logDirectory | Out-Null }
+}
 $settings = @{
     ART_SCENE_PATH = $ScenePath
     ART_VIEWER_WIDTH = "$Width"
@@ -44,7 +53,15 @@ try {
             [Environment]::SetEnvironmentVariable($key, $settings[$key], 'Process')
         }
     }
-    & $viewerPath
+    if ($NoLog) {
+        & $viewerPath
+    } else {
+        "artEngine Downtown West launch $(Get-Date -Format o)" | Tee-Object -FilePath $LogPath
+        "ScenePath=$ScenePath Width=$Width Height=$Height VSync=$VSync Shadows=$(-not $NoShadows) Culling=$(-not $NoCulling)" | Tee-Object -FilePath $LogPath -Append
+        & $viewerPath 2>&1 | Tee-Object -FilePath $LogPath -Append
+        "Viewer exit code: $LASTEXITCODE" | Tee-Object -FilePath $LogPath -Append
+        Write-Host "Viewer log: $LogPath"
+    }
     if ($LASTEXITCODE -ne 0) { throw "Viewer exited with code $LASTEXITCODE" }
 }
 finally {

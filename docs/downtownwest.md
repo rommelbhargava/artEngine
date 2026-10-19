@@ -21,6 +21,9 @@ The launcher sets the street-level camera, a suitable fly speed, 1920x1080 clien
 size, directional shadows and uncapped presentation. It runs until the window
 closes and restores the caller's environment afterward. Options include
 -NoShadows, -NoCulling, -NoLocalLights, -VSync, -Width 2560 -Height 1440, -DurationMs 10000 and -ScenePath.
+Each normal launch writes its complete console output to a timestamped file below
+`out\logs`. Pass `-LogPath <path>` to choose a file or `-NoLog` to disable file
+logging deliberately.
 Loading progress is printed per ten parts and shown in the window during material
 preparation. The exported sky and terrain remain in the scene.
 

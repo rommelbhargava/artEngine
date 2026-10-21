@@ -219,10 +219,6 @@ bool RunGeometry(std::span<const float> positions,
     lighting.shadow_distance=setting("ART_SHADOW_DISTANCE",1.5f,.02f,20);
     lighting.split_lambda=setting("ART_CASCADE_LAMBDA",.8f,0,1);
     lighting.cascade_blend=setting("ART_CASCADE_BLEND",.1f,0,.3f);
-    if(const char* ao=std::getenv("ART_AO")) {
-        if(std::strcmp(ao,"ssao")==0)lighting.ambient_occlusion=AmbientOcclusionRequest::Ssao;
-        else if(std::strcmp(ao,"gtao")==0)lighting.ambient_occlusion=AmbientOcclusionRequest::Gtao;
-    }
     const unsigned shadowSize=shadowPlanner?4096:2048;
     lighting.azimuth=setting("ART_SUN_AZIMUTH",lighting.azimuth,-180,180);
     lighting.elevation=setting("ART_SUN_ELEVATION",lighting.elevation,5,90);
@@ -435,13 +431,11 @@ bool RunGeometry(std::span<const float> positions,
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()).setAutomaticBarriers(true));
     if (!vertexBuffer || !indexBuffer) return false;
-    const auto requiredSceneDepthSupport=qhwi::FormatSupport_DepthStencilAttachment|qhwi::FormatSupport_SampledImage;
-    lighting.sampled_depth_available=(device->queryFormatSupport(qhwi::Format::eD32Float)&requiredSceneDepthSupport)==requiredSceneDepthSupport;
     auto createDepthTexture = [&](UINT width, UINT height) {
         return device->createTexture(qhwi::TextureDesc()
             .setName("gltf_preview_depth").setWidth(width).setHeight(height)
             .setFormat(qhwi::Format::eD32Float)
-            .setUsage(qhwi::TextureUsage_DepthStencilAttachment|(lighting.sampled_depth_available?qhwi::TextureUsage_Sampled:0))
+            .setUsage(qhwi::TextureUsage_DepthStencilAttachment)
             .setAutomaticBarriers(true));
     };
     auto depthTexture = createDepthTexture(initialWidth, initialHeight);
@@ -606,7 +600,7 @@ bool RunGeometry(std::span<const float> positions,
     attachment.setClearValue({.rgba = {0.05f, 0.15f, 0.35f, 1.0f}});
     qhwi::DepthStencilAttachmentDescription depthAttachment;
     depthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
-        .setDepthStoreOp(lighting.sampled_depth_available?qhwi::AttachmentStoreOp::eStore:qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
+        .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
     commandList->beginRenderPass(1, &attachment, &depthAttachment);
     commandList->setViewport({.w = static_cast<float>(initialWidth), .h = static_cast<float>(initialHeight)});
     commandList->setScissor({.w = initialWidth, .h = initialHeight});
@@ -1062,7 +1056,7 @@ bool RunGeometry(std::span<const float> positions,
             frameAttachment.setClearValue({.rgba = {0.025f, 0.03f, 0.04f, 1.0f}});
             qhwi::DepthStencilAttachmentDescription frameDepthAttachment;
             frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
-                .setDepthStoreOp(lighting.sampled_depth_available?qhwi::AttachmentStoreOp::eStore:qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
+                .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
             frameCommandList->beginRenderPass(1, &frameAttachment, &frameDepthAttachment);
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
                                             .h = static_cast<float>(pendingHeight)});

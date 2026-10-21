@@ -146,13 +146,6 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::SliderFloat("Environment exposure",&lighting.environment_exposure,-10,10,"%.1f EV");
         ImGui::TextWrapped("Diffuse irradiance + GGX reflections. Exposure affects IBL only. Scene sky geometry is independent; IBL is unoccluded except material AO.");
     }
-    if(ImGui::CollapsingHeader("Ambient occlusion")) {
-        int mode=static_cast<int>(lighting.ambient_occlusion);
-        const char* choices[]{"Off","SSAO","GTAO"};
-        if(ImGui::Combo("Requested method",&mode,choices,3))lighting.ambient_occlusion=static_cast<AmbientOcclusionRequest>(mode);
-        ImGui::Text("Sampled scene depth: %s",lighting.sampled_depth_available?"available":"unsupported");
-        ImGui::TextWrapped("The viewer now retains compatible depth. The upcoming depth prepass and Slang screen-space pass will make SSAO/GTAO affect indirect lighting.");
-    }
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");
     }

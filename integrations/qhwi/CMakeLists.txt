@@ -11,7 +11,6 @@ foreach(package IN ITEMS Microsoft.Direct3D.D3D12.1.618.4 WinPixEventRuntime.1.0
             DESTINATION "${ART_QHWI_EXTRACTED}/${package}")
     endif()
 endforeach()
-
 # FetchContent sees fixed local source trees and performs no network operation.
 set(ART_QHWI_D3D12_SOURCE "${ART_QHWI_EXTRACTED}/Microsoft.Direct3D.D3D12.1.618.4")
 set(ART_QHWI_PIX_SOURCE "${ART_QHWI_EXTRACTED}/WinPixEventRuntime.1.0.231030001")
@@ -106,6 +105,27 @@ target_include_directories(art_qhwi_adapter PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/
 target_compile_features(art_qhwi_adapter PUBLIC cxx_std_20)
 target_link_libraries(art_qhwi_adapter PUBLIC art_core art_rhi PRIVATE qhwi art_windows_windowscodecs art_windows_ole32)
 add_dependencies(art_qhwi_adapter art_qhwi_shaders)
+foreach(stage IN ITEMS vs ps)
+    if(stage STREQUAL "vs")
+        set(entry vertexMain)
+        set(shader_stage vertex)
+    else()
+        set(entry fragmentMain)
+        set(shader_stage fragment)
+    endif()
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/pbr_ssao_${stage}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang"
+            -DART_SSAO=1 -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
+            -o "${ART_QHWI_SHADER_DIR}/pbr_ssao_${stage}.dxil"
+        DEPENDS shaders/pbr.slang shaders/ltc.slang shaders/clusters.slang shaders/camera.slang shaders/lighting.slang shaders/instances.slang)
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ssao_depth_${stage}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ssao_depth.slang"
+            -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
+            -o "${ART_QHWI_SHADER_DIR}/ssao_depth_${stage}.dxil"
+        DEPENDS shaders/ssao_depth.slang shaders/camera.slang shaders/lighting.slang shaders/instances.slang)
+endforeach()
+add_custom_target(art_qhwi_ssao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/pbr_ssao_vs.dxil" "${ART_QHWI_SHADER_DIR}/pbr_ssao_ps.dxil" "${ART_QHWI_SHADER_DIR}/ssao_depth_vs.dxil" "${ART_QHWI_SHADER_DIR}/ssao_depth_ps.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_ssao_shaders)
 target_compile_definitions(art_qhwi_adapter PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
 add_library(art::qhwi_adapter ALIAS art_qhwi_adapter)
 

@@ -376,7 +376,7 @@ bool RunGeometry(std::span<const float> positions,
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
         .setRasterizerState({.cullMode = qhwi::CullMode::eNone})
-        .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = true})
+        .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = !pbr,.depthCompareOp=qhwi::CompareOp::eLessEqual})
         // QHWI's D3D12 swapchain currently exposes UNORM render targets.
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm})
         .setDepthStencilFormat(qhwi::Format::eD32Float);
@@ -388,14 +388,14 @@ bool RunGeometry(std::span<const float> positions,
             .srcColorBlendFactor=qhwi::BlendFactor::eSrcAlpha, .dstColorBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha,
             .colorBlendOp=qhwi::BlendOp::eAdd, .srcAlphaBlendFactor=qhwi::BlendFactor::eOne,
             .dstAlphaBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha});
-        pipelineDescription.setBlendState(blend).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=false});
+        pipelineDescription.setBlendState(blend).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=false,.depthCompareOp=qhwi::CompareOp::eLessEqual});
         blendedPipeline = device->createGraphicsPipeline(pipelineDescription);
         if (!blendedPipeline) return false;
         // glTF front faces are counter-clockwise. The view uses a reflected Z
         // axis; the projection's viewport convention restores screen winding.
         pipelineDescription.setRasterizerState({.cullMode=qhwi::CullMode::eBack,.frontFaceCounterClockwise=true});
         culledBlendedPipeline=device->createGraphicsPipeline(pipelineDescription);
-        pipelineDescription.setBlendState({}).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true});
+        pipelineDescription.setBlendState({}).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=false,.depthCompareOp=qhwi::CompareOp::eLessEqual});
         culledPipeline=device->createGraphicsPipeline(pipelineDescription);
         if (!culledPipeline || !culledBlendedPipeline) return false;
     }
@@ -426,6 +426,27 @@ bool RunGeometry(std::span<const float> positions,
         shadowCulledPipeline=device->createGraphicsPipeline(desc);
         if(!shadowPipeline||!shadowCulledPipeline)return false;
     }
+    // Shared camera depth: a minimal layout never binds the output as an SRV.
+    qre::RefCountPtr<qhwi::PipelineLayout> depthLayout;
+    qre::RefCountPtr<qhwi::GraphicsPipeline> depthPipeline,depthCulledPipeline;
+    if(pbr) {
+        depthLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(shadowMaterialLayout.Get())
+            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=64})
+            .addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=48}));
+        const auto vs=readShader("ssao_depth_vs.dxil"),ps=readShader("ssao_depth_ps.dxil");
+        if(!depthLayout||vs.empty()||ps.empty())return false;
+        auto dvs=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
+        auto dps=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"),ps.data(),ps.size());
+        auto desc=qhwi::GraphicsPipelineDesc().setLayout(depthLayout).setVertexShader(dvs).setPixelShader(dps)
+            .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
+            .setRasterizerState({.cullMode=qhwi::CullMode::eNone})
+            .setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true})
+            .setColorAttachmentFormats({qhwi::Format::eR32Float}).setDepthStencilFormat(qhwi::Format::eD32Float);
+        depthPipeline=device->createGraphicsPipeline(desc);
+        desc.setRasterizerState({.cullMode=qhwi::CullMode::eBack,.frontFaceCounterClockwise=true});
+        depthCulledPipeline=device->createGraphicsPipeline(desc);
+        if(!depthPipeline||!depthCulledPipeline)return false;
+    }
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
@@ -440,11 +461,18 @@ bool RunGeometry(std::span<const float> positions,
     };
     auto depthTexture = createDepthTexture(initialWidth, initialHeight);
     if (!depthTexture) return false;
+    auto createLinearDepth=[&](UINT width,UINT height) {
+        return device->createTexture(qhwi::TextureDesc().setName("scene_linear_depth").setWidth(width).setHeight(height)
+            .setFormat(qhwi::Format::eR32Float).setUsage(qhwi::TextureUsage_ColorAttachment|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
+    };
+    auto linearDepth=pbr?createLinearDepth(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    if(pbr&&!linearDepth)return false;
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
     using FrameMaterialSets=std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2>;
     std::vector<FrameMaterialSets> materialSets;
     std::vector<FrameMaterialSets> shadowMaterialSets;
+    std::vector<FrameMaterialSets> depthMaterialSets;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
     auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
         .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
@@ -482,6 +510,7 @@ bool RunGeometry(std::span<const float> positions,
         std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
         std::map<std::array<qhwi::Texture*,5>,FrameMaterialSets> descriptorCache;
         std::map<qhwi::Texture*,FrameMaterialSets> casterDescriptorCache;
+        std::map<qhwi::Texture*,FrameMaterialSets> depthDescriptorCache;
         for (const auto& draw : pbrDraws) {
             if(materialSets.size()%64==0) {
                 MSG pending{};
@@ -558,6 +587,15 @@ bool RunGeometry(std::span<const float> positions,
             materialSets.push_back(existing->second);
             shadowSet.addSampler(0,sampler.Get());
             shadowSet.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
+
+            auto depthExisting=depthDescriptorCache.find(textureKey[0]);
+            if(depthExisting==depthDescriptorCache.end()) {
+                FrameMaterialSets descriptors;
+                for(unsigned slot=0;slot<2;++slot){auto frameSet=shadowSet;frameSet.addStructuredBuffer(7,visibleIdBuffers[slot].Get(),sizeof(std::uint32_t));
+                    descriptors[slot]=device->createDescriptorSet(frameSet);if(!descriptors[slot])return false;}
+                depthExisting=depthDescriptorCache.emplace(textureKey[0],std::move(descriptors)).first;
+            }
+            depthMaterialSets.push_back(depthExisting->second);
 
             auto caster=casterDescriptorCache.find(textureKey[0]);
             if(caster==casterDescriptorCache.end()) {
@@ -775,7 +813,8 @@ bool RunGeometry(std::span<const float> positions,
             device->setWindowSurface(surface);
             swapchain->resize(surface);
             depthTexture = createDepthTexture(pendingWidth, pendingHeight);
-            if (!depthTexture) {
+            if(pbr)linearDepth=createLinearDepth(pendingWidth,pendingHeight);
+            if (!depthTexture||(pbr&&!linearDepth)) {
                 DestroyWindow(window);
                 return false;
             }
@@ -1040,7 +1079,36 @@ bool RunGeometry(std::span<const float> positions,
                     shadowSubmitted[frameSlot]=true;
                 }
             };
+            bool depthRecorded=false;
+            const auto renderDepth=[&]() {
+            if(depthRecorded)return;
+            depthRecorded=true;
+            if(pbr) {
+                qhwi::ColorAttachmentDescription linearAttachment{.loadOp=qhwi::AttachmentLoadOp::eClear,.storeOp=qhwi::AttachmentStoreOp::eStore};
+                linearAttachment.setTexture(linearDepth.Get()).setClearValue({.rgba={20,0,0,0}});
+                qhwi::DepthStencilAttachmentDescription sharedDepth;
+                sharedDepth.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
+                    .setDepthStoreOp(qhwi::AttachmentStoreOp::eStore).setClearValue({.depth=1});
+                frameCommandList->beginRenderPass(1,&linearAttachment,&sharedDepth);
+                frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
+                frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
+                frameCommandList->bindVertexBuffer(vertexBuffer.Get(),0,0,gpuStride);frameCommandList->bindIndexBuffer(indexBuffer.Get());
+                frameCommandList->bindGraphicsPipeline(depthPipeline.Get());
+                frameCommandList->pushGraphicsConstants(depthLayout.Get(),cameraConstants.data());
+                for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
+                    const auto& material=pbrDraws[draw];const auto& visible=visibleRanges[draw];
+                    if(material.alpha_blend||!visible.count)continue;
+                    frameCommandList->bindGraphicsPipeline(material.double_sided?depthPipeline.Get():depthCulledPipeline.Get());
+                    frameCommandList->bindGraphicsDescriptorSet(depthMaterialSets[draw][frameSlot].Get());
+                    auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
+                    frameCommandList->pushGraphicsConstants(depthLayout.Get(),constants.data(),1);
+                    frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
+                }
+                frameCommandList->endRenderPass();
+            }
+            };
             const auto renderScene=[&]() {
+            if(!depthRecorded)renderDepth();
             if(gpuQueries[frameSlot]) {
                 frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
                 frameCommandList->beginTimerQuery(gpuQueries[frameSlot].Get());
@@ -1055,7 +1123,7 @@ bool RunGeometry(std::span<const float> positions,
             frameAttachment.setTexture(swapchain->getCurrentImage());
             frameAttachment.setClearValue({.rgba = {0.025f, 0.03f, 0.04f, 1.0f}});
             qhwi::DepthStencilAttachmentDescription frameDepthAttachment;
-            frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
+            frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(pbr?qhwi::AttachmentLoadOp::eLoad:qhwi::AttachmentLoadOp::eClear)
                 .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
             frameCommandList->beginRenderPass(1, &frameAttachment, &frameDepthAttachment);
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
@@ -1109,12 +1177,13 @@ bool RunGeometry(std::span<const float> positions,
 #endif
                 BorrowedCommands recording(*frameCommandList.Get(),
                     {localLightBuffer.Get(),localConstantBuffers[frameSlot].Get(),clusterBuffers[frameSlot].Get()},
-                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get()});
+                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get(),linearDepth.Get()});
                 const PbrFrameResources resources{recording.Buffer(0),recording.Buffer(1),recording.Buffer(2),
-                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)}};
+                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)},recording.Texture(6)};
                 const auto result=graph(recording,resources,[&](PbrFramePass pass)->Result<void> {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
+                    else if(pass==PbrFramePass::DepthPrepass)renderDepth();
                     else if(pass==PbrFramePass::Scene)renderScene();
                     else return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Unknown frame pass"});
                     return Result<void>::Success();
@@ -1129,6 +1198,7 @@ bool RunGeometry(std::span<const float> positions,
                 for(const auto pass:framePasses) {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
+                    else if(pass==PbrFramePass::DepthPrepass)renderDepth();
                     else break;
                 }
                 renderScene();
@@ -1273,8 +1343,9 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
     }
     constexpr std::array defaultPasses{PbrFramePass::DirectionalShadow,PbrFramePass::Scene};
     if(passes.empty())passes=defaultPasses;
-    const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
-    if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
+    const auto ordered=!passes.empty()&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
+    if(ordered.empty()||ordered[0]!=PbrFramePass::DirectionalShadow||ordered.back()!=PbrFramePass::Scene||
+        !(ordered.size()==2||(ordered.size()==3&&ordered[1]==PbrFramePass::DepthPrepass)))return false;
     auto prepared=std::vector<PbrDraw>(draws.begin(),draws.end());
     for(auto& draw:prepared) {
         const auto offset=std::size_t(indices[draw.first_index])*21;
@@ -1293,8 +1364,9 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
     for(const auto& draw:draws)
         if(!draw.index_count||draw.first_index>indices.size()||draw.index_count>indices.size()-draw.first_index||
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
-    const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
-    if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
+    const auto ordered=!passes.empty()&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
+    if(ordered.empty()||ordered[0]!=PbrFramePass::DirectionalShadow||ordered.back()!=PbrFramePass::Scene||
+        !(ordered.size()==2||(ordered.size()==3&&ordered[1]==PbrFramePass::DepthPrepass)))return false;
     return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment,shadowPlanner,ltc);
 }
 

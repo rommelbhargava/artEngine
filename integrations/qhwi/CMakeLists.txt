@@ -101,8 +101,7 @@ foreach(sdk_library IN ITEMS windowscodecs ole32)
     add_library(art_windows_${sdk_library} UNKNOWN IMPORTED GLOBAL)
     set_target_properties(art_windows_${sdk_library} PROPERTIES IMPORTED_LOCATION "${sdk_library}.lib")
 endforeach()
-add_library(art_qhwi_adapter STATIC src/QhwiAdapter.cpp src/ImageDecode.cpp src/Capabilities.cpp src/XeGtao.cpp src/AoTemporal.cpp)
-target_compile_options(art_qhwi_adapter PRIVATE "/I${PROJECT_SOURCE_DIR}/third_party/xegtao")
+add_library(art_qhwi_adapter STATIC src/QhwiAdapter.cpp src/ImageDecode.cpp)
 target_include_directories(art_qhwi_adapter PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(art_qhwi_adapter PUBLIC cxx_std_20)
 target_link_libraries(art_qhwi_adapter PUBLIC art_core art_rhi PRIVATE qhwi art_windows_windowscodecs art_windows_ole32)
@@ -129,54 +128,6 @@ add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao.dxil"
     DEPENDS shaders/ao.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
 add_custom_target(art_qhwi_ao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ao.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_ao_shaders)
-add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao_filter.dxil"
-    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ao_filter.slang"
-        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/ao_filter.dxil"
-    DEPENDS shaders/ao_filter.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
-add_custom_target(art_qhwi_ao_filter_shader DEPENDS "${ART_QHWI_SHADER_DIR}/ao_filter.dxil")
-add_dependencies(art_qhwi_adapter art_qhwi_ao_filter_shader)
-set(xegtao_outputs)
-foreach(pass IN ITEMS encode prefilter main denoise_first denoise_final resolve)
-    set(source "xegtao_${pass}.slang")
-    set(final 0)
-    if(pass MATCHES "^denoise")
-        set(source "xegtao_denoise.slang")
-    endif()
-    if(pass STREQUAL "denoise_final")
-        set(final 1)
-    endif()
-    set(output "${ART_QHWI_SHADER_DIR}/xegtao_${pass}.dxil")
-    add_custom_command(OUTPUT "${output}"
-        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${source}"
-            -I "${PROJECT_SOURCE_DIR}/third_party/xegtao" -DXE_FINAL=${final}
-            -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${output}"
-        DEPENDS "shaders/${source}" shaders/xegtao_common.slang shaders/clusters.slang
-            "${PROJECT_SOURCE_DIR}/third_party/xegtao/XeGTAO.h" "${PROJECT_SOURCE_DIR}/third_party/xegtao/XeGTAO.hlsli")
-    list(APPEND xegtao_outputs "${output}")
-endforeach()
-add_custom_target(art_qhwi_xegtao_shaders DEPENDS ${xegtao_outputs})
-add_dependencies(art_qhwi_adapter art_qhwi_xegtao_shaders)
-add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao_temporal.dxil"
-    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ao_temporal.slang"
-        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/ao_temporal.dxil"
-    DEPENDS shaders/ao_temporal.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
-add_custom_target(art_qhwi_ao_temporal_shader DEPENDS "${ART_QHWI_SHADER_DIR}/ao_temporal.dxil")
-add_dependencies(art_qhwi_adapter art_qhwi_ao_temporal_shader)
-foreach(probe IN ITEMS initialize probe)
-    if(probe STREQUAL "initialize")
-        set(probe_entry initializeMain)
-    else()
-        set(probe_entry computeMain)
-    endif()
-    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/integer_gather_${probe}.dxil"
-        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/integer_gather_probe.slang"
-            -target dxil -profile sm_6_6 -entry ${probe_entry} -stage compute
-            -o "${ART_QHWI_SHADER_DIR}/integer_gather_${probe}.dxil"
-        DEPENDS shaders/integer_gather_probe.slang)
-endforeach()
-add_custom_target(art_qhwi_capability_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/integer_gather_initialize.dxil" "${ART_QHWI_SHADER_DIR}/integer_gather_probe.dxil")
-add_dependencies(art_qhwi_adapter art_qhwi_capability_shaders)
-
 target_compile_definitions(art_qhwi_adapter PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
 add_library(art::qhwi_adapter ALIAS art_qhwi_adapter)
 

@@ -22,8 +22,8 @@ PerformanceOverlay::~PerformanceOverlay() {
     if(initialized_) ImGui_ImplWin32_Shutdown();
     if(ImGui::GetCurrentContext()) ImGui::DestroyContext();
 }
-bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window,const BackendCapabilities& capabilities) {
-    device_=device;capabilities_=capabilities;
+bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window) {
+    device_=device;
     IMGUI_CHECKVERSION(); ImGui::CreateContext();
     auto& io=ImGui::GetIO(); io.IniFilename=nullptr;
     io.BackendRendererName="artEngine QHWI";
@@ -80,20 +80,11 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::SetNextWindowBgAlpha(0.94f);
     ImGui::Begin("artEngine | Performance");
     ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
-    if(ImGui::CollapsingHeader("GPU capabilities")) {
-        ImGui::Text("Compute on graphics queue: %s",capabilities_.compute_on_graphics_queue?"supported":"unavailable");
-        ImGui::Text("Native ray queries / pipelines: %s / %s",capabilities_.ray_queries?"supported":"unavailable",capabilities_.ray_pipelines?"supported":"unavailable");
-        ImGui::Text("XeGTAO format requirements: %s",capabilities_.SupportsXeGtao()?"supported":"unavailable");
-        ImGui::Text("Integer Gather execution: %s",capabilities_.integer_gather_execution_validated?"verified":"unverified");
-        ImGui::Text("Max 2D texture: %u",capabilities_.max_texture_dimension_2d);
-        ImGui::TextWrapped("Diffuse GI: IBL fallback. DDGI awaits ray execution and streamed probe residency; native ray support alone does not enable it.");
-    }
     ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
     if(ImGui::CollapsingHeader("Ambient occlusion",ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Combo("AO method",&lighting.ao_mode,"Off\0SSAO\0GTAO (Intel XeGTAO)\0");
+        ImGui::Combo("AO method",&lighting.ao_mode,"Off\0SSAO\0GTAO\0");
         ImGui::SliderFloat("AO radius",&lighting.ao_radius,.001f,.3f,"%.3f scene units");
         ImGui::SliderFloat("AO strength",&lighting.ao_strength,0.f,3.f);
-        ImGui::Checkbox("AO history stabilization",&lighting.ao_temporal);
         ImGui::Combo("AO display",&lighting.ao_debug,"Shaded\0AO only\0Linear depth\0");
         ImGui::TextWrapped("AO affects indirect light. Use AO only to inspect contact occlusion. Depth is shared with the camera prepass.");
     }

@@ -38,6 +38,17 @@ if(ART_ENABLE_GLTF_IMPORTER)
 endif()
 
 # Explicit real-device fixture; never silently included in headless CTest runs.
+add_executable(art_ambient_occlusion_gpu_check EXCLUDE_FROM_ALL ../../tests/ambient_occlusion_gpu_check.cpp)
+target_link_libraries(art_ambient_occlusion_gpu_check PRIVATE art_qhwi_adapter)
+if(ART_ENABLE_QHWI AND WIN32)
+    foreach(runtime IN ITEMS
+        "${ART_QHWI_RUNTIME_ROOT}/Microsoft.Direct3D.D3D12.1.618.4/build/native/bin/x64/D3D12Core.dll"
+        "${ART_QHWI_RUNTIME_ROOT}/Microsoft.Direct3D.D3D12.1.618.4/build/native/bin/x64/d3d12SDKLayers.dll"
+        "${ART_QHWI_RUNTIME_ROOT}/WinPixEventRuntime.1.0.231030001/bin/x64/WinPixEventRuntime.dll")
+        add_custom_command(TARGET art_ambient_occlusion_gpu_check POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${runtime}" "$<TARGET_FILE_DIR:art_ambient_occlusion_gpu_check>")
+    endforeach()
+endif()
 add_executable(art_local_lighting_gpu_check EXCLUDE_FROM_ALL ../../tests/local_lighting_gpu_check.cpp)
 target_link_libraries(art_local_lighting_gpu_check PRIVATE art_renderer art_qhwi_adapter)
 

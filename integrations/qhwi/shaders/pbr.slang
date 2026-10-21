@@ -9,11 +9,9 @@ Texture2D<float4> occlusionMap : register(t3);
 Texture2D<float4> emissiveMap : register(t4);
 SamplerState materialSampler : register(s0);
 #include "clusters.slang"
-#ifdef ART_SSAO
-Texture2D<float> sceneAoDepth : register(t9);
-#else
 StructuredBuffer<uint> clusterLists : register(t9);
-#endif
+Texture2D<float> ambientVisibility : register(t13);
+Texture2D<float> sceneLinearDepth : register(t14);
 Texture2D<float4> environmentDiffuse : register(t10);
 Texture2D<float4> environmentSpecular : register(t11);
 Texture2D<float4> environmentBrdf : register(t12);
@@ -55,21 +53,6 @@ float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float ro
     const float3 fresnel=f0+(1-f0)*pow(1-vh,5);
     return ((1-fresnel)*(1-metallic)*base/3.14159265+distribution*visibility*fresnel)*nl;
 }
-#ifdef ART_SSAO
-float ScreenSpaceAo(float4 position) {
-    uint width,height;sceneAoDepth.GetDimensions(width,height);
-    if(width<3||height<3)return 1;
-    const float depth=position.z/position.w;
-    const float2 texel=1.0/float2(width,height),uv=saturate(position.xy*texel);
-    const float2 offsets[8]={float2(1,0),float2(-1,0),float2(0,1),float2(0,-1),float2(1,1),float2(-1,1),float2(1,-1),float2(-1,-1)};
-    float blocked=0;
-    [unroll]for(uint i=0;i<8;++i) {
-        const float neighbor=sceneAoDepth.SampleLevel(materialSampler,saturate(uv+offsets[i]*texel*2),0);
-        blocked+=saturate((depth-neighbor-.00035)*220);
-    }
-    return 1-.16*(blocked/8);
-}
-#endif
 #include "ltc.slang"
 struct VertexInput {
     float3 position : POSITION;
@@ -161,9 +144,14 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float3 l=normalize(ToView(sunDirectionAndIntensity.xyz));
     float nl=saturate(dot(n,l));
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
-#ifdef ART_SSAO
-    ao*=ScreenSpaceAo(input.position);
-#endif
+    uint aoWidth,aoHeight;ambientVisibility.GetDimensions(aoWidth,aoHeight);
+    const int2 aoPixel=clamp(int2(input.position.xy),int2(0),int2(aoWidth-1,aoHeight-1));
+    const float screenAo=ambientVisibility.Load(int3(aoPixel,0));
+    if(aoSettings.w>.5) {
+        const float value=aoSettings.w>1.5?saturate(sceneLinearDepth.Load(int3(aoPixel,0))/5):screenAo;
+        return float4(value,value,value,1);
+    }
+    ao*=screenAo;
     // Material and, when selected, screen-space AO affect indirect light only.
     float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
         +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao)
@@ -171,20 +159,14 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     // Keep the zero-local-light path identical to directional-only shading.
     const uint total=min(uint(localSettings.x),64u);
     uint count=total,offset=0;
-#ifndef ART_SSAO
     bool useList=clusterShape.x>0;
     if(useList) {
         offset=FragmentCluster(input.position.xy,input.viewPosition.z)*(uint(clusterShape.w)+1);
         count=clusterLists[offset];
         if(count>uint(clusterShape.w)) {useList=false;count=total;}
     }
-#endif
     [loop] for(uint entry=0;entry<count;++entry) {
-#ifdef ART_SSAO
-        const uint i=entry;
-#else
         const uint i=useList?clusterLists[offset+1+entry]:entry;
-#endif
         const LocalLightData light=localLights[i];
         if(light.coneTypeMinimum.w>1.5){
             if(environmentSettings.w>.5&&localSettings.w>0)radiance+=RectangleLighting(light,input.viewPosition,n,v,base.rgb,metallic,roughness)*localSettings.w;

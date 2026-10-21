@@ -1,3 +1,4 @@
+// Reusable camera depth producer for AO and future screen-space consumers.
 #include "camera.slang"
 #include "lighting.slang"
 #include "instances.slang"

@@ -70,7 +70,12 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
         const auto linearDepth=graph.Import("scene-linear-depth");
         (void)graph.AddPass("Depth prepass",{{sceneDepth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment},
             {linearDepth,render_graph::Access::Write,rhi::ResourceState::ColorAttachment}});
+        const auto ambient=graph.Import("ambient-occlusion");
+        (void)graph.AddPass("Ambient occlusion",{{linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
+            {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
+            {ambient,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
         uses.push_back({linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead});
+        uses.push_back({ambient,render_graph::Access::Read,rhi::ResourceState::ShaderRead});
     }
     (void)graph.AddPass("PBR scene",std::move(uses));
     return graph.Compile();

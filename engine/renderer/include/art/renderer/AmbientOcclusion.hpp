@@ -14,10 +14,14 @@ struct AmbientOcclusionSupport { bool ssao=true,gtao=true; };
 [[nodiscard]] inline Result<render_graph::ExecutionPlan> BuildAmbientOcclusionPlan(AmbientOcclusionMode mode,AmbientOcclusionSupport support={}) {
     auto resolved=ResolveAmbientOcclusion(mode,support,false);if(!resolved)return Result<render_graph::ExecutionPlan>::Failure(resolved.GetError());
     render_graph::RenderGraph graph;const auto color=graph.Import("viewer-color"),depth=graph.Import("viewer-depth");
-    if(mode!=AmbientOcclusionMode::Off) {const auto output=graph.CreateTransient("ambient-occlusion");const char* name=mode==AmbientOcclusionMode::Ssao?"SSAO":"GTAO";
-        (void)graph.AddPass(name,{{depth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},{output,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
-        (void)graph.AddPass("PBR scene",{{output,render_graph::Access::Read,rhi::ResourceState::ShaderRead},{color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment},{depth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}});
-    } else (void)graph.AddPass("PBR scene",{{color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment},{depth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}});
+    const auto linear=graph.Import("scene-linear-depth"),output=graph.CreateTransient("ambient-occlusion");
+    (void)graph.AddPass("Depth prepass",{{depth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment},
+        {linear,render_graph::Access::Write,rhi::ResourceState::ColorAttachment}});
+    const char* name=mode==AmbientOcclusionMode::Off?"AO neutral":mode==AmbientOcclusionMode::Ssao?"SSAO":"GTAO";
+    (void)graph.AddPass(name,{{linear,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
+        {output,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
+    (void)graph.AddPass("PBR scene",{{output,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
+        {color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment},{depth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}});
     return graph.Compile();
 }
 } // namespace art::renderer

@@ -51,3 +51,10 @@ REN-002 remains open for cascades, point/spot lights and environment lighting.
 The complete Downtown West directory can now be loaded with retained node
 instances and shared geometry/material resources. See
 [city launch and validation](../../docs/downtownwest.md).
+
+## Shared depth and AO
+
+The QHWI/Slang viewer records a minimal opaque/masked depth prepass, producing
+hardware depth plus sampled linear view depth. A compute pass writes the common
+Off/SSAO/GTAO visibility texture consumed by PBR. Dear ImGui switches modes and
+shows AO/depth debug views. See [contracts and verification](../../docs/shared-depth-and-ao.md).

@@ -63,8 +63,8 @@ shared memory budgets. See [ownership and validation](../../docs/lighting-resour
 
 ## Ambient occlusion
 
-`AmbientOcclusion.hpp` begins REN-003 with a backend-neutral Off/SSAO/GTAO mode
-contract. SSAO and GTAO write the shared logical `ambient-occlusion` graph output
-before the PBR scene consumes it. Unsupported modes either resolve to Off when a
-fallback is allowed or report `Unsupported`; QHWI execution and temporal history
-remain the next implementation slice.
+`AmbientOcclusion.hpp` defines the backend-neutral Off/SSAO/GTAO contract. The
+viewer uses a shared hardware/linear depth prepass, then one QHWI compute AO pass
+and one sampled visibility texture for PBR. Modes switch without restart or
+history. See [shared depth and AO](../../docs/shared-depth-and-ao.md) for controls,
+resource lifetime, algorithm limits and real-device verification.

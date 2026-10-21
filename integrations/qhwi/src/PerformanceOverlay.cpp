@@ -81,6 +81,13 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::Begin("artEngine | Performance");
     ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
     ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
+    if(ImGui::CollapsingHeader("Ambient occlusion",ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Combo("AO method",&lighting.ao_mode,"Off\0SSAO\0GTAO\0");
+        ImGui::SliderFloat("AO radius",&lighting.ao_radius,.001f,.3f,"%.3f scene units");
+        ImGui::SliderFloat("AO strength",&lighting.ao_strength,0.f,3.f);
+        ImGui::Combo("AO display",&lighting.ao_debug,"Shaded\0AO only\0Linear depth\0");
+        ImGui::TextWrapped("AO affects indirect light. Use AO only to inspect contact occlusion. Depth is shared with the camera prepass.");
+    }
     ImGui::Text("%.1f FPS | %.2f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
     ImGui::PlotLines("Frame ms",history_.data(),int(history_.size()),int(cursor_),nullptr,0,50,ImVec2(0,80*dpi_));
     ImGui::Checkbox("Freeze chart",&freeze_);
@@ -92,8 +99,8 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     else ImGui::TextUnformatted("GPU render: waiting for timestamp sample");
     ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
     ImGui::Text("GPU cluster assignment: %.3f ms",m.cluster_ms);
-    ImGui::Text("GPU scene + overlay: %.3f ms",m.scene_ms);
-    ImGui::TextWrapped("GPU timestamps: clusters + shadows + scene + overlay, up to two frames delayed.");
+    ImGui::Text("GPU depth + AO + scene + overlay: %.3f ms",m.scene_ms);
+    ImGui::TextWrapped("GPU timestamps: clusters + shadows + depth + AO + scene + overlay, up to two frames delayed.");
     ImGui::Separator();
     ImGui::Checkbox("Frustum culling",&frustumCulling);
     ImGui::Text("Visible instances: %zu / %zu",m.visible_instances,m.instances);

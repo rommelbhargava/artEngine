@@ -93,3 +93,8 @@ GPU verifier requires shared-executor frame evidence. See
 `art_lighting_resources_check` covers shared lighting budgets and retirement.
 `art_qhwi_frame_memory_check` and `scripts/Test-LightingMemory.ps1` explicitly test
 real-device lifetime and error cleanup; see [ownership validation](../docs/lighting-resource-ownership.md).
+
+`art_ambient_occlusion_gpu_check` explicitly verifies depth coverage and actual
+AO texture readbacks while switching Off/SSAO/GTAO/zero strength in one process.
+It stays outside headless CTest. `scripts/Test-AmbientOcclusion.ps1` builds it and
+rejects graphics validation warnings; see [depth/AO validation](../docs/shared-depth-and-ao.md).

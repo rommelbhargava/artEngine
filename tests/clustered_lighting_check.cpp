@@ -28,12 +28,16 @@ int main() {
     // The shared linear depth must be produced before any screen-space consumer,
     // while the hardware depth remains an attachment throughout both passes.
     const auto depthPlan=BuildClusteredLightingPlan(true,{},true,true);check(bool(depthPlan));
-    check(depthPlan.Value().passes.size()==4);
+    check(depthPlan.Value().passes.size()==5);
     const auto& prepass=depthPlan.Value().passes[2];const auto& colorPass=depthPlan.Value().passes.back();
     check(prepass.name=="Depth prepass");
     check(std::find(colorPass.dependencies.begin(),colorPass.dependencies.end(),prepass.id)!=colorPass.dependencies.end());
+    const auto& aoPass=depthPlan.Value().passes[3];
+    check(aoPass.name=="Ambient occlusion");
+    check(std::find(aoPass.dependencies.begin(),aoPass.dependencies.end(),prepass.id)!=aoPass.dependencies.end());
+    check(std::find(colorPass.dependencies.begin(),colorPass.dependencies.end(),aoPass.id)!=colorPass.dependencies.end());
     const auto linear=std::find_if(depthPlan.Value().resources.begin(),depthPlan.Value().resources.end(),[](const auto& r){return r.name=="scene-linear-depth";});
-    check(linear!=depthPlan.Value().resources.end()&&linear->first_pass==2&&linear->last_pass==3);
+    check(linear!=depthPlan.Value().resources.end()&&linear->first_pass==2&&linear->last_pass==4);
     check(std::any_of(prepass.uses.begin(),prepass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.access==art::render_graph::Access::Write&&u.state==art::rhi::ResourceState::ColorAttachment;}));
     check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.access==art::render_graph::Access::Read&&u.state==art::rhi::ResourceState::ShaderRead;}));
     std::mt19937 random(7102);std::uniform_real_distribution<float> unit(0,1);

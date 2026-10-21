@@ -30,6 +30,7 @@ add_subdirectory("${ART_QHWI_ROOT}" "${CMAKE_BINARY_DIR}/third_party/qhwi")
 
 find_program(ART_SLANGC_EXECUTABLE slangc REQUIRED)
 set(ART_QHWI_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+file(MAKE_DIRECTORY "${ART_QHWI_SHADER_DIR}")
 add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/triangle_vs.dxil"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${ART_QHWI_SHADER_DIR}"
     COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/triangle.slang"
@@ -73,7 +74,7 @@ foreach(stage IN ITEMS vs ps)
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
             -o "${ART_QHWI_SHADER_DIR}/pbr_${stage}.dxil"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ltc.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clusters.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
+        DEPENDS shaders/ambient_occlusion.slang "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ltc.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clusters.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
 endforeach()
 foreach(stage IN ITEMS vs ps)
     if(stage STREQUAL "vs")
@@ -113,19 +114,20 @@ foreach(stage IN ITEMS vs ps)
         set(entry fragmentMain)
         set(shader_stage fragment)
     endif()
-    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/pbr_ssao_${stage}.dxil"
-        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang"
-            -DART_SSAO=1 -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
-            -o "${ART_QHWI_SHADER_DIR}/pbr_ssao_${stage}.dxil"
-        DEPENDS shaders/pbr.slang shaders/ltc.slang shaders/clusters.slang shaders/camera.slang shaders/lighting.slang shaders/instances.slang)
-    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ssao_depth_${stage}.dxil"
-        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ssao_depth.slang"
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/depth_prepass_${stage}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/depth_prepass.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
-            -o "${ART_QHWI_SHADER_DIR}/ssao_depth_${stage}.dxil"
-        DEPENDS shaders/ssao_depth.slang shaders/camera.slang shaders/lighting.slang shaders/instances.slang)
+            -o "${ART_QHWI_SHADER_DIR}/depth_prepass_${stage}.dxil"
+        DEPENDS shaders/depth_prepass.slang shaders/camera.slang shaders/lighting.slang shaders/instances.slang)
 endforeach()
-add_custom_target(art_qhwi_ssao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/pbr_ssao_vs.dxil" "${ART_QHWI_SHADER_DIR}/pbr_ssao_ps.dxil" "${ART_QHWI_SHADER_DIR}/ssao_depth_vs.dxil" "${ART_QHWI_SHADER_DIR}/ssao_depth_ps.dxil")
-add_dependencies(art_qhwi_adapter art_qhwi_ssao_shaders)
+add_custom_target(art_qhwi_depth_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/depth_prepass_vs.dxil" "${ART_QHWI_SHADER_DIR}/depth_prepass_ps.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_depth_shaders)
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ao.slang"
+        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/ao.dxil"
+    DEPENDS shaders/ao.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
+add_custom_target(art_qhwi_ao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ao.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_ao_shaders)
 target_compile_definitions(art_qhwi_adapter PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
 add_library(art::qhwi_adapter ALIAS art_qhwi_adapter)
 

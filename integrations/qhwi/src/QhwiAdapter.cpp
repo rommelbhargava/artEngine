@@ -968,6 +968,16 @@ bool RunGeometry(std::span<const float> positions,
                 ZoneScopedN("Frame fence wait");
 #endif
                 if (frameFences[frameSlot]->wait().code!=qhwi::ResultCode::eSuccess) { DestroyWindow(window); return false; }
+                // Temporal AO ping-pongs two history images across frames.  The
+                // normal frame-slot fence only protects resources owned by the
+                // current slot; it does not prove that the other slot finished
+                // writing the history image that this frame will sample.  Wait
+                // for that previous producer before recording reprojection so
+                // the driver never sees a read/write overlap on the same UAV.
+                if (pbr && lighting.ao_temporal) {
+                    const unsigned historyProducer=(frameSlot+frameFences.size()-1)%frameFences.size();
+                    if (frameFences[historyProducer]->wait().code!=qhwi::ResultCode::eSuccess) { DestroyWindow(window); return false; }
+                }
                 memorySession.backend.SlotWaitSucceeded(frameSlot);
             }
             metrics.fence_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-fenceStart).count();

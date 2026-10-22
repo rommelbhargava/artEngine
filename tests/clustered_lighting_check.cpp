@@ -25,24 +25,6 @@ int main() {
         check(std::any_of(last.uses.begin(),last.uses.end(),[&](const auto& use){return use.resource==resource->id&&use.state==art::rhi::ResourceState::ShaderRead;}));
     }
     check(!BuildClusteredLightingPlan(true,{0,1,1,1}));
-    // The shared linear depth must be produced before any screen-space consumer,
-    // while the hardware depth remains an attachment throughout both passes.
-    const auto depthPlan=BuildClusteredLightingPlan(true,{},true,true);check(bool(depthPlan));
-    check(depthPlan.Value().passes.size()==7);
-    const auto& prepass=depthPlan.Value().passes[2];const auto& colorPass=depthPlan.Value().passes.back();
-    check(prepass.name=="Depth prepass");
-    check(std::find(colorPass.dependencies.begin(),colorPass.dependencies.end(),prepass.id)!=colorPass.dependencies.end());
-    const auto& aoPass=depthPlan.Value().passes[3];
-    check(aoPass.name=="Ambient occlusion");
-    check(std::find(aoPass.dependencies.begin(),aoPass.dependencies.end(),prepass.id)!=aoPass.dependencies.end());
-    const auto& filterPass=depthPlan.Value().passes[4];
-    check(filterPass.name=="AO filter");
-    check(std::find(filterPass.dependencies.begin(),filterPass.dependencies.end(),aoPass.id)!=filterPass.dependencies.end());
-    check(std::find(colorPass.dependencies.begin(),colorPass.dependencies.end(),depthPlan.Value().passes[5].id)!=colorPass.dependencies.end());
-    const auto linear=std::find_if(depthPlan.Value().resources.begin(),depthPlan.Value().resources.end(),[](const auto& r){return r.name=="scene-linear-depth";});
-    check(linear!=depthPlan.Value().resources.end()&&linear->first_pass==2&&linear->last_pass==6);
-    check(std::any_of(prepass.uses.begin(),prepass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.access==art::render_graph::Access::Write&&u.state==art::rhi::ResourceState::ColorAttachment;}));
-    check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.access==art::render_graph::Access::Read&&u.state==art::rhi::ResourceState::ShaderRead;}));
     std::mt19937 random(7102);std::uniform_real_distribution<float> unit(0,1);
     // Points sampled inside the actual perspective cell must never lose a sphere
     // containing that point, including wide/tall aspects and near-plane depths.

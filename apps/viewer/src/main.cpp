@@ -1,7 +1,4 @@
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
-#include <art/qhwi-adapter/Capabilities.hpp>
-#include <fstream>
-#include <string_view>
 #include <art/asset-importers/GltfImporter.hpp>
 #include <art/renderer/RenderScene.hpp>
 #include <art/renderer/Environment.hpp>
@@ -61,19 +58,7 @@ std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city) {
 }
 } // namespace
 
-int main(int argc,char** argv) {
-    if(argc>1) {
-        if(std::string_view(argv[1])!="--capabilities"||argc!=3) {
-            std::cerr<<"Usage: art_viewer [--capabilities report.json]\n";return 2;
-        }
-        const char* debug=std::getenv("ART_GPU_DEBUG");
-        auto capabilities=art::qhwi_adapter::QueryBackendCapabilities(debug&&std::string_view(debug)!="0");
-        if(!capabilities){std::cerr<<capabilities.GetError().message<<"\n";return 1;}
-        std::ofstream report(argv[2],std::ios::binary);
-        report<<art::qhwi_adapter::DescribeCapabilities(capabilities.Value());report.close();
-        if(!report){std::cerr<<"Cannot write capability report: "<<argv[2]<<"\n";return 1;}
-        std::cout<<"QHWI capability report saved: "<<argv[2]<<"\n";return 0;
-    }
+int main() {
     auto source=art::renderer::MakeStudioEnvironment();
     if(const char* path=std::getenv("ART_ENVIRONMENT_PATH");path&&path[0]) {
         auto loaded=art::renderer::LoadRadianceEnvironment(path);
@@ -95,12 +80,12 @@ int main(int argc,char** argv) {
     if(scene_path&&std::filesystem::is_directory(scene_path)) {
         auto scene=art::viewer::LoadMultipartScene(scene_path);
         if(!scene){std::cerr<<"Multipart load failed: "<<scene.GetError().message<<"\n";return 1;}
-        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
+        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
         if(!plan)return 1;
         std::cout<<art::render_graph::Describe(plan.Value());
         std::vector<art::qhwi_adapter::PbrFramePass> passes;
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
-            art::qhwi_adapter::PbrFramePass::DirectionalShadow:pass.name=="Depth prepass"?art::qhwi_adapter::PbrFramePass::DepthPrepass:pass.name=="Ambient occlusion"?art::qhwi_adapter::PbrFramePass::AmbientOcclusion:pass.name=="AO temporal"?art::qhwi_adapter::PbrFramePass::AmbientOcclusionTemporal:pass.name=="AO filter"?art::qhwi_adapter::PbrFramePass::AmbientOcclusionFilter:art::qhwi_adapter::PbrFramePass::Scene);
+            art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
             scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
@@ -147,12 +132,12 @@ int main(int argc,char** argv) {
             pbr.insert(pbr.end(), {static_cast<float>(primitive.alpha_mode), primitive.alpha_cutoff});
         }
     }
-    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
+    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
     if(!lighting) {std::cerr<<"Lighting graph compilation failed\n";return 1;}
     std::cout<<art::render_graph::Describe(lighting.Value());
     std::vector<art::qhwi_adapter::PbrFramePass> passes;
     for(const auto& pass:lighting.Value().passes)
-        passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:pass.name=="Depth prepass"?art::qhwi_adapter::PbrFramePass::DepthPrepass:pass.name=="Ambient occlusion"?art::qhwi_adapter::PbrFramePass::AmbientOcclusion:pass.name=="AO temporal"?art::qhwi_adapter::PbrFramePass::AmbientOcclusionTemporal:pass.name=="AO filter"?art::qhwi_adapter::PbrFramePass::AmbientOcclusionFilter:art::qhwi_adapter::PbrFramePass::Scene);
+        passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
     if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(lighting.Value()),art::viewer::MakeLightingResourceFactory(lighting.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;

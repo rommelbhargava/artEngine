@@ -43,7 +43,7 @@ inline bool ClusterSphereIntersects(const ClusterBounds& box,std::array<float,3>
     // Conservative tolerance shared with the GPU assignment kernel.
     return distanceSquared<=radius*radius+1e-5f*std::max(radius*radius,box.maximum[2]*box.maximum[2]);
 }
-inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shadows,ClusterGrid grid={},bool environment=false,bool depthPrepass=false) {
+inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shadows,ClusterGrid grid={},bool environment=false) {
     auto bytes=ClusterListBytes(grid);
     if(!bytes)return Result<render_graph::ExecutionPlan>::Failure(bytes.GetError());
     render_graph::RenderGraph graph;
@@ -66,27 +66,6 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
     }
     if(environment)for(const char* name:{"environment-diffuse","environment-specular","environment-brdf"})
         uses.push_back({graph.Import(name),render_graph::Access::Read,rhi::ResourceState::ShaderRead});
-    if(depthPrepass) {
-        const auto linearDepth=graph.Import("scene-linear-depth");
-        (void)graph.AddPass("Depth prepass",{{sceneDepth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment},
-            {linearDepth,render_graph::Access::Write,rhi::ResourceState::ColorAttachment}});
-        const auto ambient=graph.Import("ambient-occlusion");
-        const auto rawAmbient=graph.Import("ambient-occlusion-raw");
-        const auto spatialAmbient=graph.Import("ambient-occlusion-spatial");
-        (void)graph.AddPass("Ambient occlusion",{{linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
-            {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
-            {rawAmbient,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
-        (void)graph.AddPass("AO filter",{{linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
-            {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
-            {rawAmbient,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
-            {spatialAmbient,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
-        (void)graph.AddPass("AO temporal",{{linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
-            {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
-            {spatialAmbient,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
-            {ambient,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
-        uses.push_back({linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead});
-        uses.push_back({ambient,render_graph::Access::Read,rhi::ResourceState::ShaderRead});
-    }
     (void)graph.AddPass("PBR scene",std::move(uses));
     return graph.Compile();
 }

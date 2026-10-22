@@ -1,4 +1,5 @@
-// Shared positive view-Z from the camera depth prepass. No temporal history.
+// Shared positive view-Z reconstruction and the separate SSAO fallback.
+// GTAO is exclusively the original Intel XeGTAO compute pipeline.
 Texture2D<float> sceneLinearDepth : register(t13);
 float2 AoProject(float3 p) {
     return float2(p.x/(.75*cameraPositionAndAspect.w*p.z),-p.y/(.75*p.z))*.5+.5;
@@ -55,57 +56,8 @@ float SsaoVisibility(float3 p,float3 n) {
     }
     return saturate(1-blocked/32);
 }
-// Cosine-weighted arc integral for one side of a view-aligned GTAO slice.
-float AoArc(float horizon,float normalAngle) {
-    return (cos(normalAngle)+2*horizon*sin(normalAngle)-cos(2*horizon-normalAngle))*.25;
-}
-float GtaoVisibility(float3 center,float3 normal) {
-    const float radius=aoSettings.y,bias=min(max(radius*.02,1e-5),center.z*.1);
-    const float3 p=center+normal*bias,view=normalize(-p);
-    const float2 centerUv=AoProject(p);
-    float visibility=0,unoccluded=0;
-    uint width,height;sceneLinearDepth.GetDimensions(width,height);
-    const float rotation=AoRotation(center);
-    [loop]for(uint slice=0;slice<4;++slice) {
-        const float angle=(float(slice)+rotation)*3.14159265/4;
-        const float2 direction=float2(cos(angle),sin(angle));
-        const float3 sliceDir=float3(direction,0);
-        const float3 axis=normalize(cross(sliceDir,view));
-        const float3 ortho=normalize(cross(view,axis));
-        const float3 projected=normal-axis*dot(normal,axis);
-        const float projectedLength=length(projected);
-        const float normalAngle=atan2(dot(projected,ortho),dot(projected,view));
-        const float2 low=cos(float2(normalAngle+1.57079633,normalAngle-1.57079633));
-        float2 horizon=low;
-        const float2 radiusUv=float2(radius/(1.5*cameraPositionAndAspect.w*p.z),radius/(1.5*p.z));
-        [loop]for(uint step=0;step<6;++step) {
-            const float t=(float(step)+.75)/6;
-            [unroll]for(uint side=0;side<2;++side) {
-                const float signSide=side==0?1.f:-1.f;
-                const float2 offset=direction*float2(1,-1)*radiusUv;
-                const float minStep=1.25/max(length(offset*float2(width,height)),1.f);
-                const float2 uv=AoTexelCenter(centerUv+offset*max(t*t,minStep)*signSide);
-                if(!AoInside(uv))continue;
-                const float depth=AoDepth(uv);
-                if(depth>=19.999)continue;
-                const float3 delta=AoReconstruct(uv,depth)-p;
-                const float distance=length(delta);
-                if(distance<=bias)continue;
-                const float weight=1-smoothstep(radius*.5,radius,distance);
-                const float candidate=lerp(low[side],dot(delta/distance,view),weight);
-                horizon[side]=max(horizon[side],candidate);
-            }
-        }
-        const float h0=-acos(clamp(horizon.y,-1,1)),h1=acos(clamp(horizon.x,-1,1));
-        const float b0=-acos(clamp(low.y,-1,1)),b1=acos(clamp(low.x,-1,1));
-        const float baseline=AoArc(b0,normalAngle)+AoArc(b1,normalAngle);
-        visibility+=projectedLength*max(0.f,AoArc(h0,normalAngle)+AoArc(h1,normalAngle));
-        unoccluded+=projectedLength*max(0.f,baseline);
-    }
-    return unoccluded>1e-5?saturate(visibility/unoccluded):1;
-}
 float ScreenSpaceVisibility(float3 position,float3 normal) {
     if(aoSettings.x<.5||aoSettings.z<=0)return 1;
-    const float visibility=aoSettings.x<1.5?SsaoVisibility(position,normal):GtaoVisibility(position,normal);
+    const float visibility=SsaoVisibility(position,normal);
     return saturate(1-(1-visibility)*aoSettings.z);
 }

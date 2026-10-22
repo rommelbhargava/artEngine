@@ -72,12 +72,17 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
             {linearDepth,render_graph::Access::Write,rhi::ResourceState::ColorAttachment}});
         const auto ambient=graph.Import("ambient-occlusion");
         const auto rawAmbient=graph.Import("ambient-occlusion-raw");
+        const auto spatialAmbient=graph.Import("ambient-occlusion-spatial");
         (void)graph.AddPass("Ambient occlusion",{{linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
             {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
             {rawAmbient,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
         (void)graph.AddPass("AO filter",{{linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
             {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
             {rawAmbient,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
+            {spatialAmbient,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
+        (void)graph.AddPass("AO temporal",{{linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
+            {camera,render_graph::Access::Read,rhi::ResourceState::Uniform},
+            {spatialAmbient,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
             {ambient,render_graph::Access::Write,rhi::ResourceState::ShaderWrite}});
         uses.push_back({linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead});
         uses.push_back({ambient,render_graph::Access::Read,rhi::ResourceState::ShaderRead});

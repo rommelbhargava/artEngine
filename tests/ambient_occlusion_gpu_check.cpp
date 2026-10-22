@@ -9,8 +9,11 @@
 // No external scene assets are required; the fixture is three intersecting walls.
 int main() {
     using namespace art::qhwi_adapter;
-    _putenv_s("ART_AO_SELF_TEST","1");
+    
     const char* fixture=std::getenv("ART_AO_FIXTURE");
+    const bool motion=fixture&&std::string_view(fixture)=="motion";
+    _putenv_s("ART_AO_SELF_TEST",motion?"0":"1");
+    _putenv_s("ART_AO_MOTION_TEST",motion?"1":"0");
     const bool plane=fixture&&std::string_view(fixture)=="plane";
     _putenv_s("ART_AO_REQUIRE_OCCLUSION",plane?"0":"1");
     _putenv_s("ART_AO_REQUIRE_UNOCCLUDED",plane?"1":"0");
@@ -38,7 +41,7 @@ int main() {
     }
     PbrDraw draw;draw.index_count=static_cast<std::uint32_t>(indices.size());draw.double_sided=true;
     const std::array draws{draw};const std::array instances{PbrInstance{}};
-    const std::array passes{PbrFramePass::DirectionalShadow,PbrFramePass::DepthPrepass,PbrFramePass::AmbientOcclusion,PbrFramePass::AmbientOcclusionFilter,PbrFramePass::Scene};
+    const std::array passes{PbrFramePass::DirectionalShadow,PbrFramePass::DepthPrepass,PbrFramePass::AmbientOcclusion,PbrFramePass::AmbientOcclusionFilter,PbrFramePass::AmbientOcclusionTemporal,PbrFramePass::Scene};
     std::cout<<std::unitbuf;
     return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes)?0:1;
 }

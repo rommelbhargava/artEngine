@@ -1,135 +1,124 @@
-# Shared depth prepass and ambient occlusion
+# Shared depth and ambient occlusion
 
-REN-003 provides selectable Off/SSAO/GTAO through QHWI and Slang. The viewer graph is:
+REN-003 supports Off, SSAO and **Intel XeGTAO** through QHWI and Slang.
+The former custom GTAO kernel has been removed. XeGTAO is the default.
 
 ```text
-Cluster assignment ---------------------------------> PBR scene
-Directional shadows --------------------------------> PBR scene
-Depth prepass -> Raw ambient occlusion -> AO filter --> PBR scene
-       |--------------------------------------------> PBR scene
+Depth prepass -> AO generation -> Spatial denoise -> AO temporal -> PBR scene
+      |-------------------------------------------------------> PBR scene
+Cluster assignment / directional shadows / environment --------> PBR scene
 ```
 
-The renderer declares ordering and access. The QHWI adapter owns the native
-textures, descriptor sets, submission and fences. No renderer dependency is added
-to the adapter. These are GPU passes, independent of the generic CPU task system.
+The renderer declares pass ordering and access. The QHWI adapter owns native
+resources, descriptors, submission and fences; it has no renderer dependency.
+These are GPU passes, separate from the reusable CPU task system.
 
-## Depth contract
+## Shared depth
 
-`viewer-depth` is a D32 hardware attachment. Opaque and alpha-masked geometry
-populate it in the prepass; alpha-blended geometry does not occlude. The color
-pass loads this attachment, uses LessEqual testing and disables depth writes.
-Alpha masking uses the same texture, vertex alpha, material cutoff, visible
-instance indices and camera transform as the color pass.
+The prepass writes D32 hardware depth and sampled R32Float positive camera-space
+Z, with background exactly 20. Opaque and alpha-masked geometry participate;
+blended geometry does not occlude. Alpha masking and camera/instance transforms
+match the color pass. PBR loads the hardware attachment, tests LessEqual and
+disables depth writes. Effects reuse `scene-linear-depth` without drawing another
+camera prepass. Pixel centers, top-left UVs, aspect and vertical tan(FOV/2)=0.75
+are shared by all reconstruction and reprojection paths.
 
-`scene-linear-depth` is sampled R32Float, written by the same prepass. Each texel
-stores positive camera-space Z in normalized scene units. Background is exactly
-the camera far plane, 20; it is not projected Z or `SV_Position.z/w`. Pixel centers,
-top-left UV origin, camera aspect and the existing perspective projection define
-position reconstruction. Consumers can import this resource without drawing
-another camera prepass. Hardware depth remains an attachment and is not sampled.
+## Original XeGTAO implementation
 
-The previous failed experiment used a lighting descriptor set containing the
-prepass output itself. The working prepass uses minimal alpha/instance bindings.
-The earlier claim that the crash proved an AMD sampled-D32 defect was unverified;
-the existing shadow path already samples D32 successfully.
+The MIT-licensed [Intel source](https://github.com/GameTechDev/XeGTAO/tree/a5b1686c7ea37788eeb3576b5be47f7c03db532c)
+is pinned at `a5b1686c7ea37788eeb3576b5be47f7c03db532c` under
+`third_party/xegtao`. Both original headers remain byte-identical to upstream.
+Configure-time SHA256 validation detects modifications. No upstream media,
+application framework, or competing graphics backend is required.
 
-## One AO output
+Private Slang entry points call the original functions:
 
-`ambient-occlusion` is a full-resolution R32Float sampled/storage texture. A QHWI
-8x8 compute dispatch writes every pixel each frame. Off and zero strength write
-exactly 1. SSAO evaluates a spatially rotated 32-tap cosine-weighted hemisphere.
-GTAO searches both horizons in four view-aligned slices and integrates their
-cosine-weighted visibility. Both reconstruct geometric normals from the shared
-depth, choosing adjacent samples with smaller depth changes at discontinuities.
-The GTAO approach follows the slice/horizon formulation described by
-[Jimenez et al.](https://www.activision.com/cdn/research/Practical_Real_Time_Strategies_for_Accurate_Indirect_Occlusion_NEW%20VERSION_COLOR.pdf)
-and illustrated by [Intel's XeGTAO](https://github.com/GameTechDev/XeGTAO).
-This is artEngine's baseline kernel, not the full XeGTAO pipeline.
+1. Encode shared Z as `-1/Z`. Setting upstream DepthUnpackConsts to `{1,0}`
+   makes its own linearizer recover Z, avoiding a lossy near/far depth round trip.
+2. `XeGTAO_PrefilterDepths16x16` produces the original five-level R32Float pyramid.
+3. `XeGTAO_MainPass` runs high quality: three slices, three steps per side.
+   `XE_GTAO_GENERATE_NORMALS_INPLACE` selects Intel's depth-normal reconstruction.
+4. Two original `XeGTAO_Denoise` passes use packed visibility and R8 edges.
+   Only the final pass applies Intel's visibility scale. Resolve converts the
+   packed result to the shared floating-point spatial AO output.
 
-PBR multiplies screen AO with material AO for indirect/environment illumination.
-Direct lights and emissive terms retain their existing contribution. Unlit
-materials bypass lighting. The AO-only view displays the screen-space term.
-No temporal history or depth mip chain is used, so changing modes needs neither
-history invalidation nor graph recompilation. The same output stays bound.
-The raw visibility passes through a separate 5x5 spatial filter whose weights
-reject different surface planes and normals. Temporal filtering, downsampling
-and hierarchical sampling remain future quality/performance work. Screen edges and missing off-screen geometry
-retain the usual screen-space limitations.
+`GTAOUpdateConstants` supplies the original constants. Full precision and FP32
+depth are selected through upstream macros. The only compatibility macros supply
+Vanilla's saturate alias and zero thin-object heuristic. Original Hilbert/R2
+noise uses a fixed temporal index of zero, as recommended without TAA. No
+custom horizon integral, slice weighting, or replacement XeGTAO denoiser remains.
 
-Camera b0 uses a fence-protected per-frame upload buffer to keep the PBR root
-signature below D3D12's 64-DWORD limit while retaining clustered light lists.
-Depth/AO recreation drains submitted frames, replaces textures and updates both
-frame slots' descriptors. R32Float color/sample/storage support is checked at
-startup; unsupported devices fail with an explicit diagnostic.
+SSAO remains a separate 32-tap cosine-hemisphere implementation with its own
+edge-aware spatial filter. Neither path silently substitutes for XeGTAO.
+
+## Camera stability
+
+A separate **artEngine temporal pass**, downstream of Intel's spatial denoiser,
+reconstructs world positions and projects them into the previous camera. History
+stores visibility, positive Z and an octahedral world normal. Bilinear taps must
+pass depth/normal rejection; local surface-aware neighborhood clamping limits
+stale shadows. Accepted history blends at 85%. The pair of history images follows
+submission order, independently of the two CPU frame slots.
+
+First use, resize, camera cuts, mode/radius/strength changes, object edits and
+history disable/re-enable invalidate history. Scene revisions conservatively
+invalidate the entire history. A reset outputs current spatial visibility exactly.
+Resize drains GPU work before replacing textures and both descriptor slots;
+constants remain protected by each frame's fence.
+
+`ambient-occlusion` is the single final R32Float visibility texture. Off and zero
+strength produce exactly 1. PBR multiplies this with material AO on indirect/IBL
+illumination; direct lighting, emissive and unlit materials retain their behavior.
+The AO-only view displays this final texture, including stabilization.
+
+Screen-space AO still cannot see hidden/off-screen geometry. XeGTAO's source
+explicitly documents residual slope darkening. Our isolated oblique plane reaches
+0.913726 visibility using the untouched kernel, including when tested with an
+exact plane normal. The regression therefore limits XeGTAO slope bias to 10%,
+while retaining the stricter 0.99 neutrality check for SSAO (32 boundary pixels
+allowed). This is not a claim of equivalence to ray-traced ground truth.
 
 ## Controls
 
-In Dear ImGui, open **Ambient occlusion**. **AO method** switches Off/SSAO/GTAO;
-**AO display** selects Shaded, AO only, or Linear depth. Radius is in normalized
-scene units; strength can be set to zero for an exact neutral baseline.
+Dear ImGui **Ambient occlusion** provides method, radius, strength, shaded/AO/depth
+views, and **AO history stabilization** (enabled by default).
 
 ```powershell
-$env:ART_AO='gtao'                 # off, ssao, gtao; default ssao
-$env:ART_AO_RADIUS='0.06'          # 0.001 through 0.3
+$env:ART_AO='gtao'                 # off, ssao, gtao; default gtao
+$env:ART_AO_TEMPORAL='1'           # 0 compares spatial-only output
+$env:ART_AO_RADIUS='0.06'          # normalized scene units, 0.001 through 0.3
 $env:ART_AO_STRENGTH='1'           # 0 through 3
-$env:ART_AO_DEBUG='ao'             # ao or depth; unset for normal shading
-$env:ART_VIEWER_DURATION_MS='0'    # keep viewer running
-.\out\build\windows-gltf-qhwi\apps\viewer\Debug\art_viewer.exe
+$env:ART_AO_DEBUG='ao'             # ao/depth; remove for normal shading
+$env:ART_VIEWER_DURATION_MS='0'
+.\out\build\windows-gltf-qhwi\apps\viewer\Release\art_viewer.exe
 ```
 
-The GPU scene metric includes depth, AO, scene and overlay. Cluster and shadow
-times are added to that interval for the displayed GPU total.
+GPU scene timing includes depth, AO, PBR and overlay; cluster and shadow timings
+are added for the displayed total.
 
-## Verification
+## Verification (2026-10-21)
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-AmbientOcclusion.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-AmbientOcclusion.ps1 -Configuration Debug
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-AmbientOcclusion.ps1 -Configuration Release
 ```
 
-The script builds explicit GPU fixtures and rejects D3D12 warnings/errors. They
-contain three intersecting walls and an isolated oblique plane, without external assets. In a
-single process it switches Off -> SSAO -> GTAO -> zero strength, reads back the
-actual AO textures and checks finite [0,1] visibility, exact neutral output,
-contact occlusion, distinct kernels and valid populated linear depth. The isolated
-plane must remain unoccluded, with a small boundary-pixel tolerance. Readbacks
-wait for GPU completion and restore sampled state after each copy.
+The script rejects D3D12 warnings/errors. Both configurations passed on W7800:
 
-Initial 0b7307c W7800 Debug validation: Off/zero strength were exactly 1; SSAO occluded 11,883
-pixels; GTAO occluded 10,294; the kernels differed at 11,889 pixels. Linear depth
-covered 75,432 surface pixels with nearest Z 1.30169. The repeat run had no
-D3D12 validation warnings. The graph prepass/consumer dependency checks and two
-viewer resizes also passed. Sponza interior captures demonstrated visible contact
-occlusion for both modes.
+- Corner fixture: exact neutral Off/zero-strength, 16,248 SSAO and 14,370 XeGTAO
+  pixels below 0.99; distinct outputs at 16,773 pixels; 75,432 populated Z samples.
+- Oblique plane: three SSAO boundary pixels below 0.99; XeGTAO minimum 0.913726,
+  with no pixels below 0.9. This explicitly records upstream approximation bias.
+- Camera flight combines translation, yaw and pitch. Visibility is compared at
+  reprojected world points, rejecting disoccluded samples. Across 18,439 samples,
+  spatial mean absolute variation was 0.0151954 and stabilized variation 0.00430511,
+  a 71.7% reduction. The test requires at least a 15% reduction.
+- Seven history-reset readbacks verify first use, camera cut, radius, strength,
+  temporal disable/re-enable and object movement. Reset output matches current
+  spatial AO exactly, preventing stale history from surviving those transitions.
 
-The same GPU checks passed in Release with identical fixture readback results.
-The existing point/spot lighting image regression passed, including exact neutral
-range/cone/disabled cases after the camera CBV change. The complete existing
-83-test engine suite passed. Its local test cache initially lacked MSVC `/EHsc`;
-restoring the standard exception flags fixed the unrelated Catch2 failure probe.
-
-## 2026-10-21 appearance correction
-
-The initial screenshot was the AO-only debug view; normal rendering is selected
-with **AO display: Shaded**. Initial smoke checks established execution and mode
-switching, rather than reference image quality. Visual feedback exposed the need
-for more than those checks.
-
-The revised GTAO kernel reconstructs sampled positions at the centers of the
-texels whose depths it actually loaded, skips subpixel self-samples, and weights
-slice contributions by projected normal length. SSAO rejects samples under the
-receiver tangent plane. Spatially rotated sampling plus the explicit depth/normal
-filter reduces coherent bands while preserving silhouettes. GTAO's normal bias
-is bounded near the camera; transparent surfaces do not inherit background AO.
-
-The new plane regression checks the absence of AO, complementing the corner test
-that checks its presence. On W7800 Debug, the revised corner fixture produced
-16,248 occluded SSAO pixels and 11,186 GTAO pixels; Off/zero strength remained
-exactly neutral. The plane produced only three SSAO boundary pixels below 0.99
-and none for GTAO. These tests and normally shaded Sponza captures are additional
-correctness evidence, not a claim of equivalence to a ray-traced reference or the
-complete XeGTAO pipeline.
-
-The corrected kernels, filter and plane/corner regressions passed in Debug and
-Release. All 83 configured engine tests and both Release viewer resizes passed.
-REN-003 returns to Review following the visual feedback; those checks do not
-replace acceptance of the rendered appearance.
+The complete 83-test headless engine suite passed after graph integration.
+REN-003 remains **Review** pending acceptance of scene appearance. Numerical
+stability checks establish improvement, not elimination of every screen-space
+artifact. Earlier custom-GTAO screenshots and metrics are superseded by these
+upstream implementation results.

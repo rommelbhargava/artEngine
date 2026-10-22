@@ -13,14 +13,14 @@ try {
         $previous[$key]=[Environment]::GetEnvironmentVariable($key,'Process')
         [Environment]::SetEnvironmentVariable($key,$settings[$key],'Process')
     }
-    foreach($geometry in @('corner','plane')) {
+    foreach($geometry in @('corner','plane','motion')) {
         $env:ART_AO_FIXTURE=$geometry
         $log=Join-Path $repoRoot "out\ambient-occlusion-$Configuration-$geometry.log"
         & $fixture *> $log
         if($LASTEXITCODE -ne 0){Get-Content -LiteralPath $log -Tail 30;throw "AO GPU fixture failed. See $log"}
         if(Select-String -LiteralPath $log -Pattern 'Graphics\[(Warning|Error)\]|D3D12 ERROR' -Quiet){throw "Graphics validation failed. See $log"}
-        if(-not(Select-String -LiteralPath $log -Pattern 'AO mode-switch GPU self-test passed' -Quiet)){throw "AO readback verification did not run. See $log"}
-        Get-Content -LiteralPath $log | Select-String 'AO readback|differing pixels|Shared linear depth|self-test passed'
+        if(-not(Select-String -LiteralPath $log -Pattern 'AO (mode-switch|moving-camera) GPU self-test passed' -Quiet)){throw "AO readback verification did not run. See $log"}
+        Get-Content -LiteralPath $log | Select-String 'AO readback|differing pixels|Shared linear depth|self-test passed|AO flight reprojection'
     }
 } finally {
     foreach($key in $previous.Keys){[Environment]::SetEnvironmentVariable($key,$previous[$key],'Process')}

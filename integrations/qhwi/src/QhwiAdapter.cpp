@@ -403,7 +403,7 @@ bool RunGeometry(std::span<const float> positions,
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
         .setRasterizerState({.cullMode = qhwi::CullMode::eNone})
-        .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = !pbr,.depthCompareOp=qhwi::CompareOp::eLessEqual})
+        .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = true,.depthCompareOp=qhwi::CompareOp::eLessEqual})
         // QHWI's D3D12 swapchain currently exposes UNORM render targets.
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm})
         .setDepthStencilFormat(qhwi::Format::eD32Float);
@@ -422,7 +422,7 @@ bool RunGeometry(std::span<const float> positions,
         // axis; the projection's viewport convention restores screen winding.
         pipelineDescription.setRasterizerState({.cullMode=qhwi::CullMode::eBack,.frontFaceCounterClockwise=true});
         culledBlendedPipeline=device->createGraphicsPipeline(pipelineDescription);
-        pipelineDescription.setBlendState({}).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=false,.depthCompareOp=qhwi::CompareOp::eLessEqual});
+        pipelineDescription.setBlendState({}).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true,.depthCompareOp=qhwi::CompareOp::eLessEqual});
         culledPipeline=device->createGraphicsPipeline(pipelineDescription);
         if (!culledPipeline || !culledBlendedPipeline) return false;
     }
@@ -1227,7 +1227,7 @@ bool RunGeometry(std::span<const float> positions,
                 linearAttachment.setTexture(linearDepth.Get()).setClearValue({.rgba={20,0,0,0}});
                 qhwi::DepthStencilAttachmentDescription sharedDepth;
                 sharedDepth.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
-                    .setDepthStoreOp(qhwi::AttachmentStoreOp::eStore).setClearValue({.depth=1});
+                    .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth=1});
                 frameCommandList->beginRenderPass(1,&linearAttachment,&sharedDepth);
                 frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                 frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
@@ -1288,7 +1288,7 @@ bool RunGeometry(std::span<const float> positions,
             frameAttachment.setTexture(swapchain->getCurrentImage());
             frameAttachment.setClearValue({.rgba = {0.025f, 0.03f, 0.04f, 1.0f}});
             qhwi::DepthStencilAttachmentDescription frameDepthAttachment;
-            frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(pbr?qhwi::AttachmentLoadOp::eLoad:qhwi::AttachmentLoadOp::eClear)
+            frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
                 .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
             frameCommandList->beginRenderPass(1, &frameAttachment, &frameDepthAttachment);
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),

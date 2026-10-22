@@ -8,7 +8,7 @@ namespace art::qhwi_adapter {
 class BorrowedCommands final:public rhi::ICommandList {
 public:
     BorrowedCommands(qhwi::CommandList& commands,std::array<qhwi::Buffer*,3> buffers,
-        std::array<qhwi::Texture*,8> textures):commands_(commands),buffers_(buffers),textures_(textures),domain_(detail::AllocateHandleDomain()) {}
+        std::array<qhwi::Texture*,6> textures):commands_(commands),buffers_(buffers),textures_(textures),domain_(detail::AllocateHandleDomain()) {}
     rhi::BufferHandle Buffer(unsigned index)const {return index<buffers_.size()&&buffers_[index]?rhi::BufferHandle{domain_,index,1}:rhi::BufferHandle{};}
     rhi::TextureHandle Texture(unsigned index)const {return index<textures_.size()&&textures_[index]?rhi::TextureHandle{domain_,index,1}:rhi::TextureHandle{};}
     rhi::QueueHandle Queue()const noexcept override {return {domain_,0,1};}
@@ -45,8 +45,7 @@ public:
         if(h.domain!=domain_||h.generation!=1||h.index>=textures_.size()||!textures_[h.index])return Invalid();
         qhwi::TextureState state;
         switch(barrier.after) {
-        case rhi::ResourceState::ShaderRead:state={qhwi::PipelineStage_ComputeShader|qhwi::PipelineStage_PixelShader,qhwi::AccessMode_Sample,qhwi::ImageLayout::eShaderReadOnlyOptimal};break;
-        case rhi::ResourceState::ShaderWrite:state=qhwi::TextureState_ComputeShader_StorageWrite;break;
+        case rhi::ResourceState::ShaderRead:state=qhwi::TextureState_PixelShader_Sample;break;
         case rhi::ResourceState::DepthAttachment:state=qhwi::TextureState_DepthStencilAttachment;break;
         case rhi::ResourceState::ColorAttachment:state=qhwi::TextureState_ColorAttachment;break;
         case rhi::ResourceState::CopySource:state=qhwi::TextureState_Transfer_Src;break;
@@ -61,7 +60,7 @@ private:
     static Result<void> Invalid(){return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Stale, foreign or invalid borrowed resource handle"});}
     qhwi::CommandList& commands_;
     std::array<qhwi::Buffer*,3> buffers_;
-    std::array<qhwi::Texture*,8> textures_;
+    std::array<qhwi::Texture*,6> textures_;
     std::uint64_t domain_;
 };
 }

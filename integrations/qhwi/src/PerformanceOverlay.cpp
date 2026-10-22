@@ -93,6 +93,7 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::Combo("AO method",&lighting.ao_mode,"Off\0SSAO\0GTAO (Intel XeGTAO)\0");
         ImGui::SliderFloat("AO radius",&lighting.ao_radius,.001f,.3f,"%.3f scene units");
         ImGui::SliderFloat("AO strength",&lighting.ao_strength,0.f,3.f);
+        ImGui::Checkbox("AO history stabilization",&lighting.ao_temporal);
         ImGui::Combo("AO display",&lighting.ao_debug,"Shaded\0AO only\0Linear depth\0");
         ImGui::TextWrapped("AO affects indirect light. Use AO only to inspect contact occlusion. Depth is shared with the camera prepass.");
     }

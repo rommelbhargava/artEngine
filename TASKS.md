@@ -28,6 +28,8 @@ and record its acceptance evidence before moving to the next lighting feature.
 7. **Next queued - LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path); remains Backlog until STREAM-001 and its other prerequisites are complete.
 8. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
+2026-10-21 prerequisite progress: the QHWI-002 native capability report, format gates and integer-Gather execution probe are complete. W7800 supports native ray queries/pipelines; executable DDGI still awaits ray execution and STREAM-001 residency. This bounded evidence does not close QHWI-002 or waive LIGHT-006 dependencies.
+
 Completed lighting foundations: LIGHT-001 point/spot baseline and LIGHT-002
 cluster assignment, shared recording and shared lighting-buffer ownership. This queue
 separates remaining ownership work from the visual feature order. IBL immediately
@@ -381,7 +383,7 @@ Acceptance criteria:
 - Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
 - capability matrix and permanent-adoption or replacement ADR are published.
 
-Evidence: artEngine vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface, compiles Slang shaders, validates deterministic upload/readback, uploads glTF positions/indices and presents indexed geometry with depth. `ART_SCENE_PATH` selects an external scene. On 2026-10-17, the Sponza validation asset imported 103 primitives, 192,496 vertices and 786,801 indices; QHWI selected an AMD Radeon PRO W7800 (device ID `0x745e`). Capability reporting, resize validation, materials and the complete hardware matrix remain open.
+Evidence: artEngine vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface, compiles Slang shaders, validates deterministic upload/readback, uploads glTF positions/indices and presents indexed geometry with depth. `ART_SCENE_PATH` selects an external scene. On 2026-10-17, the Sponza validation asset imported 103 primitives, 192,496 vertices and 786,801 indices; QHWI selected an AMD Radeon PRO W7800 (device ID `0x745e`). Capability reporting is implemented (2026-10-21): windowless JSON report, ImGui native-versus-engine capability panel, corrected QHWI integer-read/typed-storage mappings, Sample/Gather flags and a fenced integer-Gather GPU execution/readback probe. Debug/Release pass 23 contract checks and hardware probing on W7800; Release AO flight and Sponza two-resize regressions pass without D3D12 warnings. Native rays are supported, but shared acceleration-structure/ray execution and streamed probe residency remain unimplemented. See [capability evidence](docs/qhwi-capabilities.md). The broader hardware matrix and adoption gate remain open.
 
 ### D3D12-001
 

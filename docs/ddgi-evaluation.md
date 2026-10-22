@@ -1,8 +1,11 @@
 # LIGHT-006 — dynamic diffuse GI evaluation
 
-The current renderer keeps IBL as the supported diffuse fallback. DDGI is gated
-on compute and ray-query support; QHWI's current adapter does not expose that
-capability, so it must select the fallback rather than silently emulate rays.
+The current renderer keeps IBL as the supported diffuse fallback. The W7800
+reports native compute, ray-query and ray-pipeline support through QHWI. The
+shared artEngine adapter does not yet implement acceleration-structure/ray-query
+execution or streamed probe residency, so DDGI remains unavailable. See the
+[executable capability report](qhwi-capabilities.md) for measured native support
+and the separate implementation gates.
 
 `DynamicDiffuseGi.hpp` defines a backend-neutral probe volume. Its evaluation
 reports probe count, irradiance storage, rays per frame and frames per complete

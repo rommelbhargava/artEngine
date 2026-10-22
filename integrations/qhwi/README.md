@@ -2,6 +2,11 @@
 
 Status: QHWI-001 assessment complete; QHWI-002 in progress. Layer: adapter. Target: `art_qhwi_adapter`.
 
+`art_viewer --capabilities report.json` and ImGui's GPU capabilities panel expose
+native feature/format support and the executed integer-Gather probe separately
+from implemented renderer features. See [capability validation](../../docs/qhwi-capabilities.md),
+including the local QHWI format-query corrections.
+
 ## Purpose and ownership
 
 QHWI initialization, backend selection, native translation, submission, synchronization, capability probing and the Windows glTF preview path.

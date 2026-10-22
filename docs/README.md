@@ -1,5 +1,8 @@
 # Documentation
 
+[QHWI capabilities](qhwi-capabilities.md) records the windowless device report,
+format-query corrections, integer-Gather execution probe and DDGI prerequisites.
+
 Status: Initial architecture package. Documentation owns contracts and rationale; executable behavior is established by implementation tests.
 
 ## Reading order

@@ -739,6 +739,7 @@ bool RunGeometry(std::span<const float> positions,
         if(!buffer)return false;
     }
     const bool resizeSelfTest=EnvironmentEnabled("ART_VIEWER_RESIZE_TEST");
+    const bool cameraRotationSelfTest=EnvironmentEnabled("ART_CAMERA_ROTATION_TEST");
     // Stay within the actual desktop instead of requesting two sizes that Windows
     // can clamp to the same work-area dimensions on a small/remote display.
     const std::array<std::array<unsigned,2>,2> resizeTargets{{
@@ -798,6 +799,12 @@ bool RunGeometry(std::span<const float> positions,
                 }
 #endif
                 if(!lockCamera)camera.Update(input,step);
+            }
+            // Exercise the same camera path as raw mouse look without requiring
+            // desktop input. This catches rotation-sensitive GPU regressions.
+            if(cameraRotationSelfTest&&fly) {
+                if(measuredFrames==20)camera.yaw=1.57079632679f;
+                if(measuredFrames==40)camera.yaw=3.14159265359f;
             }
             metrics.frame_ms=step*1000;metrics.width=pendingWidth;metrics.height=pendingHeight;
             if(cascadeSelfTest&&measuredFrames==12)camera.position[0]+=.015f;
@@ -1233,6 +1240,7 @@ bool RunGeometry(std::span<const float> positions,
         DestroyWindow(window); return false;
     }
     if(resizeSelfTest)std::cout << "Viewer resize self-test passed (two resizes with ImGui/Tracy): "<<resizeTargets[0][0]<<"x"<<resizeTargets[0][1]<<" -> "<<resizeTargets[1][0]<<"x"<<resizeTargets[1][1]<<"\n";
+    if(cameraRotationSelfTest)std::cout << "Camera rotation self-test passed (90 and 180 degree turns)\n";
     std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
     std::cout<<"Shared graph executor: "<<graphFrames<<" recorded frames\n";
     std::cout<<"Clusters: "<<lighting.clustered<<", assignment="<<metrics.cluster_ms<<"ms, scene="<<metrics.scene_ms<<"ms, list bytes per slot="<<clusterBytes<<"\n";

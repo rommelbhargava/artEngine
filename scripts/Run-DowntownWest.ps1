@@ -7,7 +7,8 @@ param(
     [switch]$NoShadows,
     [switch]$NoCulling,
     [switch]$NoLocalLights,
-    [switch]$NoClusters
+    [switch]$NoClusters,
+    [switch]$TemporalAO
 )
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
@@ -23,6 +24,8 @@ $settings = @{
     ART_VIEWER_MOVE_SPEED = '0.0015'
     ART_VSYNC = $(if ($VSync) {'1'} else {'0'})
     ART_GRAPH_EXECUTOR = '1'
+    ART_AO = 'gtao'
+    ART_AO_TEMPORAL = $(if ($TemporalAO) {'1'} else {'0'})
     ART_CLUSTERED_LIGHTING = $(if ($NoClusters) {'0'} else {'1'})
     ART_LOCAL_LIGHTS = $(if ($NoLocalLights) {'0'} else {'1'})
     ART_FRUSTUM_CULLING = $(if ($NoCulling) {'0'} else {'1'})

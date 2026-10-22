@@ -17,6 +17,14 @@ cmake --build out/build/windows-gltf-qhwi --config Release --target art_viewer -
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-DowntownWest.ps1
 ```
 
+The launcher uses spatial XeGTAO by default. This avoids a reproducible AMD
+driver access violation in the experimental temporal history path during mouse
+look. Enable temporal reprojection only when testing that path explicitly:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-DowntownWest.ps1 -TemporalAO
+```
+
 The launcher sets the street-level camera, a suitable fly speed, 1920x1080 client
 size, directional shadows and uncapped presentation. It runs until the window
 closes and restores the caller's environment afterward. Options include

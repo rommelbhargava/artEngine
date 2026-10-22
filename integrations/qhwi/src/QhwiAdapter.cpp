@@ -205,6 +205,9 @@ bool RunGeometry(std::span<const float> positions,
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
     const bool hideOverlay=EnvironmentEnabled("ART_VIEWER_HIDE_UI");
     LightingControls lighting;
+    if(const char* ao=std::getenv("ART_AO");ao&&std::strcmp(ao,"off")!=0&&std::strcmp(ao,"0")!=0)
+        std::cerr<<"Screen-space AO is disabled in this build; using material occlusion only\n";
+    lighting.ao_mode=0;
     lighting.cascades=bool(shadowPlanner);
     if(const char* v=std::getenv("ART_SHADOW_CACHE"))lighting.shadow_cache=std::strcmp(v,"0")!=0;
     if(const char* v=std::getenv("ART_SHADOW_CULLING"))lighting.caster_culling=std::strcmp(v,"0")!=0;

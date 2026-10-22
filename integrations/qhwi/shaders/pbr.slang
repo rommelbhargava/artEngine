@@ -146,7 +146,9 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
     uint aoWidth,aoHeight;ambientVisibility.GetDimensions(aoWidth,aoHeight);
     const int2 aoPixel=clamp(int2(input.position.xy),int2(0),int2(aoWidth-1,aoHeight-1));
-    const float screenAo=ambientVisibility.Load(int3(aoPixel,0));
+    // Transparent geometry is absent from camera depth; background AO does not
+    // describe its surface and must not be applied to it.
+    const float screenAo=materialEmissiveAndMode.w>1.5?1.f:ambientVisibility.Load(int3(aoPixel,0));
     if(aoSettings.w>.5) {
         const float value=aoSettings.w>1.5?saturate(sceneLinearDepth.Load(int3(aoPixel,0))/5):screenAo;
         return float4(value,value,value,1);

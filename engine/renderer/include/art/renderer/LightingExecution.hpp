@@ -8,8 +8,9 @@ struct LightingFrameResources {
     std::array<rhi::TextureHandle,3> environment{};
     rhi::TextureHandle linear_depth;
     rhi::TextureHandle ambient_occlusion;
+    rhi::TextureHandle raw_ambient_occlusion;
 };
-enum class LightingPass {ClusterAssignment,DirectionalShadow,DepthPrepass,AmbientOcclusion,Scene};
+enum class LightingPass {ClusterAssignment,DirectionalShadow,DepthPrepass,AmbientOcclusion,AmbientOcclusionFilter,Scene};
 using LightingPassRecorder=std::function<Result<void>(LightingPass)>;
 // Bind the renderer's declared resources and pass semantics to caller-owned GPU
 // recording. This function neither owns nor submits the borrowed command list.
@@ -31,6 +32,7 @@ inline Result<void> RecordLightingPlan(const render_graph::ExecutionPlan& plan,r
         else if(name=="environment-brdf")textures.push_back({resource.id,resources.environment[2]});
         else if(name=="scene-linear-depth")textures.push_back({resource.id,resources.linear_depth});
         else if(name=="ambient-occlusion")textures.push_back({resource.id,resources.ambient_occlusion});
+        else if(name=="ambient-occlusion-raw")textures.push_back({resource.id,resources.raw_ambient_occlusion});
         else return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Unknown lighting graph resource: "+name});
     }
     return render_graph::GraphExecutor{}.Record(plan,commands,buffers,textures,
@@ -39,6 +41,7 @@ inline Result<void> RecordLightingPlan(const render_graph::ExecutionPlan& plan,r
             if(pass.name=="Directional shadow")return recordPass(LightingPass::DirectionalShadow);
             if(pass.name=="Depth prepass")return recordPass(LightingPass::DepthPrepass);
             if(pass.name=="Ambient occlusion")return recordPass(LightingPass::AmbientOcclusion);
+            if(pass.name=="AO filter")return recordPass(LightingPass::AmbientOcclusionFilter);
             if(pass.name=="PBR scene")return recordPass(LightingPass::Scene);
             return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Unknown lighting graph pass: "+pass.name});
         });

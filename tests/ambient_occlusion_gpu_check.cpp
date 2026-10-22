@@ -3,13 +3,17 @@
 #include <cstdlib>
 #include <iostream>
 #include <vector>
+#include <string_view>
 
 // Explicit real-device regression: depth readback and four AO modes in one run.
 // No external scene assets are required; the fixture is three intersecting walls.
 int main() {
     using namespace art::qhwi_adapter;
     _putenv_s("ART_AO_SELF_TEST","1");
-    _putenv_s("ART_AO_REQUIRE_OCCLUSION","1");
+    const char* fixture=std::getenv("ART_AO_FIXTURE");
+    const bool plane=fixture&&std::string_view(fixture)=="plane";
+    _putenv_s("ART_AO_REQUIRE_OCCLUSION",plane?"0":"1");
+    _putenv_s("ART_AO_REQUIRE_UNOCCLUDED",plane?"1":"0");
     _putenv_s("ART_VIEWER_DURATION_MS","10000");
     _putenv_s("ART_VIEWER_WIDTH","640");_putenv_s("ART_VIEWER_HEIGHT","480");
     _putenv_s("ART_VIEWER_LOCK_VIEWPORT","1");_putenv_s("ART_VIEWER_LOCK_CAMERA","1");
@@ -26,12 +30,15 @@ int main() {
         }
         for(unsigned i:{0u,1u,2u,0u,2u,3u})indices.push_back(first+i);
     };
-    quad({-.8f,-.6f,-.4f},{1.6f,0,0},{0,1.2f,0});
-    quad({-.8f,-.6f,.7f},{1.6f,0,0},{0,0,-1.1f});
-    quad({-.8f,-.6f,-.4f},{0,0,1.1f},{0,1.2f,0});
+    if(plane)quad({-1.6f,-1.1f,-.4f},{3.2f,0,1.3f},{0,2.2f,.5f});
+    else {
+        quad({-.8f,-.6f,-.4f},{1.6f,0,0},{0,1.2f,0});
+        quad({-.8f,-.6f,.7f},{1.6f,0,0},{0,0,-1.1f});
+        quad({-.8f,-.6f,-.4f},{0,0,1.1f},{0,1.2f,0});
+    }
     PbrDraw draw;draw.index_count=static_cast<std::uint32_t>(indices.size());draw.double_sided=true;
     const std::array draws{draw};const std::array instances{PbrInstance{}};
-    const std::array passes{PbrFramePass::DirectionalShadow,PbrFramePass::DepthPrepass,PbrFramePass::AmbientOcclusion,PbrFramePass::Scene};
+    const std::array passes{PbrFramePass::DirectionalShadow,PbrFramePass::DepthPrepass,PbrFramePass::AmbientOcclusion,PbrFramePass::AmbientOcclusionFilter,PbrFramePass::Scene};
     std::cout<<std::unitbuf;
     return RunInstancedPbrGeometry(vertices,indices,draws,instances,passes)?0:1;
 }

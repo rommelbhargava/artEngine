@@ -128,6 +128,12 @@ add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao.dxil"
     DEPENDS shaders/ao.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
 add_custom_target(art_qhwi_ao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ao.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_ao_shaders)
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao_filter.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ao_filter.slang"
+        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/ao_filter.dxil"
+    DEPENDS shaders/ao_filter.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
+add_custom_target(art_qhwi_ao_filter_shader DEPENDS "${ART_QHWI_SHADER_DIR}/ao_filter.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_ao_filter_shader)
 target_compile_definitions(art_qhwi_adapter PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
 add_library(art::qhwi_adapter ALIAS art_qhwi_adapter)
 

@@ -5,7 +5,7 @@ REN-003 provides selectable Off/SSAO/GTAO through QHWI and Slang. The viewer gra
 ```text
 Cluster assignment ---------------------------------> PBR scene
 Directional shadows --------------------------------> PBR scene
-Depth prepass -> Ambient occlusion ------------------> PBR scene
+Depth prepass -> Raw ambient occlusion -> AO filter --> PBR scene
        |--------------------------------------------> PBR scene
 ```
 
@@ -37,7 +37,7 @@ the existing shadow path already samples D32 successfully.
 
 `ambient-occlusion` is a full-resolution R32Float sampled/storage texture. A QHWI
 8x8 compute dispatch writes every pixel each frame. Off and zero strength write
-exactly 1. SSAO evaluates a deterministic 24-tap cosine-weighted hemisphere.
+exactly 1. SSAO evaluates a spatially rotated 32-tap cosine-weighted hemisphere.
 GTAO searches both horizons in four view-aligned slices and integrates their
 cosine-weighted visibility. Both reconstruct geometric normals from the shared
 depth, choosing adjacent samples with smaller depth changes at discontinuities.
@@ -51,8 +51,9 @@ Direct lights and emissive terms retain their existing contribution. Unlit
 materials bypass lighting. The AO-only view displays the screen-space term.
 No temporal history or depth mip chain is used, so changing modes needs neither
 history invalidation nor graph recompilation. The same output stays bound.
-Temporal filtering, denoising, downsampling and hierarchical sampling remain
-future quality/performance work. Screen edges and missing off-screen geometry
+The raw visibility passes through a separate 5x5 spatial filter whose weights
+reject different surface planes and normals. Temporal filtering, downsampling
+and hierarchical sampling remain future quality/performance work. Screen edges and missing off-screen geometry
 retain the usual screen-space limitations.
 
 Camera b0 uses a fence-protected per-frame upload buffer to keep the PBR root
@@ -85,14 +86,15 @@ times are added to that interval for the displayed GPU total.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-AmbientOcclusion.ps1
 ```
 
-The script builds an explicit GPU fixture and rejects D3D12 warnings/errors. The
-fixture contains three intersecting walls and requires no external assets. In a
+The script builds explicit GPU fixtures and rejects D3D12 warnings/errors. They
+contain three intersecting walls and an isolated oblique plane, without external assets. In a
 single process it switches Off -> SSAO -> GTAO -> zero strength, reads back the
 actual AO textures and checks finite [0,1] visibility, exact neutral output,
-contact occlusion, distinct kernels and valid populated linear depth. Readbacks
+contact occlusion, distinct kernels and valid populated linear depth. The isolated
+plane must remain unoccluded, with a small boundary-pixel tolerance. Readbacks
 wait for GPU completion and restore sampled state after each copy.
 
-W7800 Debug validation: Off/zero strength were exactly 1; SSAO occluded 11,883
+Initial 0b7307c W7800 Debug validation: Off/zero strength were exactly 1; SSAO occluded 11,883
 pixels; GTAO occluded 10,294; the kernels differed at 11,889 pixels. Linear depth
 covered 75,432 surface pixels with nearest Z 1.30169. The repeat run had no
 D3D12 validation warnings. The graph prepass/consumer dependency checks and two
@@ -104,3 +106,30 @@ The existing point/spot lighting image regression passed, including exact neutra
 range/cone/disabled cases after the camera CBV change. The complete existing
 83-test engine suite passed. Its local test cache initially lacked MSVC `/EHsc`;
 restoring the standard exception flags fixed the unrelated Catch2 failure probe.
+
+## 2026-10-21 appearance correction
+
+The initial screenshot was the AO-only debug view; normal rendering is selected
+with **AO display: Shaded**. Initial smoke checks established execution and mode
+switching, rather than reference image quality. Visual feedback exposed the need
+for more than those checks.
+
+The revised GTAO kernel reconstructs sampled positions at the centers of the
+texels whose depths it actually loaded, skips subpixel self-samples, and weights
+slice contributions by projected normal length. SSAO rejects samples under the
+receiver tangent plane. Spatially rotated sampling plus the explicit depth/normal
+filter reduces coherent bands while preserving silhouettes. GTAO's normal bias
+is bounded near the camera; transparent surfaces do not inherit background AO.
+
+The new plane regression checks the absence of AO, complementing the corner test
+that checks its presence. On W7800 Debug, the revised corner fixture produced
+16,248 occluded SSAO pixels and 11,186 GTAO pixels; Off/zero strength remained
+exactly neutral. The plane produced only three SSAO boundary pixels below 0.99
+and none for GTAO. These tests and normally shaded Sponza captures are additional
+correctness evidence, not a claim of equivalence to a ray-traced reference or the
+complete XeGTAO pipeline.
+
+The corrected kernels, filter and plane/corner regressions passed in Debug and
+Release. All 83 configured engine tests and both Release viewer resizes passed.
+REN-003 returns to Review following the visual feedback; those checks do not
+replace acceptance of the rendered appearance.

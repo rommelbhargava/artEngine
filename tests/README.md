@@ -98,3 +98,5 @@ real-device lifetime and error cleanup; see [ownership validation](../docs/light
 AO texture readbacks while switching Off/SSAO/GTAO/zero strength in one process.
 It stays outside headless CTest. `scripts/Test-AmbientOcclusion.ps1` builds it and
 rejects graphics validation warnings; see [depth/AO validation](../docs/shared-depth-and-ao.md).
+The verifier runs both an occluding corner and an isolated oblique plane, so an
+implementation that indiscriminately darkens surfaces also fails.

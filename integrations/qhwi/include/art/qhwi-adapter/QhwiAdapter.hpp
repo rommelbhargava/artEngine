@@ -43,7 +43,7 @@ struct PbrShadowView {
 };
 struct PbrShadowPlan {std::array<std::array<float,12>,4> rows{};std::array<float,4> splits{};};
 using PbrShadowPlanner=std::function<Result<PbrShadowPlan>(const PbrShadowView&)>;
-enum class PbrFramePass { ClusterAssignment, DirectionalShadow, DepthPrepass, AmbientOcclusion, Scene };
+enum class PbrFramePass { ClusterAssignment, DirectionalShadow, DepthPrepass, AmbientOcclusion, AmbientOcclusionFilter, Scene };
 struct PbrFrameResources {
     rhi::BufferHandle local_lights,lighting_constants,cluster_lists;
     rhi::TextureHandle color,depth,shadow;
@@ -52,6 +52,7 @@ struct PbrFrameResources {
     // Written with opaque/masked hardware depth, then sampled by scene effects.
     rhi::TextureHandle linear_depth;
     rhi::TextureHandle ambient_occlusion;
+    rhi::TextureHandle raw_ambient_occlusion;
 };
 using PbrPassRecorder=std::function<Result<void>(PbrFramePass)>;
 // Synchronous composition hook. Handles and pass callbacks are borrowed only for

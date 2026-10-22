@@ -24,7 +24,7 @@ and record its acceptance evidence before moving to the next lighting feature.
    material-reference validation, through QHWI and Slang.
 4. **Done - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
 5. **Done - LIGHT-005:** one-sided LTC rectangular area lights, clustered assignment and reference validation.
-6. **Done - REN-003 (2026-10-20):** shared depth prepass, sampled linear depth and compute Off/SSAO/GTAO; ImGui controls, GPU readbacks and resize validation. See [depth/AO evidence](docs/shared-depth-and-ao.md).
+6. **Review - REN-003 (2026-10-21):** shared depth prepass, sampled linear depth and compute Off/SSAO/GTAO; ImGui controls, GPU readbacks and resize validation. See [depth/AO evidence](docs/shared-depth-and-ao.md).
 7. **Next queued - LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path); remains Backlog until STREAM-001 and its other prerequisites are complete.
 8. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
@@ -97,7 +97,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-005](#light-005) | M4 | P2 | Done | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
 | [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
-| [REN-003](#ren-003) | M4 | P0 | Done | REN-001 | renderer | Add selectable AO implementations |
+| [REN-003](#ren-003) | M4 | P0 | Review | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Backlog | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
@@ -566,7 +566,7 @@ Evidence: World-space directional sun, a scene-fit 2048 D32 shadow pass with alp
 
 **Add selectable AO implementations**
 
-Milestone: M4 · Priority: P0 · Status: Done · Owner: renderer · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: Review · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: REN-001.
 
@@ -576,7 +576,7 @@ Acceptance criteria:
 - graph recompilation/temporal invalidation is safe
 - unsupported choices fail or use documented fallback.
 
-Evidence: [Shared depth and AO](docs/shared-depth-and-ao.md). Shared camera depth -> compute AO -> PBR; one Off/SSAO/GTAO visibility texture. GPU readbacks verified neutral Off/zero strength, distinct SSAO/GTAO contact occlusion and valid linear depth. W7800 fixture and Sponza shared-graph runs passed without D3D12 validation warnings; two viewer resizes passed. Mode changes use fence-protected constants without temporal history or recompilation. Denoising and hierarchical sampling remain future quality/performance work.
+Evidence: [Shared depth and AO](docs/shared-depth-and-ao.md). Shared camera depth -> compute AO -> PBR; one Off/SSAO/GTAO visibility texture. GPU readbacks verified neutral Off/zero strength, distinct SSAO/GTAO contact occlusion and valid linear depth. W7800 fixture and Sponza shared-graph runs passed without D3D12 validation warnings; two viewer resizes passed. Mode changes use fence-protected constants without temporal history or recompilation. Visual feedback reopened quality review on 2026-10-21. Corrected GTAO sample coordinates and slice weighting, added an explicit edge-aware spatial filter, and validated isolated-plane neutrality as well as corner contact occlusion. Debug/Release GPU checks, two resizes and all 83 engine tests pass. Reference-quality visual acceptance remains open; temporal filtering and hierarchical sampling are future work.
 
 ### CMD-001
 

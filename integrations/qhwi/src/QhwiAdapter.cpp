@@ -487,25 +487,34 @@ bool RunGeometry(std::span<const float> positions,
     };
     auto linearDepth=pbr?createLinearDepth(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
     if(pbr&&!linearDepth)return false;
-    auto createAo=[&](UINT width,UINT height) {
-        return device->createTexture(qhwi::TextureDesc().setName("ambient_occlusion").setWidth(width).setHeight(height)
+    auto createAo=[&](UINT width,UINT height,const char* name) {
+        return device->createTexture(qhwi::TextureDesc().setName(name).setWidth(width).setHeight(height)
             .setFormat(qhwi::Format::eR32Float).setUsage(qhwi::TextureUsage_Storage|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
     };
-    auto aoTexture=pbr?createAo(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    auto aoTexture=pbr?createAo(initialWidth,initialHeight,"ambient_occlusion"):qre::RefCountPtr<qhwi::Texture>{};
+    auto rawAoTexture=pbr?createAo(initialWidth,initialHeight,"ambient_occlusion_raw"):qre::RefCountPtr<qhwi::Texture>{};
     qre::RefCountPtr<qhwi::PipelineLayout> aoLayout;
     qre::RefCountPtr<qhwi::ComputePipeline> aoPipeline;
     qre::RefCountPtr<qhwi::DescriptorSetLayout> aoBindings;
     std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2> aoSets;
+    qre::RefCountPtr<qhwi::PipelineLayout> aoFilterLayout;
+    qre::RefCountPtr<qhwi::ComputePipeline> aoFilterPipeline;
+    qre::RefCountPtr<qhwi::DescriptorSetLayout> aoFilterBindings;
+    std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2> aoFilterSets;
     auto updateAoDescriptors=[&]() {
         for(unsigned slot=0;slot<2;++slot) {
             aoSets[slot]=device->createDescriptorSet(qhwi::DescriptorSetDesc(aoBindings.Get())
-                .addTexture(13,linearDepth.Get()).addStorageImage(0,aoTexture.Get()).addConstantBuffer(3,localConstantBuffers[slot].Get()));
+                .addTexture(13,linearDepth.Get()).addStorageImage(0,rawAoTexture.Get()).addConstantBuffer(3,localConstantBuffers[slot].Get()));
             if(!aoSets[slot])return false;
+            aoFilterSets[slot]=device->createDescriptorSet(qhwi::DescriptorSetDesc(aoFilterBindings.Get())
+                .addTexture(13,linearDepth.Get()).addTexture(0,rawAoTexture.Get()).addStorageImage(0,aoTexture.Get())
+                .addConstantBuffer(3,localConstantBuffers[slot].Get()));
+            if(!aoFilterSets[slot])return false;
         }
         return true;
     };
     if(pbr) {
-        if(!aoTexture)return false;
+        if(!aoTexture||!rawAoTexture)return false;
         aoBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(13,qhwi::ShaderStage_Compute)
             .addStorageImage(0,qhwi::ShaderStage_Compute).addConstantBuffer(3,qhwi::ShaderStage_Compute));
         if(!aoBindings)return false;
@@ -515,7 +524,17 @@ bool RunGeometry(std::span<const float> positions,
         auto shader=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eCompute).setEntryPointName("computeMain"),bytes.data(),bytes.size());
         if(!shader)return false;
         aoPipeline=device->createComputePipeline(qhwi::ComputePipelineDesc().setName("ambient_occlusion").setLayout(aoLayout.Get()).setComputeShader(shader.Get()));
-        if(!aoPipeline||!updateAoDescriptors())return false;
+        if(!aoPipeline)return false;
+        aoFilterBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(13,qhwi::ShaderStage_Compute)
+            .addTexture(0,qhwi::ShaderStage_Compute).addStorageImage(0,qhwi::ShaderStage_Compute).addConstantBuffer(3,qhwi::ShaderStage_Compute));
+        if(!aoFilterBindings)return false;
+        aoFilterLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(aoFilterBindings.Get())
+            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Compute,.size=64}));
+        const auto filterBytes=readShader("ao_filter.dxil");if(filterBytes.empty()||!aoFilterLayout)return false;
+        auto filterShader=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eCompute).setEntryPointName("computeMain"),filterBytes.data(),filterBytes.size());
+        if(!filterShader)return false;
+        aoFilterPipeline=device->createComputePipeline(qhwi::ComputePipelineDesc().setName("ao_filter").setLayout(aoFilterLayout.Get()).setComputeShader(filterShader.Get()));
+        if(!aoFilterPipeline||!updateAoDescriptors())return false;
     }
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
@@ -871,8 +890,8 @@ bool RunGeometry(std::span<const float> positions,
             device->setWindowSurface(surface);
             swapchain->resize(surface);
             depthTexture = createDepthTexture(pendingWidth, pendingHeight);
-            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);}
-            if (!depthTexture||(pbr&&(!linearDepth||!aoTexture))) {
+            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight,"ambient_occlusion");rawAoTexture=createAo(pendingWidth,pendingHeight,"ambient_occlusion_raw");}
+            if (!depthTexture||(pbr&&(!linearDepth||!aoTexture||!rawAoTexture))) {
                 DestroyWindow(window);
                 return false;
             }
@@ -1152,7 +1171,7 @@ bool RunGeometry(std::span<const float> positions,
                     shadowSubmitted[frameSlot]=true;
                 }
             };
-            bool depthRecorded=false,aoRecorded=false;
+            bool depthRecorded=false,aoRecorded=false,aoFilterRecorded=false;
             const auto renderDepth=[&]() {
             if(depthRecorded)return;
             depthRecorded=true;
@@ -1194,9 +1213,19 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->dispatch((pendingWidth+7)/8,(pendingHeight+7)/8,1,8,8,1);
             frameCommandList->endComputePass();
             };
+            const auto filterAo=[&]() {
+            if(aoFilterRecorded||!pbr)return;
+            aoFilterRecorded=true;if(!aoRecorded)renderAo();
+            frameCommandList->beginComputePass();frameCommandList->bindComputePipeline(aoFilterPipeline.Get());
+            frameCommandList->bindComputeDescriptorSet(aoFilterSets[frameSlot].Get());
+            frameCommandList->pushComputeConstants(aoFilterLayout.Get(),cameraConstants.data());
+            frameCommandList->dispatch((pendingWidth+7)/8,(pendingHeight+7)/8,1,8,8,1);
+            frameCommandList->endComputePass();
+            };
             const auto renderScene=[&]() {
             if(!depthRecorded)renderDepth();
             if(!aoRecorded)renderAo();
+            if(!aoFilterRecorded)filterAo();
             {
 #ifdef ART_VIEWER_TRACY
             QHWI_GPU_ZONE_SCOPED(queue.Get(),frameCommandList.Get(),"PBR scene + Dear ImGui");
@@ -1261,14 +1290,15 @@ bool RunGeometry(std::span<const float> positions,
 #endif
                 BorrowedCommands recording(*frameCommandList.Get(),
                     {localLightBuffer.Get(),localConstantBuffers[frameSlot].Get(),clusterBuffers[frameSlot].Get()},
-                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get(),linearDepth.Get(),aoTexture.Get()});
+                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get(),linearDepth.Get(),aoTexture.Get(),rawAoTexture.Get()});
                 const PbrFrameResources resources{recording.Buffer(0),recording.Buffer(1),recording.Buffer(2),
-                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)},recording.Texture(6),recording.Texture(7)};
+                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)},recording.Texture(6),recording.Texture(7),recording.Texture(8)};
                 const auto result=graph(recording,resources,[&](PbrFramePass pass)->Result<void> {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
                     else if(pass==PbrFramePass::DepthPrepass)renderDepth();
                     else if(pass==PbrFramePass::AmbientOcclusion)renderAo();
+                    else if(pass==PbrFramePass::AmbientOcclusionFilter)filterAo();
                     else if(pass==PbrFramePass::Scene)renderScene();
                     else return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Unknown frame pass"});
                     return Result<void>::Success();
@@ -1285,6 +1315,7 @@ bool RunGeometry(std::span<const float> positions,
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
                     else if(pass==PbrFramePass::DepthPrepass)renderDepth();
                     else if(pass==PbrFramePass::AmbientOcclusion)renderAo();
+                    else if(pass==PbrFramePass::AmbientOcclusionFilter)filterAo();
                     else break;
                 }
                 renderScene();
@@ -1386,6 +1417,7 @@ bool RunGeometry(std::span<const float> positions,
             std::cout<<"AO readback "<<mode<<": min="<<minimum<<", max="<<maximum<<", occluded="<<occluded<<"\n";
             if((mode==0||mode==3)&&minimum!=1){std::cerr<<"Off/zero-strength AO must be exactly neutral\n";return false;}
             if(EnvironmentEnabled("ART_AO_REQUIRE_OCCLUSION")&&(mode==1||mode==2)&&occluded<16){std::cerr<<"AO did not occlude the test geometry\n";return false;}
+            if(EnvironmentEnabled("ART_AO_REQUIRE_UNOCCLUDED")&&(mode==1||mode==2)&&occluded>32){std::cerr<<"An isolated plane is incorrectly self-occluding: "<<occluded<<" pixels\n";return false;}
         }
         if(values[1].size()==values[2].size()&&EnvironmentEnabled("ART_AO_REQUIRE_OCCLUSION")) {
             std::size_t different=0;for(std::size_t i=0;i<values[1].size();++i)different+=std::abs(values[1][i]-values[2][i])>.01f;
@@ -1480,7 +1512,8 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
     const auto ordered=!passes.empty()&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
     if(ordered.empty()||ordered[0]!=PbrFramePass::DirectionalShadow||ordered.back()!=PbrFramePass::Scene||
         !(ordered.size()==2||(ordered.size()==3&&ordered[1]==PbrFramePass::DepthPrepass)||
-        (ordered.size()==4&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion)))return false;
+        (ordered.size()==4&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion)||
+        (ordered.size()==5&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion&&ordered[3]==PbrFramePass::AmbientOcclusionFilter)))return false;
     auto prepared=std::vector<PbrDraw>(draws.begin(),draws.end());
     for(auto& draw:prepared) {
         const auto offset=std::size_t(indices[draw.first_index])*21;
@@ -1502,7 +1535,8 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
     const auto ordered=!passes.empty()&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
     if(ordered.empty()||ordered[0]!=PbrFramePass::DirectionalShadow||ordered.back()!=PbrFramePass::Scene||
         !(ordered.size()==2||(ordered.size()==3&&ordered[1]==PbrFramePass::DepthPrepass)||
-        (ordered.size()==4&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion)))return false;
+        (ordered.size()==4&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion)||
+        (ordered.size()==5&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion&&ordered[3]==PbrFramePass::AmbientOcclusionFilter)))return false;
     return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment,shadowPlanner,ltc);
 }
 

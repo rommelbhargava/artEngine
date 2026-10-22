@@ -25,7 +25,7 @@ struct SceneEditingState {
 class PerformanceOverlay {
 public:
     ~PerformanceOverlay();
-    bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window,const BackendCapabilities& capabilities);
+    bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window,const BackendCapabilities& capabilities=BackendCapabilities{});
     void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing);
     bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
     void Render(qhwi::CommandList* commands,std::size_t frameSlot);

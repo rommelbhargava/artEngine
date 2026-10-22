@@ -117,7 +117,14 @@ The script rejects D3D12 warnings/errors. Both configurations passed on W7800:
   temporal disable/re-enable and object movement. Reset output matches current
   spatial AO exactly, preventing stale history from surviving those transitions.
 
+The Sponza shared-graph flight run also passed: 937,717 reprojected samples,
+spatial MAE 0.0528451 versus stabilized MAE 0.0383123 (27.5% less variation),
+with all seven resets verified. Normally shaded Sponza rendering and two viewer
+resizes (960x540 then 800x360, with ImGui/Tracy) passed without D3D12 warnings.
+The fixture percentage is not a promise of the same improvement on every scene.
+
 The complete 83-test headless engine suite passed after graph integration.
+Dependency tests also reject changed/missing vendored files and unpinned revisions.
 REN-003 remains **Review** pending acceptance of scene appearance. Numerical
 stability checks establish improvement, not elimination of every screen-space
 artifact. Earlier custom-GTAO screenshots and metrics are superseded by these

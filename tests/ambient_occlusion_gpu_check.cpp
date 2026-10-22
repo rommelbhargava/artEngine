@@ -9,7 +9,7 @@
 // No external scene assets are required; the fixture is three intersecting walls.
 int main() {
     using namespace art::qhwi_adapter;
-    
+
     const char* fixture=std::getenv("ART_AO_FIXTURE");
     const bool motion=fixture&&std::string_view(fixture)=="motion";
     _putenv_s("ART_AO_SELF_TEST",motion?"0":"1");

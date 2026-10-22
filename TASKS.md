@@ -24,7 +24,7 @@ and record its acceptance evidence before moving to the next lighting feature.
    material-reference validation, through QHWI and Slang.
 4. **Done - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
 5. **Done - LIGHT-005:** one-sided LTC rectangular area lights, clustered assignment and reference validation.
-6. **Review - REN-003 (2026-10-21):** shared depth prepass, sampled linear depth and compute Off/SSAO/GTAO; ImGui controls, GPU readbacks and resize validation. See [depth/AO evidence](docs/shared-depth-and-ao.md).
+6. **Review - REN-003 (2026-10-21):** shared depth prepass, original Intel XeGTAO, SSAO, world-reprojected AO history, ImGui controls and GPU flight/reset readbacks. See [depth/AO evidence](docs/shared-depth-and-ao.md).
 7. **Next queued - LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path); remains Backlog until STREAM-001 and its other prerequisites are complete.
 8. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
@@ -576,7 +576,7 @@ Acceptance criteria:
 - graph recompilation/temporal invalidation is safe
 - unsupported choices fail or use documented fallback.
 
-Evidence: [Shared depth and AO](docs/shared-depth-and-ao.md). Shared camera depth -> compute AO -> PBR; one Off/SSAO/GTAO visibility texture. GPU readbacks verified neutral Off/zero strength, distinct SSAO/GTAO contact occlusion and valid linear depth. W7800 fixture and Sponza shared-graph runs passed without D3D12 validation warnings; two viewer resizes passed. Mode changes use fence-protected constants without temporal history or recompilation. Visual feedback reopened quality review on 2026-10-21. Corrected GTAO sample coordinates and slice weighting, added an explicit edge-aware spatial filter, and validated isolated-plane neutrality as well as corner contact occlusion. Debug/Release GPU checks, two resizes and all 83 engine tests pass. Reference-quality visual acceptance remains open; temporal filtering and hierarchical sampling are future work.
+Evidence: [Shared depth and AO](docs/shared-depth-and-ao.md). Original Intel XeGTAO pinned at a5b1686c7ea37788eeb3576b5be47f7c03db532c replaces the custom GTAO kernel. QHWI/Slang calls upstream depth prefilter, horizon pass, normals and two denoise passes with byte-verified original headers. A separate world-position/depth/normal-rejected temporal pass stabilizes camera motion. Debug/Release GPU fixtures passed: neutral output, contact occlusion, documented upstream plane slope bias, and 71.7% less reprojected AO variation over 18,439 flight samples. Seven reset readbacks cover initial history, camera cuts, settings, toggles and object edits. Sponza flight reduced variation by 27.5% over 937,717 samples; its shared-graph render and two resizes passed without D3D12 warnings. All 83 engine tests and vendored-source integrity rejection checks passed. REN-003 remains Review pending visual acceptance; screen-space missing geometry and residual upstream slope bias remain documented limits.
 
 ### CMD-001
 

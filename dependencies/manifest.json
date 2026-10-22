@@ -70,6 +70,36 @@
       "configurations": [
         "engine"
       ]
+    },
+    {
+      "name": "xegtao",
+      "version": "0.0.0+git.a5b1686c7ea3",
+      "url": "https://raw.githubusercontent.com/GameTechDev/XeGTAO/a5b1686c7ea37788eeb3576b5be47f7c03db532c/Source/Rendering/Shaders/XeGTAO.hlsli",
+      "sha256": "30faf4f5013916c14694db20fe9ec7f0c786f2edac7610968f9391987115064e",
+      "license": "MIT",
+      "license_file": "licenses/xegtao.txt",
+      "owner": "qhwi-adapter",
+      "purpose": "Unmodified upstream XeGTAO shader and shared constants; engine wrappers use QHWI and Slang",
+      "update_policy": "Pin full upstream commit; verify original file hashes and license; preserve upstream kernels; validate projection, mip hierarchy, denoising, reference scenes and camera-motion stability.",
+      "configurations": [
+        "engine"
+      ],
+      "source_kind": "vendored-files",
+      "commit": "a5b1686c7ea37788eeb3576b5be47f7c03db532c",
+      "files": [
+        {
+          "path": "third_party/xegtao/XeGTAO.h",
+          "sha256": "c3a9ee2bcbd71b5e54a5438e8a803dc8118483e455bc920c15c30cb30a49eee1"
+        },
+        {
+          "path": "third_party/xegtao/XeGTAO.hlsli",
+          "sha256": "30faf4f5013916c14694db20fe9ec7f0c786f2edac7610968f9391987115064e"
+        },
+        {
+          "path": "third_party/xegtao/LICENSE",
+          "sha256": "1f3bfd6b628535f0f0e779e70c260cfdc1bb45bc8644d7108e65f83e24a05cba"
+        }
+      ]
     }
   ],
   "ci_actions": [

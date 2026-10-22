@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.md whitespace=-blank-at-eol
+third_party/xegtao/XeGTAO.h -text
+third_party/xegtao/XeGTAO.hlsli -text
+third_party/xegtao/LICENSE -text

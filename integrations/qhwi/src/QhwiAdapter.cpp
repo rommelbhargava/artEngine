@@ -4,6 +4,7 @@
 #include "DirectionalLighting.hpp"
 #include "XeGtao.hpp"
 #include "AoTemporal.hpp"
+#include "NativeCapabilities.hpp"
 #include "AoMotionCheck.hpp"
 #include "ShadowAtlasCache.hpp"
 #include "FrustumCulling.hpp"
@@ -190,6 +191,11 @@ bool RunGeometry(std::span<const float> positions,
     device->setWindowSurface(qhwi::ext::toWindowSurface(window, initialWidth, initialHeight));
     auto queue = device->createCommandQueue();
     if (!queue) return false;
+    auto capabilities=ReadNativeCapabilities(*device.Get(),true);
+    ProbeNativeCapabilities(*device.Get(),*queue.Get(),capabilities);
+    std::cout<<"QHWI native support: compute="<<capabilities.compute_on_graphics_queue
+        <<", ray query="<<capabilities.ray_queries<<", ray pipeline="<<capabilities.ray_pipelines
+        <<", XeGTAO="<<capabilities.SupportsXeGtao()<<"; DDGI unavailable (ray execution/probe residency pending), IBL fallback\n";
 
     auto readShader = [](const char* name) {
         std::ifstream input(std::string(ART_QHWI_SHADER_DIR) + "/" + name, std::ios::binary | std::ios::ate);
@@ -450,9 +456,9 @@ bool RunGeometry(std::span<const float> positions,
     // Shared camera depth: a minimal layout never binds the output as an SRV.
     qre::RefCountPtr<qhwi::PipelineLayout> depthLayout;
     qre::RefCountPtr<qhwi::GraphicsPipeline> depthPipeline,depthCulledPipeline;
-    const auto requiredDepthAoSupport=qhwi::FormatSupport_ColorAttachment|qhwi::FormatSupport_SampledImage|qhwi::FormatSupport_StorageImage;
-    if(pbr&&(device->queryFormatSupport(qhwi::Format::eR32Float)&requiredDepthAoSupport)!=requiredDepthAoSupport) {
-        std::cerr<<"Shared depth/AO requires R32Float color, sampled and storage texture support\n";return false;
+    if(pbr&&!capabilities.SupportsXeGtao()) {
+        std::cerr<<"Depth/AO requires graphics compute, D32 attachment, R32Float color/sample/storage, "
+            <<"and sampled/storage R32Uint, R8Unorm, RGBA32Float textures; run --capabilities report.json\n";return false;
     }
     if(pbr) {
         depthLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(shadowMaterialLayout.Get())
@@ -745,7 +751,7 @@ bool RunGeometry(std::span<const float> positions,
     UINT pendingHeight = initialHeight;
 #ifdef ART_VIEWER_UI
     PerformanceOverlay overlay;
-    if(!overlay.Initialize(device.Get(),queue.Get(),window)) {
+    if(!overlay.Initialize(device.Get(),queue.Get(),window,capabilities)) {
         std::cerr << "Dear ImGui QHWI overlay initialization failed\n";
         DestroyWindow(window); return false;
     }

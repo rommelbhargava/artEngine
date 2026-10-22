@@ -22,8 +22,8 @@ PerformanceOverlay::~PerformanceOverlay() {
     if(initialized_) ImGui_ImplWin32_Shutdown();
     if(ImGui::GetCurrentContext()) ImGui::DestroyContext();
 }
-bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window) {
-    device_=device;
+bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window,const BackendCapabilities& capabilities) {
+    device_=device;capabilities_=capabilities;
     IMGUI_CHECKVERSION(); ImGui::CreateContext();
     auto& io=ImGui::GetIO(); io.IniFilename=nullptr;
     io.BackendRendererName="artEngine QHWI";
@@ -80,6 +80,14 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::SetNextWindowBgAlpha(0.94f);
     ImGui::Begin("artEngine | Performance");
     ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
+    if(ImGui::CollapsingHeader("GPU capabilities")) {
+        ImGui::Text("Compute on graphics queue: %s",capabilities_.compute_on_graphics_queue?"supported":"unavailable");
+        ImGui::Text("Native ray queries / pipelines: %s / %s",capabilities_.ray_queries?"supported":"unavailable",capabilities_.ray_pipelines?"supported":"unavailable");
+        ImGui::Text("XeGTAO format requirements: %s",capabilities_.SupportsXeGtao()?"supported":"unavailable");
+        ImGui::Text("Integer Gather execution: %s",capabilities_.integer_gather_execution_validated?"verified":"unverified");
+        ImGui::Text("Max 2D texture: %u",capabilities_.max_texture_dimension_2d);
+        ImGui::TextWrapped("Diffuse GI: IBL fallback. DDGI awaits ray execution and streamed probe residency; native ray support alone does not enable it.");
+    }
     ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
     if(ImGui::CollapsingHeader("Ambient occlusion",ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Combo("AO method",&lighting.ao_mode,"Off\0SSAO\0GTAO (Intel XeGTAO)\0");

@@ -1,4 +1,7 @@
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
+#include <art/qhwi-adapter/Capabilities.hpp>
+#include <fstream>
+#include <string_view>
 #include <art/asset-importers/GltfImporter.hpp>
 #include <art/renderer/RenderScene.hpp>
 #include <art/renderer/Environment.hpp>
@@ -58,7 +61,19 @@ std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city) {
 }
 } // namespace
 
-int main() {
+int main(int argc,char** argv) {
+    if(argc>1) {
+        if(std::string_view(argv[1])!="--capabilities"||argc!=3) {
+            std::cerr<<"Usage: art_viewer [--capabilities report.json]\n";return 2;
+        }
+        const char* debug=std::getenv("ART_GPU_DEBUG");
+        auto capabilities=art::qhwi_adapter::QueryBackendCapabilities(debug&&std::string_view(debug)!="0");
+        if(!capabilities){std::cerr<<capabilities.GetError().message<<"\n";return 1;}
+        std::ofstream report(argv[2],std::ios::binary);
+        report<<art::qhwi_adapter::DescribeCapabilities(capabilities.Value());report.close();
+        if(!report){std::cerr<<"Cannot write capability report: "<<argv[2]<<"\n";return 1;}
+        std::cout<<"QHWI capability report saved: "<<argv[2]<<"\n";return 0;
+    }
     auto source=art::renderer::MakeStudioEnvironment();
     if(const char* path=std::getenv("ART_ENVIRONMENT_PATH");path&&path[0]) {
         auto loaded=art::renderer::LoadRadianceEnvironment(path);

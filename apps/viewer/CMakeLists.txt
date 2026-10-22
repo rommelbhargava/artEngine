@@ -38,6 +38,13 @@ if(ART_ENABLE_GLTF_IMPORTER)
 endif()
 
 # Explicit real-device fixture; never silently included in headless CTest runs.
+add_executable(art_qhwi_capabilities_check EXCLUDE_FROM_ALL ../../tests/qhwi_capabilities_check.cpp)
+target_link_libraries(art_qhwi_capabilities_check PRIVATE art_qhwi_adapter)
+if(BUILD_TESTING)
+    set_target_properties(art_qhwi_capabilities_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME art.qhwi_capabilities_check COMMAND art_qhwi_capabilities_check)
+    set_tests_properties(art.qhwi_capabilities_check PROPERTIES LABELS "headless;unit")
+endif()
 add_executable(art_ambient_occlusion_gpu_check EXCLUDE_FROM_ALL ../../tests/ambient_occlusion_gpu_check.cpp)
 target_link_libraries(art_ambient_occlusion_gpu_check PRIVATE art_qhwi_adapter)
 if(ART_ENABLE_QHWI AND WIN32)

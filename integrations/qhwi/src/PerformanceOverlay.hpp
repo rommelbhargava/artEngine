@@ -1,6 +1,7 @@
 #pragma once
 #include <qhwi/qhwi.h>
 #include "DirectionalLighting.hpp"
+#include <art/qhwi-adapter/Capabilities.hpp>
 #include <windows.h>
 #include <array>
 #include <limits>
@@ -24,7 +25,7 @@ struct SceneEditingState {
 class PerformanceOverlay {
 public:
     ~PerformanceOverlay();
-    bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window);
+    bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window,const BackendCapabilities& capabilities);
     void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing);
     bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
     void Render(qhwi::CommandList* commands,std::size_t frameSlot);
@@ -32,6 +33,7 @@ public:
     static bool WantsKeyboard();
 private:
     qhwi::Device* device_=nullptr;
+    BackendCapabilities capabilities_;
     bool initialized_=false,freeze_=false;
     float dpi_=1;
     std::array<float,240> history_{};

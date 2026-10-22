@@ -741,7 +741,10 @@ enum FormatSupport
     FormatSupport_ColorAttachment = 1 << 6,
     FormatSupport_OpticalFlowImage = 1 << 7,
     FormatSupport_OpticalFlowVector = 1 << 8,
-    FormatSupport_OpticalFlowCost = 1 << 9
+    FormatSupport_OpticalFlowCost = 1 << 9,
+    // artEngine D3D12 query additions distinguish Load from Sample/Gather.
+    FormatSupport_ShaderSample = 1 << 10,
+    FormatSupport_ShaderGather = 1 << 11
 };
 
 typedef uint32_t FormatSupportMask;

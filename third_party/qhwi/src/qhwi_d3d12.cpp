@@ -4370,8 +4370,10 @@ qhwi::FormatSupportMask qhwi::D3dDevice::queryFormatSupport(Format format) const
         result |= FormatSupport_Buffer;
     }
 
-    if ((formatSupportData.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE1D) || (formatSupportData.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE2D) ||
-        (formatSupportData.Support1 & D3D12_FORMAT_SUPPORT1_TEXTURE3D))
+    // Texture existence does not imply UAV support (notably depth formats).
+    // Storage-image writes require a typed UAV and typed stores.
+    if ((formatSupportData.Support1 & D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW) &&
+        (formatSupportData.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE))
     {
         result |= FormatSupport_StorageImage;
     }
@@ -4400,9 +4402,19 @@ qhwi::FormatSupportMask qhwi::D3dDevice::queryFormatSupport(Format format) const
     D3D12_FEATURE_DATA_FORMAT_SUPPORT sampledSupport{};
     sampledSupport.Format = format == Format::eD32Float ? d3dSrvFormat(formatSupportData.Format) : formatSupportData.Format;
     V(m_device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &sampledSupport, sizeof(sampledSupport)));
-    if (sampledSupport.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE)
+    // Integer SRVs support Load/Gather without filtered sampling. The QHWI
+    // sampled-image usage must also cover those shader-readable textures.
+    if (sampledSupport.Support1 & (D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE | D3D12_FORMAT_SUPPORT1_SHADER_LOAD))
     {
         result |= FormatSupport_SampledImage;
+    }
+    if (sampledSupport.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE)
+    {
+        result |= FormatSupport_ShaderSample;
+    }
+    if (sampledSupport.Support1 & D3D12_FORMAT_SUPPORT1_SHADER_GATHER)
+    {
+        result |= FormatSupport_ShaderGather;
     }
 
     return result;

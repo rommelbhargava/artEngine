@@ -97,8 +97,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Done | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
 | [LIGHT-005](#light-005) | M4 | P2 | Done | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
-| [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
-| [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
+| [LIGHT-006](#light-006) | M7 | P2 | Blocked | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
+| [LIGHT-007](#light-007) | M8 | P2 | Blocked | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | Review | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Done | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
@@ -106,15 +106,15 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [APP-001](#app-001) | M5 | P0 | Done | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Done | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Done | APP-001, CMD-001 | editor | Add minimal editor shell |
-| [DEMO-001](#demo-001) | M5 | P0 | Backlog | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
-| [PERF-001](#perf-001) | M5 | P1 | Backlog | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
-| [ANIM-001](#anim-001) | M6 | P1 | Backlog | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
-| [ANIM-002](#anim-002) | M6 | P1 | Backlog | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
-| [STREAM-001](#stream-001) | M7 | P1 | In Progress | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
-| [STREAM-002](#stream-002) | M7 | P1 | In Progress | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
+| [DEMO-001](#demo-001) | M5 | P0 | Blocked | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
+| [PERF-001](#perf-001) | M5 | P1 | Blocked | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
+| [ANIM-001](#anim-001) | M6 | P1 | Blocked | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
+| [ANIM-002](#anim-002) | M6 | P1 | Blocked | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
+| [STREAM-001](#stream-001) | M7 | P1 | Blocked | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
+| [STREAM-002](#stream-002) | M7 | P1 | Blocked | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
 | [NEURAL-001](#neural-001) | M8 | P1 | Done | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
 | [NEURAL-002](#neural-002) | M8 | P2 | Done | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
-| [NEURAL-003](#neural-003) | M8 | P2 | Backlog | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |
+| [NEURAL-003](#neural-003) | M8 | P2 | Blocked | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |
 
 ## Issue details
 
@@ -682,7 +682,7 @@ Evidence: `art_editor_model_check` passes hierarchy creation/selection, entity i
 
 **Prove command-driven MVP**
 
-Milestone: M5 · Priority: P0 · Status: Backlog · Owner: examples · Assignee: Unassigned.
+Milestone: M5 · Priority: P0 · Status: Blocked · Owner: examples · Assignee: Unassigned.
 
 Dependencies: CLI-001, APP-001, REN-002, REN-003.
 
@@ -693,13 +693,13 @@ Acceptance criteria:
 - cascaded shadows/GTAO enable and AO switches without restart
 - capture and structured IDs/diagnostics are saved.
 
-Evidence: `Runtime` provides ordered startup, reverse-order shutdown, partial-failure rollback, repeated start/stop, headless omission of GPU stages and explicit safe-point command draining. `HeadlessService` composes the CPU asset/scene/command state for CLI, MCP and editor clients without exposing lower-level ownership. `art_engine_runtime_check.exe` passes the failure-cleanup, safe-point mutation and headless-shutdown scenarios.
+Evidence: Blocked by REN-003 review. Runtime, CLI and editor prerequisites are complete; the MVP demonstration waits for a clean AO implementation and runtime visual acceptance.
 
 ### PERF-001
 
 **Establish reproducible benchmark baseline**
 
-Milestone: M5 · Priority: P1 · Status: Backlog · Owner: benchmark · Assignee: Unassigned.
+Milestone: M5 · Priority: P1 · Status: Blocked · Owner: benchmark · Assignee: Unassigned.
 
 Dependencies: DEMO-001, TG-004.
 
@@ -708,13 +708,13 @@ Acceptance criteria:
 - Fixed configurations export revision/hardware/backend, warmup/sample counts, CPU/GPU timing percentiles and memory
 - captures are reproducible with documented tolerances.
 
-Evidence: Viewer instrumentation is available early to support ongoing renderer work: Dear ImGui metrics, QHWI GPU timestamps and connected Tracy captures are verified (docs/viewer-profiling.md). This is a diagnostic prerequisite delivered ahead of DEMO-001, not completion of the benchmark gate. Fixed scenes, warmup/sample counts, percentiles, revision/hardware exports and tolerances remain pending.
+Evidence: Blocked by DEMO-001, which is blocked by REN-003. Viewer instrumentation is available early (Dear ImGui metrics, QHWI GPU timestamps and connected Tracy captures), but fixed scenes, warmup/sample counts, percentiles, revision/hardware exports and tolerances remain pending.
 
 ### ANIM-001
 
 **Implement CPU animation evaluation**
 
-Milestone: M6 · Priority: P1 · Status: In Progress · Owner: animation · Assignee: Unassigned.
+Milestone: M6 · Priority: P1 · Status: Blocked · Owner: animation · Assignee: Unassigned.
 
 Dependencies: SCENE-001, TG-003, DEMO-001.
 
@@ -724,13 +724,13 @@ Acceptance criteria:
 - scene updates are synchronized
 - playback cancellation and previous transforms are correct.
 
-Evidence: `art_animation_check` passes deterministic linear keyframe sampling and looping playback. Skeletal/morph scene synchronization and previous-frame integration remain open.
+Evidence: Blocked by DEMO-001. `art_animation_check` passes deterministic linear keyframe sampling and looping playback; skeletal/morph scene synchronization and previous-frame integration remain pending.
 
 ### ANIM-002
 
 **Add optional GPU skinning bridge**
 
-Milestone: M6 · Priority: P1 · Status: Backlog · Owner: animation · Assignee: Unassigned.
+Milestone: M6 · Priority: P1 · Status: Blocked · Owner: animation · Assignee: Unassigned.
 
 Dependencies: ANIM-001, RG-002.
 
@@ -740,13 +740,13 @@ Acceptance criteria:
 - skinning matches CPU reference
 - graph accesses and prior-frame data are validated.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: Blocked by ANIM-001 and RG-002 integration scope; no GPU skinning implementation is claimed.
 
 ### STREAM-001
 
 **Implement world-cell streaming policy**
 
-Milestone: M7 · Priority: P1 · Status: In Progress · Owner: world-streaming · Assignee: Unassigned.
+Milestone: M7 · Priority: P1 · Status: Blocked · Owner: world-streaming · Assignee: Unassigned.
 
 Dependencies: ASSET-001, SCENE-001, TG-003, DEMO-001.
 
@@ -756,13 +756,13 @@ Acceptance criteria:
 - cancellation/missing data works
 - memory owners remain separate.
 
-Evidence: `art_world_streaming_check` passes nearest-cell ordering, load/eviction budgets, cancellation and unavailable catalog reporting. Runtime asset loading integration remains open.
+Evidence: Blocked by DEMO-001. `art_world_streaming_check` passes nearest-cell ordering, load/eviction budgets, cancellation and unavailable catalog reporting; runtime asset loading integration remains pending.
 
 ### STREAM-002
 
 **Demonstrate large coordinates and residency**
 
-Milestone: M7 · Priority: P1 · Status: In Progress · Owner: world-streaming · Assignee: Unassigned.
+Milestone: M7 · Priority: P1 · Status: Blocked · Owner: world-streaming · Assignee: Unassigned.
 
 Dependencies: STREAM-001, MEM-001.
 
@@ -772,7 +772,7 @@ Acceptance criteria:
 - residency respects in-flight fences
 - metrics explain load/evict churn.
 
-Evidence: `art_world_streaming_check` passes double-precision camera rebasing to bounded float coordinates. Fence-aware GPU residency metrics remain open.
+Evidence: Blocked by STREAM-001 and unresolved runtime residency integration. `art_world_streaming_check` passes double-precision camera rebasing to bounded float coordinates; fence-aware GPU residency metrics remain open.
 
 ### NEURAL-001
 
@@ -809,7 +809,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Validate measured renderer integration**
 
-Milestone: M8 · Priority: P2 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+Milestone: M8 · Priority: P2 · Status: Blocked · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: NEURAL-002, PERF-001.
 
@@ -819,7 +819,7 @@ Acceptance criteria:
 - capability fallback works
 - quality and total latency are compared against baseline before enabling by default.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: Blocked by PERF-001 and therefore by DEMO-001/REN-003; no end-to-end neural renderer timing is claimed.
 
 ## Lighting work breakdown
 

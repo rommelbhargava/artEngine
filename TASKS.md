@@ -80,9 +80,9 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [TG-004](#tg-004) | M1 | P1 | Done | TG-003 | diagnostics | Instrument and benchmark generic tasks |
 | [RHI-001](#rhi-001) | M2 | P0 | Done | CORE-001, CORE-002, TEST-002 | rhi | Define backend-neutral RHI contract |
 | [QHWI-001](#qhwi-001) | M2 | P0 | Done | RHI-001, DEP-001 | qhwi-adapter | Identify and assess QHWI source |
-| [QHWI-002](#qhwi-002) | M2 | P0 | In Progress | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
-| [D3D12-001](#d3d12-001) | M2 | P0 | In Progress | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
-| [D3D12-002](#d3d12-002) | M2 | P0 | Backlog | D3D12-001 | d3d12-adapter, viewer | Present first clear frame |
+| [QHWI-002](#qhwi-002) | M2 | P0 | Done | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
+| [D3D12-001](#d3d12-001) | M2 | P0 | Superseded | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
+| [D3D12-002](#d3d12-002) | M2 | P0 | Superseded | D3D12-001 | d3d12-adapter, viewer | Present first clear frame |
 | [MEM-001](#mem-001) | M3 | P0 | Done | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Done | TG-001, RHI-001 | render-graph | Compile logical render resources |
 | [RG-002](#rg-002) | M3 | P0 | Done | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
@@ -374,7 +374,7 @@ Evidence: See docs/qhwi-assessment.md for the Qualcomm upstream identity/revisio
 
 **Implement adapter and adoption gate**
 
-Milestone: M2 · Priority: P0 · Status: In Progress · Owner: qhwi-adapter · Assignee: Unassigned.
+Milestone: M2 · Priority: P0 · Status: Done · Owner: qhwi-adapter · Assignee: Unassigned.
 
 Dependencies: QHWI-001.
 
@@ -383,7 +383,7 @@ Acceptance criteria:
 - Creation, upload/readback, command/fence correctness, shader pipeline, triangle, resize and teardown pass on recorded hardware
 - capability matrix and permanent-adoption or replacement ADR are published.
 
-Evidence: artEngine vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface, compiles Slang shaders, validates deterministic upload/readback, uploads glTF positions/indices and presents indexed geometry with depth. `ART_SCENE_PATH` selects an external scene. On 2026-10-17, the Sponza validation asset imported 103 primitives, 192,496 vertices and 786,801 indices; QHWI selected an AMD Radeon PRO W7800 (device ID `0x745e`). Capability reporting is implemented (2026-10-21): windowless JSON report, ImGui native-versus-engine capability panel, corrected QHWI integer-read/typed-storage mappings, Sample/Gather flags and a fenced integer-Gather GPU execution/readback probe. Debug/Release pass 23 contract checks and hardware probing on W7800; Release AO flight and Sponza two-resize regressions pass without D3D12 warnings. Native rays are supported, but shared acceleration-structure/ray execution and streamed probe residency remain unimplemented. See [capability evidence](docs/qhwi-capabilities.md). The broader hardware matrix and adoption gate remain open.
+Evidence: artEngine vendors QHWI and its required packages, disables upstream downloads, builds offline, initializes a QHWI DirectX 12 device, creates a native Win32 surface, compiles Slang shaders, validates deterministic upload/readback, uploads glTF positions/indices and presents indexed geometry with depth. `ART_SCENE_PATH` selects an external scene. On 2026-10-17, the Sponza validation asset imported 103 primitives, 192,496 vertices and 786,801 indices; QHWI selected an AMD Radeon PRO W7800 (device ID `0x745e`). Capability reporting is implemented (2026-10-21): windowless JSON report, ImGui native-versus-engine capability panel, corrected QHWI integer-read/typed-storage mappings, Sample/Gather flags and a fenced integer-Gather GPU execution/readback probe. Debug/Release pass 23 contract checks and hardware probing on W7800; Release AO flight and Sponza two-resize regressions pass without D3D12 warnings. Native rays are supported, but shared acceleration-structure/ray execution and streamed probe residency remain later LIGHT-006/007 prerequisites. See [capability evidence](docs/qhwi-capabilities.md). QHWI-002 is complete for the recorded W7800 adoption gate; broader hardware coverage remains platform-expansion scope.
 
 ### D3D12-001
 

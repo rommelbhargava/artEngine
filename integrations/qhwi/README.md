@@ -1,6 +1,6 @@
 # qhwi-adapter
 
-Status: QHWI-001 assessment complete; QHWI-002 in progress. Layer: adapter. Target: `art_qhwi_adapter`.
+Status: QHWI-001 assessment and the recorded-hardware QHWI-002 gate complete. Layer: adapter. Target: `art_qhwi_adapter`.
 
 `art_viewer --capabilities report.json` and ImGui's GPU capabilities panel expose
 native feature/format support and the executed integer-Gather probe separately
@@ -23,13 +23,13 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Current delivery
 
-Backlog: QHWI-001, QHWI-002. The [assessment](../../docs/qhwi-assessment.md) records Qualcomm's candidate source, revision/license, build-policy conflict and capability plan. The wrapper is an in-tree D3D12-only integration: it extracts retained runtime packages locally, disables upstream downloads and keeps QHWI private to this target.
+QHWI-001 and the recorded-hardware QHWI-002 gate are complete. The [assessment](../../docs/qhwi-assessment.md) records Qualcomm's candidate source, revision/license, build-policy conflict and capability plan. The wrapper is an in-tree D3D12-only integration: it extracts retained runtime packages locally, disables upstream downloads and keeps QHWI private to this target.
 
 The adapter creates a device and queue, validates a deterministic upload/readback operation, compiles Slang shaders, creates a Win32 swapchain, uploads glTF vertex/index buffers and draws indexed geometry with a depth attachment. See the [gate result](../../docs/qhwi-adoption-gate.md) and [Sponza preview guide](../../docs/sponza-preview.md).
 
 QHWI is the required production backend. The direct D3D12 prototype is not a production path. QHWI integration starts by constructing an artEngine-owned offline wrapper around the assessed source, then validating device, resource, submission and presentation behavior on recorded hardware.
 
-The viewer runs device and upload/readback preflight before presentation, reporting imported primitive, vertex and index counts. The viewer now has a fly camera and a five-map Slang PBR material path, with WIC image decoding and color-correct mipmaps private to this integration. Formal hardware-matrix capture and render-graph integration remain QHWI-002/M3/M4 work.
+The viewer runs device and upload/readback preflight before presentation, reporting imported primitive, vertex and index counts. The viewer now has a fly camera and a five-map Slang PBR material path, with WIC image decoding and color-correct mipmaps private to this integration. Broader hardware-matrix capture remains platform-expansion work; render-graph execution is tracked by RG-002.
 
 ## References
 

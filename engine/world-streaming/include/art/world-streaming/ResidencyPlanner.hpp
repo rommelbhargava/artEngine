@@ -21,6 +21,7 @@ struct ResidencyPlan {
     std::vector<CellCoord> evictions;
     std::vector<CellCoord> missing;
     std::vector<CellCoord> cancelled;
+    std::vector<CellCoord> unavailable;
 };
 struct ResidencyConfig {
     std::int32_t radius=1;
@@ -31,7 +32,8 @@ struct ResidencyConfig {
 
 inline ResidencyPlan PlanResidency(CellCoord center,std::set<CellCoord> loaded,
                                    const ResidencyConfig& config={},
-                                   const std::set<CellCoord>& cancelled={}) {
+                                   const std::set<CellCoord>& cancelled={},
+                                   const std::set<CellCoord>& catalog={}) {
     ResidencyPlan result;
     if(config.radius<0||!config.max_resident)return result;
     std::vector<CellRequest> desired;
@@ -45,6 +47,7 @@ inline ResidencyPlan PlanResidency(CellCoord center,std::set<CellCoord> loaded,
     std::set<CellCoord> wanted;for(const auto& request:desired)wanted.insert(request.cell);
     for(const auto& request:desired)if(!loaded.contains(request.cell)) {
         if(cancelled.contains(request.cell)){result.cancelled.push_back(request.cell);continue;}
+        if(!catalog.empty()&&!catalog.contains(request.cell)){result.unavailable.push_back(request.cell);continue;}
         if(result.loads.size()<config.max_loads_per_update)result.loads.push_back(request);
         else result.missing.push_back(request.cell);
     }

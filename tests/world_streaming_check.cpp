@@ -12,5 +12,7 @@ int main() {
     assert(bounded.loads.size()<=1&&bounded.evictions.size()<=1);
     const auto cancelled=PlanResidency({0,0,0},{},ResidencyConfig{1,64,64,64},{{0,0,0}});
     assert(cancelled.loads.size()==26&&cancelled.cancelled.size()==1);
+    const auto catalog=PlanResidency({0,0,0},{},ResidencyConfig{1,64,64,64},{},{{0,0,0}});
+    assert(catalog.loads.size()==1&&catalog.unavailable.size()==26);
     return 0;
 }

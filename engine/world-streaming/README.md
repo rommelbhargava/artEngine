@@ -21,7 +21,8 @@ Dependencies listed here are permissions, not requirements to link everything. P
 STREAM-001 now provides a deterministic, backend-neutral residency planner. It
 selects the nearest cells around a camera cell, bounds loads and evictions per
 update, reports deferred cells as missing work, and filters explicitly cancelled
-requests. Asset loading tokens and GPU residency remain integration work.
+requests. A supplied cell catalog reports unavailable cells separately from
+budget-deferred work. Asset loading tokens and GPU residency remain integration work.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

@@ -90,8 +90,11 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     }
     ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
     if(ImGui::CollapsingHeader("Ambient occlusion",ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextUnformatted("Screen-space SSAO/GTAO is temporarily disabled.");
-        ImGui::TextWrapped("glTF material occlusion remains active. The shared depth path will return after its GPU lifetime is repaired.");
+        ImGui::Combo("AO method",&lighting.ao_mode,"Off\0SSAO\0GTAO (Intel XeGTAO)\0");
+        ImGui::SliderFloat("AO radius",&lighting.ao_radius,.001f,.3f,"%.3f scene units");
+        ImGui::SliderFloat("AO strength",&lighting.ao_strength,0.f,3.f);
+        ImGui::Combo("AO display",&lighting.ao_debug,"Shaded\0AO only\0Linear depth\0");
+        ImGui::TextWrapped("AO affects indirect light. Use AO only to inspect contact occlusion. Depth is shared with the camera prepass.");
     }
     ImGui::Text("%.1f FPS | %.2f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
     ImGui::PlotLines("Frame ms",history_.data(),int(history_.size()),int(cursor_),nullptr,0,50,ImVec2(0,80*dpi_));

@@ -4,8 +4,7 @@
 #include <cmath>
 namespace art::qhwi_adapter {
 struct LightingControls {
-    int ao_mode=2,ao_debug=0; // Off, SSAO, XeGTAO; shaded, AO only, linear depth.
-    bool ao_temporal=true;
+    int ao_mode=1,ao_debug=0; // Off, SSAO, GTAO; shaded, AO only, linear depth.
     float ao_radius=.06f,ao_strength=1.f;
     bool shadows=true,local_points=true,local_spots=true,clustered=false;
     bool cluster_available=false;

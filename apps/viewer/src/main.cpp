@@ -73,9 +73,8 @@ std::vector<art::qhwi_adapter::PbrLocalLight> AuthoredLights(const art::import::
         light.inner_angle = authored.inner_angle;
         light.outer_angle = authored.outer_angle;
         light.min_distance = 0.05f;
-        if (light.type == LocalLightType::Spot && light.outer_angle <= light.inner_angle) {
+        if (light.type == LocalLightType::Spot && light.outer_angle <= light.inner_angle)
             light.outer_angle = std::min(1.56f, light.inner_angle + 0.01f);
-        }
         source.push_back(light);
     }
     if (source.empty()) return PreviewLights(false);
@@ -108,12 +107,12 @@ int main() {
     if(scene_path&&std::filesystem::is_directory(scene_path)) {
         auto scene=art::viewer::LoadMultipartScene(scene_path);
         if(!scene){std::cerr<<"Multipart load failed: "<<scene.GetError().message<<"\n";return 1;}
-        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
+        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
         if(!plan)return 1;
         std::cout<<art::render_graph::Describe(plan.Value());
         std::vector<art::qhwi_adapter::PbrFramePass> passes;
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
-            art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
+            art::qhwi_adapter::PbrFramePass::DirectionalShadow:pass.name=="Depth prepass"?art::qhwi_adapter::PbrFramePass::DepthPrepass:pass.name=="Ambient occlusion"?art::qhwi_adapter::PbrFramePass::AmbientOcclusion:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
             scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
@@ -160,12 +159,12 @@ int main() {
             pbr.insert(pbr.end(), {static_cast<float>(primitive.alpha_mode), primitive.alpha_cutoff});
         }
     }
-    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
+    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
     if(!lighting) {std::cerr<<"Lighting graph compilation failed\n";return 1;}
     std::cout<<art::render_graph::Describe(lighting.Value());
     std::vector<art::qhwi_adapter::PbrFramePass> passes;
     for(const auto& pass:lighting.Value().passes)
-        passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
+        passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:pass.name=="Depth prepass"?art::qhwi_adapter::PbrFramePass::DepthPrepass:pass.name=="Ambient occlusion"?art::qhwi_adapter::PbrFramePass::AmbientOcclusion:art::qhwi_adapter::PbrFramePass::Scene);
     const auto authoredLights = AuthoredLights(imported.Value());
     std::cout << "glTF punctual lights: " << imported.Value().lights.size()
               << " (rendered " << authoredLights.size() << ")\n";

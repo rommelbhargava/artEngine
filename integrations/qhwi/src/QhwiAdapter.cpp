@@ -205,9 +205,12 @@ bool RunGeometry(std::span<const float> positions,
     auto pixelShader = device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"), pixelDxil.data(), pixelDxil.size());
     const bool hideOverlay=EnvironmentEnabled("ART_VIEWER_HIDE_UI");
     LightingControls lighting;
-    if(const char* ao=std::getenv("ART_AO");ao&&std::strcmp(ao,"off")!=0&&std::strcmp(ao,"0")!=0)
-        std::cerr<<"Screen-space AO is disabled in this build; using material occlusion only\n";
-    lighting.ao_mode=0;
+    if(const char* ao=std::getenv("ART_AO")) {
+        if(std::strcmp(ao,"off")==0||std::strcmp(ao,"0")==0)lighting.ao_mode=0;
+        else if(std::strcmp(ao,"gtao")==0)lighting.ao_mode=2;
+        else if(std::strcmp(ao,"ssao")!=0){std::cerr<<"ART_AO must be off, ssao or gtao\n";return false;}
+    }
+    if(const char* debug=std::getenv("ART_AO_DEBUG"))lighting.ao_debug=std::strcmp(debug,"depth")==0?2:std::strcmp(debug,"ao")==0?1:0;
     lighting.cascades=bool(shadowPlanner);
     if(const char* v=std::getenv("ART_SHADOW_CACHE"))lighting.shadow_cache=std::strcmp(v,"0")!=0;
     if(const char* v=std::getenv("ART_SHADOW_CULLING"))lighting.caster_culling=std::strcmp(v,"0")!=0;
@@ -215,6 +218,8 @@ bool RunGeometry(std::span<const float> positions,
     lighting.ibl=hasEnvironment;
     if(const char* setting=std::getenv("ART_IBL"))lighting.ibl=hasEnvironment&&std::strcmp(setting,"0")!=0;
     auto setting=[](const char* name,float fallback,float lo,float hi){const char* v=std::getenv(name);if(!v)return fallback;char* end=nullptr;float f=std::strtof(v,&end);return end!=v&&*end==0&&std::isfinite(f)?std::clamp(f,lo,hi):fallback;};
+    lighting.ao_radius=setting("ART_AO_RADIUS",lighting.ao_radius,.001f,.3f);
+    lighting.ao_strength=setting("ART_AO_STRENGTH",lighting.ao_strength,0,3);
     lighting.environment_rotation=setting("ART_ENVIRONMENT_ROTATION",0,-180,180);
     lighting.environment_exposure=setting("ART_ENVIRONMENT_EXPOSURE",0,-10,10);
     lighting.intensity=setting("ART_SUN_INTENSITY",lighting.intensity,0,10);
@@ -346,9 +351,15 @@ bool RunGeometry(std::span<const float> positions,
     }
 
     if(pbr&&!instances.empty()) {sceneMinimum={-0.5f,-0.5f,-0.5f};sceneMaximum={0.5f,0.5f,0.5f};}
+    std::array<qre::RefCountPtr<qhwi::Buffer>,2> cameraBuffers;
+    if(pbr)for(auto& buffer:cameraBuffers) {
+        buffer=device->createBuffer(qhwi::BufferDesc().setName("frame_camera_constants").setHeapType(qhwi::HeapType::eUpload)
+            .setUsage(qhwi::BufferUsage_ConstantBuffer).setSize(256).setAutomaticBarriers(true));
+        if(!buffer)return false;
+    }
     qre::RefCountPtr<qhwi::DescriptorSetLayout> materialLayout;
     qhwi::PipelineLayoutDesc layoutDescription;
-    if (fly) layoutDescription.addPushConstantRange({.shaderRegister=0, .registerSpace=0,
+    if (fly&&!pbr) layoutDescription.addPushConstantRange({.shaderRegister=0, .registerSpace=0,
         .shaderStages=static_cast<qhwi::ShaderStageMask>(pbr ? (qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel) : qhwi::ShaderStage_Vertex), .offset=0, .size=64});
     if(pbr) layoutDescription.addPushConstantRange({.shaderRegister=1,.registerSpace=0,
         .shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.offset=0,.size=80});
@@ -356,9 +367,11 @@ bool RunGeometry(std::span<const float> positions,
     if (pbr) {
         qhwi::DescriptorSetLayoutDesc description;
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
-        // 48 root-constant DWORDs + 14 descriptor tables + one root CBV = 64.
+        // Camera b0 is a CBV: leaves room below D3D12's 64-DWORD root budget
+        // for shared linear depth without sacrificing the cluster-list binding.
         for(unsigned slot=10;slot<13;++slot)description.addTexture(slot,qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
+        description.addTexture(13,qhwi::ShaderStage_Pixel).addTexture(14,qhwi::ShaderStage_Pixel).addConstantBuffer(0,qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel);
         description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex).addStructuredBuffer(8,qhwi::ShaderStage_Pixel).addStructuredBuffer(9,qhwi::ShaderStage_Pixel).addConstantBuffer(3,qhwi::ShaderStage_Pixel);
         materialLayout = device->createDescriptorSetLayout(description);
         if (!materialLayout) return false;
@@ -379,7 +392,7 @@ bool RunGeometry(std::span<const float> positions,
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
         .setRasterizerState({.cullMode = qhwi::CullMode::eNone})
-        .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = true})
+        .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = !pbr,.depthCompareOp=qhwi::CompareOp::eLessEqual})
         // QHWI's D3D12 swapchain currently exposes UNORM render targets.
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm})
         .setDepthStencilFormat(qhwi::Format::eD32Float);
@@ -391,14 +404,14 @@ bool RunGeometry(std::span<const float> positions,
             .srcColorBlendFactor=qhwi::BlendFactor::eSrcAlpha, .dstColorBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha,
             .colorBlendOp=qhwi::BlendOp::eAdd, .srcAlphaBlendFactor=qhwi::BlendFactor::eOne,
             .dstAlphaBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha});
-        pipelineDescription.setBlendState(blend).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=false});
+        pipelineDescription.setBlendState(blend).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=false,.depthCompareOp=qhwi::CompareOp::eLessEqual});
         blendedPipeline = device->createGraphicsPipeline(pipelineDescription);
         if (!blendedPipeline) return false;
         // glTF front faces are counter-clockwise. The view uses a reflected Z
         // axis; the projection's viewport convention restores screen winding.
         pipelineDescription.setRasterizerState({.cullMode=qhwi::CullMode::eBack,.frontFaceCounterClockwise=true});
         culledBlendedPipeline=device->createGraphicsPipeline(pipelineDescription);
-        pipelineDescription.setBlendState({}).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true});
+        pipelineDescription.setBlendState({}).setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=false,.depthCompareOp=qhwi::CompareOp::eLessEqual});
         culledPipeline=device->createGraphicsPipeline(pipelineDescription);
         if (!culledPipeline || !culledBlendedPipeline) return false;
     }
@@ -429,6 +442,31 @@ bool RunGeometry(std::span<const float> positions,
         shadowCulledPipeline=device->createGraphicsPipeline(desc);
         if(!shadowPipeline||!shadowCulledPipeline)return false;
     }
+    // Shared camera depth: a minimal layout never binds the output as an SRV.
+    qre::RefCountPtr<qhwi::PipelineLayout> depthLayout;
+    qre::RefCountPtr<qhwi::GraphicsPipeline> depthPipeline,depthCulledPipeline;
+    const auto requiredDepthAoSupport=qhwi::FormatSupport_ColorAttachment|qhwi::FormatSupport_SampledImage|qhwi::FormatSupport_StorageImage;
+    if(pbr&&(device->queryFormatSupport(qhwi::Format::eR32Float)&requiredDepthAoSupport)!=requiredDepthAoSupport) {
+        std::cerr<<"Shared depth/AO requires R32Float color, sampled and storage texture support\n";return false;
+    }
+    if(pbr) {
+        depthLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(shadowMaterialLayout.Get())
+            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=64})
+            .addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=48}));
+        const auto vs=readShader("depth_prepass_vs.dxil"),ps=readShader("depth_prepass_ps.dxil");
+        if(!depthLayout||vs.empty()||ps.empty())return false;
+        auto dvs=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
+        auto dps=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"),ps.data(),ps.size());
+        auto desc=qhwi::GraphicsPipelineDesc().setLayout(depthLayout).setVertexShader(dvs).setPixelShader(dps)
+            .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
+            .setRasterizerState({.cullMode=qhwi::CullMode::eNone})
+            .setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true})
+            .setColorAttachmentFormats({qhwi::Format::eR32Float}).setDepthStencilFormat(qhwi::Format::eD32Float);
+        depthPipeline=device->createGraphicsPipeline(desc);
+        desc.setRasterizerState({.cullMode=qhwi::CullMode::eBack,.frontFaceCounterClockwise=true});
+        depthCulledPipeline=device->createGraphicsPipeline(desc);
+        if(!depthPipeline||!depthCulledPipeline)return false;
+    }
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
@@ -443,11 +481,48 @@ bool RunGeometry(std::span<const float> positions,
     };
     auto depthTexture = createDepthTexture(initialWidth, initialHeight);
     if (!depthTexture) return false;
+    auto createLinearDepth=[&](UINT width,UINT height) {
+        return device->createTexture(qhwi::TextureDesc().setName("scene_linear_depth").setWidth(width).setHeight(height)
+            .setFormat(qhwi::Format::eR32Float).setUsage(qhwi::TextureUsage_ColorAttachment|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
+    };
+    auto linearDepth=pbr?createLinearDepth(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    if(pbr&&!linearDepth)return false;
+    auto createAo=[&](UINT width,UINT height) {
+        return device->createTexture(qhwi::TextureDesc().setName("ambient_occlusion").setWidth(width).setHeight(height)
+            .setFormat(qhwi::Format::eR32Float).setUsage(qhwi::TextureUsage_Storage|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
+    };
+    auto aoTexture=pbr?createAo(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    qre::RefCountPtr<qhwi::PipelineLayout> aoLayout;
+    qre::RefCountPtr<qhwi::ComputePipeline> aoPipeline;
+    qre::RefCountPtr<qhwi::DescriptorSetLayout> aoBindings;
+    std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2> aoSets;
+    auto updateAoDescriptors=[&]() {
+        for(unsigned slot=0;slot<2;++slot) {
+            aoSets[slot]=device->createDescriptorSet(qhwi::DescriptorSetDesc(aoBindings.Get())
+                .addTexture(13,linearDepth.Get()).addStorageImage(0,aoTexture.Get()).addConstantBuffer(3,localConstantBuffers[slot].Get()));
+            if(!aoSets[slot])return false;
+        }
+        return true;
+    };
+    if(pbr) {
+        if(!aoTexture)return false;
+        aoBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(13,qhwi::ShaderStage_Compute)
+            .addStorageImage(0,qhwi::ShaderStage_Compute).addConstantBuffer(3,qhwi::ShaderStage_Compute));
+        if(!aoBindings)return false;
+        aoLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(aoBindings.Get())
+            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Compute,.size=64}));
+        const auto bytes=readShader("ao.dxil");if(bytes.empty()||!aoLayout)return false;
+        auto shader=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eCompute).setEntryPointName("computeMain"),bytes.data(),bytes.size());
+        if(!shader)return false;
+        aoPipeline=device->createComputePipeline(qhwi::ComputePipelineDesc().setName("ambient_occlusion").setLayout(aoLayout.Get()).setComputeShader(shader.Get()));
+        if(!aoPipeline||!updateAoDescriptors())return false;
+    }
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
     using FrameMaterialSets=std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2>;
     std::vector<FrameMaterialSets> materialSets;
     std::vector<FrameMaterialSets> shadowMaterialSets;
+    std::vector<FrameMaterialSets> depthMaterialSets;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
     auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
         .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
@@ -485,6 +560,7 @@ bool RunGeometry(std::span<const float> positions,
         std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
         std::map<std::array<qhwi::Texture*,5>,FrameMaterialSets> descriptorCache;
         std::map<qhwi::Texture*,FrameMaterialSets> casterDescriptorCache;
+        std::map<qhwi::Texture*,FrameMaterialSets> depthDescriptorCache;
         for (const auto& draw : pbrDraws) {
             if(materialSets.size()%64==0) {
                 MSG pending{};
@@ -541,6 +617,7 @@ bool RunGeometry(std::span<const float> positions,
                 if(slot==0)shadowSet.addTexture(0,found->second.Get());
             }
             set.addSampler(0,sampler.Get());
+            set.addTexture(13,aoTexture.Get()).addTexture(14,linearDepth.Get());
             set.addTexture(5,shadowTexture.Get());
             for(unsigned i=0;i<3;++i)set.addTexture(10+i,environmentTextures[i].Get());
             set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
@@ -550,6 +627,7 @@ bool RunGeometry(std::span<const float> positions,
                 FrameMaterialSets descriptors;
                 for(std::size_t slot=0;slot<descriptors.size();++slot) {
                     auto frameSet=set;
+                    frameSet.addConstantBuffer(0,cameraBuffers[slot].Get());
                     frameSet.addStructuredBuffer(9,clusterBuffers[slot].Get(),sizeof(std::uint32_t));
                     frameSet.addConstantBuffer(3,localConstantBuffers[slot].Get());
                     frameSet.addStructuredBuffer(7,visibleIdBuffers[slot].Get(),sizeof(std::uint32_t));
@@ -561,6 +639,15 @@ bool RunGeometry(std::span<const float> positions,
             materialSets.push_back(existing->second);
             shadowSet.addSampler(0,sampler.Get());
             shadowSet.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
+
+            auto depthExisting=depthDescriptorCache.find(textureKey[0]);
+            if(depthExisting==depthDescriptorCache.end()) {
+                FrameMaterialSets descriptors;
+                for(unsigned slot=0;slot<2;++slot){auto frameSet=shadowSet;frameSet.addStructuredBuffer(7,visibleIdBuffers[slot].Get(),sizeof(std::uint32_t));
+                    descriptors[slot]=device->createDescriptorSet(frameSet);if(!descriptors[slot])return false;}
+                depthExisting=depthDescriptorCache.emplace(textureKey[0],std::move(descriptors)).first;
+            }
+            depthMaterialSets.push_back(depthExisting->second);
 
             auto caster=casterDescriptorCache.find(textureKey[0]);
             if(caster==casterDescriptorCache.end()) {
@@ -582,6 +669,8 @@ bool RunGeometry(std::span<const float> positions,
     const auto* vsyncText=std::getenv("ART_VSYNC");
     const bool vsync=vsyncText && vsyncText[0] && std::strcmp(vsyncText,"0")!=0;
     std::cout<<"Presentation: VSync "<<(vsync?"ON":"OFF (uncapped)")<<"\n";
+    if(pbr)std::cout<<"Shared depth prepass: D32 + sampled linear R32; AO="<<(lighting.ao_mode==0?"Off":lighting.ao_mode==1?"SSAO":"GTAO")
+        <<", radius="<<lighting.ao_radius<<", strength="<<lighting.ao_strength<<"\n";
     auto swapchainDescription = qhwi::ext::SwapchainDesc()
         .setNumImages(2)
         .setName("artEngine_qhwi_swapchain")
@@ -674,6 +763,10 @@ bool RunGeometry(std::span<const float> positions,
     if(capturePath&&!capturePath[0])capturePath=nullptr;
     qre::RefCountPtr<qhwi::Buffer> captureBuffer;
     unsigned captureWidth=0,captureHeight=0,capturePitch=0;
+    const bool aoSelfTest=pbr&&EnvironmentEnabled("ART_AO_SELF_TEST");
+    struct AoReadback {qre::RefCountPtr<qhwi::Buffer> buffer;unsigned width=0,height=0,pitch=0;};
+    std::array<AoReadback,4> aoReadbacks;
+    AoReadback depthReadback;
     // Cache exact mesh-local bounds once, then transform them per primitive instance.
     std::map<std::pair<std::uint32_t,std::uint32_t>,VisibilityBounds> localBoundsCache;
     std::vector<VisibilityBounds> instanceBounds;
@@ -779,10 +872,17 @@ bool RunGeometry(std::span<const float> positions,
             device->setWindowSurface(surface);
             swapchain->resize(surface);
             depthTexture = createDepthTexture(pendingWidth, pendingHeight);
-            if (!depthTexture) {
+            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);}
+            if (!depthTexture||(pbr&&(!linearDepth||!aoTexture))) {
                 DestroyWindow(window);
                 return false;
             }
+            if(pbr)for(auto& sets:materialSets)for(auto& set:sets) {
+                qhwi::DescriptorTextureInfo info{};info.texture=linearDepth.Get();
+                device->updateDescriptorSet(set.Get(),&info,qhwi::DescriptorType::eTexture,14,0,1);
+                info.texture=aoTexture.Get();device->updateDescriptorSet(set.Get(),&info,qhwi::DescriptorType::eTexture,13,0,1);
+            }
+            if(pbr&&!updateAoDescriptors())return false;
         }
         if(IsIconic(window)) {
             camera.Update({.focused=false},0);
@@ -803,8 +903,6 @@ bool RunGeometry(std::span<const float> positions,
 #endif
                 if(!lockCamera)camera.Update(input,step);
             }
-            // Exercise the same camera path as raw mouse look without requiring
-            // desktop input. This catches rotation-sensitive GPU regressions.
             if(cameraRotationSelfTest&&fly) {
                 if(measuredFrames==20)camera.yaw=1.57079632679f;
                 if(measuredFrames==40)camera.yaw=3.14159265359f;
@@ -927,6 +1025,10 @@ bool RunGeometry(std::span<const float> positions,
                 lighting.azimuth=measuredFrames<30?35.f:110.f;
             }
             if(cascadeSelfTest&&measuredFrames==24)lighting.azimuth+=25;
+            if(aoSelfTest) {
+                const unsigned phase=std::min(3u,unsigned(measuredFrames/12));
+                lighting.ao_mode=phase==3?1:int(phase);lighting.ao_strength=phase==3?0.f:1.f;
+            }
             auto lightConstants=BuildDirectionalConstants(sceneMinimum,sceneMaximum,lighting);
             PbrShadowPlan cascadePlan;
             const std::array<float,3> sun{lightConstants[12],lightConstants[13],lightConstants[14]};
@@ -941,7 +1043,7 @@ bool RunGeometry(std::span<const float> positions,
             if(casterMoved&&!reuseShadow&&shadowCache.Reusable(cascadePlan,sun,casterRevision-1))++casterOnlyInvalidations;
             bool atlasRendered=false;
             lighting.shadow_cache_hit=lighting.shadows&&reuseShadow;
-            std::array<float,60> localConstants{};
+            std::array<float,64> localConstants{};
             const std::array<float,16> baseLocalConstants{
                 static_cast<float>(localLights.size()),lighting.local_points?1.f:0.f,lighting.local_spots?1.f:0.f,lighting.local_gain,
                 float(pendingWidth),float(pendingHeight),cameraConstants[7],20.f,
@@ -952,12 +1054,17 @@ bool RunGeometry(std::span<const float> positions,
             if(shadowPlanner){for(unsigned c=1;c<4;++c)std::copy(cascadePlan.rows[c].begin(),cascadePlan.rows[c].end(),localConstants.begin()+16+(c-1)*12);
                 std::copy(cascadePlan.splits.begin(),cascadePlan.splits.end(),localConstants.begin()+52);
                 localConstants[56]=4;localConstants[57]=lighting.cascade_blend;localConstants[58]=lighting.cascade_debug?1.f:0.f;localConstants[59]=cameraConstants[7];}
+            localConstants[60]=float(lighting.ao_mode);localConstants[61]=lighting.ao_radius;
+            localConstants[62]=lighting.ao_strength;localConstants[63]=float(lighting.ao_debug);
             if(pbr) {
                 // Upload memory is mapped only after this frame slot's fence.
                 void* mapped=localConstantBuffers[frameSlot]->map(0,sizeof(localConstants));
                 if(!mapped)return false;
                 std::memcpy(mapped,localConstants.data(),sizeof(localConstants));
                 localConstantBuffers[frameSlot]->unmap();
+                void* cameraMapped=cameraBuffers[frameSlot]->map(0,sizeof(cameraConstants));
+                if(!cameraMapped)return false;
+                std::memcpy(cameraMapped,cameraConstants.data(),sizeof(cameraConstants));cameraBuffers[frameSlot]->unmap();
             }
             clusterSubmitted[frameSlot]=false;
             const auto assignClusters=[&]() {
@@ -1050,11 +1157,51 @@ bool RunGeometry(std::span<const float> positions,
                     shadowSubmitted[frameSlot]=true;
                 }
             };
-            const auto renderScene=[&]() {
+            bool depthRecorded=false,aoRecorded=false;
+            const auto renderDepth=[&]() {
+            if(depthRecorded)return;
+            depthRecorded=true;
             if(gpuQueries[frameSlot]) {
                 frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
                 frameCommandList->beginTimerQuery(gpuQueries[frameSlot].Get());
             }
+            if(pbr) {
+                qhwi::ColorAttachmentDescription linearAttachment{.loadOp=qhwi::AttachmentLoadOp::eClear,.storeOp=qhwi::AttachmentStoreOp::eStore};
+                linearAttachment.setTexture(linearDepth.Get()).setClearValue({.rgba={20,0,0,0}});
+                qhwi::DepthStencilAttachmentDescription sharedDepth;
+                sharedDepth.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
+                    .setDepthStoreOp(qhwi::AttachmentStoreOp::eStore).setClearValue({.depth=1});
+                frameCommandList->beginRenderPass(1,&linearAttachment,&sharedDepth);
+                frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
+                frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
+                frameCommandList->bindVertexBuffer(vertexBuffer.Get(),0,0,gpuStride);frameCommandList->bindIndexBuffer(indexBuffer.Get());
+                frameCommandList->bindGraphicsPipeline(depthPipeline.Get());
+                frameCommandList->pushGraphicsConstants(depthLayout.Get(),cameraConstants.data());
+                for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
+                    const auto& material=pbrDraws[draw];const auto& visible=visibleRanges[draw];
+                    if(material.alpha_blend||!visible.count)continue;
+                    frameCommandList->bindGraphicsPipeline(material.double_sided?depthPipeline.Get():depthCulledPipeline.Get());
+                    frameCommandList->bindGraphicsDescriptorSet(depthMaterialSets[draw][frameSlot].Get());
+                    auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
+                    frameCommandList->pushGraphicsConstants(depthLayout.Get(),constants.data(),1);
+                    frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
+                }
+                frameCommandList->endRenderPass();
+            }
+            };
+            const auto renderAo=[&]() {
+            if(aoRecorded||!pbr)return;
+            aoRecorded=true;
+            if(!depthRecorded)renderDepth();
+            frameCommandList->beginComputePass();frameCommandList->bindComputePipeline(aoPipeline.Get());
+            frameCommandList->bindComputeDescriptorSet(aoSets[frameSlot].Get());
+            frameCommandList->pushComputeConstants(aoLayout.Get(),cameraConstants.data());
+            frameCommandList->dispatch((pendingWidth+7)/8,(pendingHeight+7)/8,1,8,8,1);
+            frameCommandList->endComputePass();
+            };
+            const auto renderScene=[&]() {
+            if(!depthRecorded)renderDepth();
+            if(!aoRecorded)renderAo();
             {
 #ifdef ART_VIEWER_TRACY
             QHWI_GPU_ZONE_SCOPED(queue.Get(),frameCommandList.Get(),"PBR scene + Dear ImGui");
@@ -1065,7 +1212,7 @@ bool RunGeometry(std::span<const float> positions,
             frameAttachment.setTexture(swapchain->getCurrentImage());
             frameAttachment.setClearValue({.rgba = {0.025f, 0.03f, 0.04f, 1.0f}});
             qhwi::DepthStencilAttachmentDescription frameDepthAttachment;
-            frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(qhwi::AttachmentLoadOp::eClear)
+            frameDepthAttachment.setTexture(depthTexture.Get()).setDepthLoadOp(pbr?qhwi::AttachmentLoadOp::eLoad:qhwi::AttachmentLoadOp::eClear)
                 .setDepthStoreOp(qhwi::AttachmentStoreOp::eDontCare).setClearValue({.depth = 1.0f});
             frameCommandList->beginRenderPass(1, &frameAttachment, &frameDepthAttachment);
             frameCommandList->setViewport({.w = static_cast<float>(pendingWidth),
@@ -1074,9 +1221,9 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->bindVertexBuffer(vertexBuffer.Get(), 0, 0, gpuStride);
             frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
-            if (fly) frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
+            if (fly&&!pbr) frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
             if(pbr) {
-                frameCommandList->pushGraphicsConstants(layout.Get(),lightConstants.data(),1);
+                frameCommandList->pushGraphicsConstants(layout.Get(),lightConstants.data(),0);
             }
             if (pbr) {
                 for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
@@ -1098,7 +1245,7 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
                     auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
                     constants[11]=std::bit_cast<float>(selectedInstance);
-                    frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),2);
+                    frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),1);
                     frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
@@ -1119,12 +1266,14 @@ bool RunGeometry(std::span<const float> positions,
 #endif
                 BorrowedCommands recording(*frameCommandList.Get(),
                     {localLightBuffer.Get(),localConstantBuffers[frameSlot].Get(),clusterBuffers[frameSlot].Get()},
-                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get()});
+                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get(),linearDepth.Get(),aoTexture.Get()});
                 const PbrFrameResources resources{recording.Buffer(0),recording.Buffer(1),recording.Buffer(2),
-                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)}};
+                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)},recording.Texture(6),recording.Texture(7)};
                 const auto result=graph(recording,resources,[&](PbrFramePass pass)->Result<void> {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
+                    else if(pass==PbrFramePass::DepthPrepass)renderDepth();
+                    else if(pass==PbrFramePass::AmbientOcclusion)renderAo();
                     else if(pass==PbrFramePass::Scene)renderScene();
                     else return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Unknown frame pass"});
                     return Result<void>::Success();
@@ -1139,6 +1288,8 @@ bool RunGeometry(std::span<const float> positions,
                 for(const auto pass:framePasses) {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
+                    else if(pass==PbrFramePass::DepthPrepass)renderDepth();
+                    else if(pass==PbrFramePass::AmbientOcclusion)renderAo();
                     else break;
                 }
                 renderScene();
@@ -1151,6 +1302,19 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->beginTransferPass();
                 frameCommandList->copyTextureToBuffer(captureBuffer.Get(),swapchain->getCurrentImage());
                 frameCommandList->endTransferPass();
+            }
+            if(aoSelfTest&&measuredFrames%12==8&&measuredFrames<48) {
+                const auto readTexture=[&](AoReadback& sample,qhwi::Texture* texture) {
+                    sample.width=pendingWidth;sample.height=pendingHeight;sample.pitch=(pendingWidth*4+255)&~255u;
+                    sample.buffer=device->createBuffer(qhwi::BufferDesc().setHeapType(qhwi::HeapType::eDownload)
+                        .setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(std::size_t(sample.pitch)*sample.height).setAutomaticBarriers(true));
+                    if(!sample.buffer)return false;
+                    frameCommandList->setState(texture,qhwi::TextureState_Transfer_Src);
+                    frameCommandList->beginTransferPass();frameCommandList->copyTextureToBuffer(sample.buffer.Get(),texture);frameCommandList->endTransferPass();
+                    frameCommandList->setState(texture,qhwi::TextureState_PixelShader_Sample);return true;
+                };
+                if(!readTexture(aoReadbacks[measuredFrames/12],aoTexture.Get()))return false;
+                if(measuredFrames==8&&!readTexture(depthReadback,linearDepth.Get()))return false;
             }
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
             frameCommandList->end();
@@ -1188,6 +1352,7 @@ bool RunGeometry(std::span<const float> positions,
 #endif
             frameSlot=(frameSlot+1)%frameFences.size();
             ++measuredFrames; ++titleFrames;
+            if(aoSelfTest&&measuredFrames>=48)running=false;
             if(resizeSelfTest && (measuredFrames==15 || measuredFrames==30)) {
                 const auto target=resizeTargets[measuredFrames==15?0:1];
                 const LONG testWidth=target[0],testHeight=target[1];
@@ -1210,6 +1375,40 @@ bool RunGeometry(std::span<const float> positions,
     auto released=memorySession.Close();
     if(!released){std::cerr<<"Lighting memory release failed: "<<released.GetError().message<<"\n";DestroyWindow(window);return false;}
     queue->waitForIdle();
+    if(aoSelfTest) {
+        std::array<std::vector<float>,4> values;
+        for(unsigned mode=0;mode<4;++mode) {
+            const auto& sample=aoReadbacks[mode];if(!sample.buffer){std::cerr<<"AO self-test ended before all four modes were captured\n";return false;}
+            const auto* mapped=static_cast<const std::byte*>(sample.buffer->map(0,std::size_t(sample.pitch)*sample.height));if(!mapped)return false;
+            float minimum=1,maximum=0;std::size_t occluded=0;
+            values[mode].reserve(std::size_t(sample.width)*sample.height);
+            for(unsigned y=0;y<sample.height;++y)for(unsigned x=0;x<sample.width;++x) {
+                float v;std::memcpy(&v,mapped+std::size_t(y)*sample.pitch+x*4,4);
+                if(!std::isfinite(v)||v<0||v>1){sample.buffer->unmap();std::cerr<<"Invalid AO readback\n";return false;}
+                values[mode].push_back(v);minimum=std::min(minimum,v);maximum=std::max(maximum,v);occluded+=v<.99f;
+            }
+            sample.buffer->unmap();
+            std::cout<<"AO readback "<<mode<<": min="<<minimum<<", max="<<maximum<<", occluded="<<occluded<<"\n";
+            if((mode==0||mode==3)&&minimum!=1){std::cerr<<"Off/zero-strength AO must be exactly neutral\n";return false;}
+            if(EnvironmentEnabled("ART_AO_REQUIRE_OCCLUSION")&&(mode==1||mode==2)&&occluded<16){std::cerr<<"AO did not occlude the test geometry\n";return false;}
+        }
+        if(values[1].size()==values[2].size()&&EnvironmentEnabled("ART_AO_REQUIRE_OCCLUSION")) {
+            std::size_t different=0;for(std::size_t i=0;i<values[1].size();++i)different+=std::abs(values[1][i]-values[2][i])>.01f;
+            if(different<16){std::cerr<<"SSAO/GTAO kernels produced indistinguishable outputs\n";return false;}
+            std::cout<<"SSAO/GTAO differing pixels: "<<different<<"\n";
+        }
+        if(!depthReadback.buffer)return false;
+        const auto* mapped=static_cast<const std::byte*>(depthReadback.buffer->map(0,std::size_t(depthReadback.pitch)*depthReadback.height));if(!mapped)return false;
+        float nearest=20;std::size_t surfaces=0;
+        for(unsigned y=0;y<depthReadback.height;++y)for(unsigned x=0;x<depthReadback.width;++x) {
+            float z;std::memcpy(&z,mapped+std::size_t(y)*depthReadback.pitch+x*4,4);
+            if(!std::isfinite(z)||z<=0||z>20){depthReadback.buffer->unmap();std::cerr<<"Invalid linear view depth\n";return false;}
+            nearest=std::min(nearest,z);surfaces+=z<19.999f;
+        }
+        depthReadback.buffer->unmap();
+        if(!surfaces){std::cerr<<"Depth prepass contains no scene geometry\n";return false;}
+        std::cout<<"Shared linear depth: nearest="<<nearest<<", surface pixels="<<surfaces<<"\nAO mode-switch GPU self-test passed (Off, SSAO, GTAO, zero strength)\n";
+    }
     if(capturePath&&captureBuffer) {
         const auto* bytes=static_cast<const char*>(captureBuffer->map(0,std::size_t(capturePitch)*captureHeight));
         if(!bytes)return false;
@@ -1284,8 +1483,10 @@ bool RunPbrGeometry(std::span<const float> vertices, std::span<const std::uint32
     }
     constexpr std::array defaultPasses{PbrFramePass::DirectionalShadow,PbrFramePass::Scene};
     if(passes.empty())passes=defaultPasses;
-    const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
-    if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
+    const auto ordered=!passes.empty()&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
+    if(ordered.empty()||ordered[0]!=PbrFramePass::DirectionalShadow||ordered.back()!=PbrFramePass::Scene||
+        !(ordered.size()==2||(ordered.size()==3&&ordered[1]==PbrFramePass::DepthPrepass)||
+        (ordered.size()==4&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion)))return false;
     auto prepared=std::vector<PbrDraw>(draws.begin(),draws.end());
     for(auto& draw:prepared) {
         const auto offset=std::size_t(indices[draw.first_index])*21;
@@ -1304,8 +1505,10 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
     for(const auto& draw:draws)
         if(!draw.index_count||draw.first_index>indices.size()||draw.index_count>indices.size()-draw.first_index||
            !draw.instance_count||draw.first_instance>instances.size()||draw.instance_count>instances.size()-draw.first_instance)return false;
-    const auto ordered=passes.size()==3&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
-    if(ordered.size()!=2||ordered[0]!=PbrFramePass::DirectionalShadow||ordered[1]!=PbrFramePass::Scene)return false;
+    const auto ordered=!passes.empty()&&passes[0]==PbrFramePass::ClusterAssignment?passes.subspan(1):passes;
+    if(ordered.empty()||ordered[0]!=PbrFramePass::DirectionalShadow||ordered.back()!=PbrFramePass::Scene||
+        !(ordered.size()==2||(ordered.size()==3&&ordered[1]==PbrFramePass::DepthPrepass)||
+        (ordered.size()==4&&ordered[1]==PbrFramePass::DepthPrepass&&ordered[2]==PbrFramePass::AmbientOcclusion)))return false;
     return RunGeometry(vertices,indices,true,true,draws,passes,instances,lights,clusters,graph,resourceFactory,environment,shadowPlanner,ltc);
 }
 

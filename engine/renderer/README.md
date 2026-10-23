@@ -25,6 +25,9 @@ Backlog: REN-001, REN-002, REN-003. Acceptance: glTF PBR scene renders; AO Off/S
 the revision is unchanged; `art_render_scene_check` covers cache invalidation.
 `Visibility.hpp` adds renderer-owned bounds batches, frustum rejection and stable
 visible-ID ranges so applications can derive visibility without importing a backend.
+`MaterialCache.hpp` validates the complete PBR scalar/texture contract and skips
+rebuilding unchanged source revisions, keeping material identity independent of
+glTF and QHWI types.
 It accepts plain CPU arrays, so glTF importers can feed it without leaking importer or
 backend types across the renderer boundary. The QHWI viewer currently uses these normals
 for fixed directional Slang lighting; GPU resource ownership, material binding, camera

@@ -1,5 +1,6 @@
 #include <art/renderer/RenderScene.hpp>
 #include <art/renderer/Visibility.hpp>
+#include <art/renderer/MaterialCache.hpp>
 #include <cassert>
 int main(){
     art::renderer::RenderScene scene;
@@ -15,5 +16,10 @@ int main(){
     std::vector<std::uint32_t> visible; std::vector<art::renderer::VisibilityRange> ranges;
     art::renderer::SelectVisibleInstances(planes,batches,bounds,true,visible,ranges);
     assert(visible.size()==1&&visible[0]==0&&ranges[0].first==0&&ranges[0].count==1);
+    art::renderer::MaterialCache materials; art::renderer::PbrMaterial material; material.metallic=.2f; material.roughness=.7f;
+    const auto materialFirst=materials.Update(3,11,material); assert(materialFirst&&materialFirst.Value());
+    const auto materialCached=materials.Update(3,11,material); assert(materialCached&&!materialCached.Value()&&materials.RebuildCount()==1);
+    const auto materialChanged=materials.Update(3,12,material); assert(materialChanged&&materialChanged.Value()&&materials.Revision(3)==12);
+    material.roughness=0; const auto invalid=materials.Update(3,13,material); assert(!invalid&&materials.Revision(3)==12);
     return 0;
 }

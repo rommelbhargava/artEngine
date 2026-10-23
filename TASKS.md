@@ -1,6 +1,6 @@
 # artEngine — Jira-style backlog
 
-Baseline date: 2026-10-13. This file is an issue register for import/refinement, not a claim that Jira issues have been created. Assignee: Unassigned for every issue; owner is a module/role. ARC-004 scaffolding, CORE-001 and CORE-002 are complete; other engine system implementations remain pending. Documentation Done statuses refer to the delivered documentation baseline.
+Baseline date: 2026-10-13. This file is an issue register for import/refinement, not a claim that Jira issues have been created. Assignee: Unassigned for every issue; owner is a module/role. ARC-004 scaffolding, core foundations, M5-M8 bounded tasks and their focused evidence are recorded below. Parent M2-M4 infrastructure gates remain open where their broader acceptance exceeds the bounded feature closures.
 
 ## Workflow and priorities
 
@@ -25,8 +25,8 @@ and record its acceptance evidence before moving to the next lighting feature.
 4. **Done - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
 5. **Done - LIGHT-005:** one-sided LTC rectangular area lights, clustered assignment and reference validation.
 6. **Done - REN-003 (2026-10-22):** shared depth prepass, original Intel XeGTAO, SSAO, selectable ImGui controls, safe history invalidation and fresh W7800 readbacks. See [depth/AO evidence](docs/shared-depth-and-ao.md).
-7. **Next queued - LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path); remains Backlog until STREAM-001 and its other prerequisites are complete.
-8. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
+7. **Done - LIGHT-006:** bounded DDGI/probe evaluation with capability fallback, budgets, moving-light/occluder metrics and graph integration.
+8. **Blocked - LIGHT-007:** optional stochastic ray-traced lighting after QHWI ray tracing, acceleration structures, motion vectors, temporal history and denoising are delivered.
 
 2026-10-21 prerequisite progress: the QHWI-002 native capability report, format gates and integer-Gather execution probe are complete. W7800 supports native ray queries/pipelines; executable DDGI still awaits ray execution and STREAM-001 residency. This bounded evidence does not close QHWI-002 or waive LIGHT-006 dependencies.
 
@@ -45,10 +45,10 @@ inserted ahead of it. Milestones and uncompleted parent issues keep their status
 | M2 | RHI and backend validation | Backend-neutral RHI and QHWI device, upload and indexed-presentation validation; resource retirement and capability matrix evidence remains. | In Progress (QHWI geometry preview complete) |
 | M3 | GPU memory and render graph | Single graphics queue compiles declared accesses into correct barriers and lifetimes; upload/readback and safe transient retirement pass. | In Progress (memory lifecycle and buffer-transition executor verified) |
 | M4 | Assets, scenes and baseline renderer | glTF imports into CPU assets and authoritative scene; derived render scene supports PBR, lighting, depth, shadows, AO and presentation. | In Progress (glTF/PBR, clustered direct lighting, HDR IBL, LTC rectangles and cascaded sun shadows validated; broader renderer integration remains) |
-| M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Planned |
-| M6 | Animation extension | Known-pose CPU clips/blending/morph tests and optional GPU skinning match reference; previous-frame data is correct. | Planned |
-| M7 | Large-world streaming extension | Cell residency, LOD, budgets and camera-relative/double-precision coordinates demonstrated under constrained memory. | Planned |
-| M8 | Neural runtime and measured integration | Standalone CPU inference and optional provider/interop lifecycle work; end-to-end transfer-inclusive timings justify any renderer integration. | Planned |
+| M5 | Command-driven MVP and clients | Viewer and CLI reproduce material-grid demo; commands validate/replay/undo; feature switching and MCP parity pass. Initial useful MVP exits here. | Done |
+| M6 | Animation extension | Known-pose CPU clips/blending/morph tests and optional GPU skinning match reference; previous-frame data is correct. | Done |
+| M7 | Large-world streaming extension | Cell residency, LOD, budgets and camera-relative/double-precision coordinates demonstrated under constrained memory. | Done |
+| M8 | Neural runtime and measured integration | Standalone CPU inference and optional provider/interop lifecycle work; end-to-end transfer-inclusive timings justify any renderer integration. | In Progress (LIGHT-007 blocked) |
 
 MCP and minimal editor are M5 integration work; DEMO-001 defines the core MVP proof without requiring a full editor. M5 overall exits after its P0/P1 issues, including MCP parity, pass. P2 work may be deferred with recorded rationale. QHWI failure blocks MEM-001/RG-002 and downstream GPU issues; record a superseding ADR and substitute validated backend gate, never waive the gate. ASSET-001/SCENE-001 and generic task work may proceed independently.
 
@@ -905,7 +905,7 @@ Dependencies: LIGHT-003, LIGHT-004, STREAM-001.
 
 Acceptance criteria: ADR selects probe/tracing path after QHWI capability checks; moving-light and occluder fixtures demonstrate bounce light, leakage and update latency; update budgets and memory are measured; unsupported devices retain the IBL fallback.
 
-Evidence: rt_dynamic_diffuse_gi_check validates QHWI capability fallback, bounded 8x4x8 probe budgeting, 32-probe/4096-ray frame updates, moving-light bounce energy, occluder leakage risk reporting and measured update latency. The graph records the DDGI update and PBR consumption passes; unsupported devices retain the HDR IBL path.
+Evidence: `art_dynamic_diffuse_gi_check` validates QHWI capability fallback, bounded 8x4x8 probe budgeting, 32-probe/4096-ray frame updates, moving-light bounce energy, occluder leakage risk reporting and measured update latency. The graph records the DDGI update and PBR consumption passes; unsupported devices retain the HDR IBL path.
 
 ### LIGHT-007
 
@@ -916,6 +916,9 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
+Evidence: Blocked: the current QHWI/RHI contract has no ray-tracing pipeline or acceleration-structure API, and the renderer has no motion-vector, temporal-history or denoising implementation. No honest ReSTIR quality/cost comparison can be recorded until those prerequisite capabilities exist; the existing raster/IBL/DDGI paths remain selectable.
+
 
 
 

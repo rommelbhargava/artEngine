@@ -51,5 +51,9 @@ public:
     [[nodiscard]] Result<rhi::FencePoint> Execute(const ExecutionPlan& plan, rhi::IDevice& device,
                                                    rhi::QueueHandle queue,
                                                    std::span<const BufferBinding> buffers) const;
+    [[nodiscard]] Result<rhi::FencePoint> Execute(const ExecutionPlan& plan, rhi::IDevice& device,
+                                                   rhi::QueueHandle queue,
+                                                   std::span<const BufferBinding> buffers,
+                                                   std::span<const TextureBinding> textures) const;
 };
 } // namespace art::render_graph

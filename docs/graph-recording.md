@@ -2,8 +2,9 @@
 
 `GraphExecutor::Record` now records compiled passes into an already-recording RHI
 command list. It supports typed buffer and texture bindings, imported initial
-states and synchronous pass callbacks. `Execute` keeps its existing buffer-only
-allocation/submission API and delegates barrier recording to this implementation.
+states and synchronous pass callbacks. `Execute` supports both buffer-only and
+buffer-plus-texture allocation/submission APIs and delegates barrier recording to
+this implementation.
 
 ## Ownership and failure contract
 

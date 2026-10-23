@@ -94,12 +94,19 @@ Result<void> GraphExecutor::Record(const ExecutionPlan& plan,rhi::ICommandList& 
 Result<rhi::FencePoint> GraphExecutor::Execute(const ExecutionPlan& plan, rhi::IDevice& device,
                                                 rhi::QueueHandle queue,
                                                 std::span<const BufferBinding> buffers) const {
+    return Execute(plan, device, queue, buffers, {});
+}
+
+Result<rhi::FencePoint> GraphExecutor::Execute(const ExecutionPlan& plan, rhi::IDevice& device,
+                                                rhi::QueueHandle queue,
+                                                std::span<const BufferBinding> buffers,
+                                                std::span<const TextureBinding> textures) const {
     if (!queue) return Result<rhi::FencePoint>::Failure(Failure("Render graph requires a graphics queue"));
     auto list = device.CreateCommandList(queue);
     if (!list) return Result<rhi::FencePoint>::Failure(std::move(list).GetError());
     auto begun = list.Value()->Begin();
     if (!begun) return Result<rhi::FencePoint>::Failure(std::move(begun).GetError());
-    auto recorded=Record(plan,*list.Value(),buffers);
+    auto recorded=Record(plan,*list.Value(),buffers,textures);
     if(!recorded)return Result<rhi::FencePoint>::Failure(std::move(recorded).GetError());
     auto ended = list.Value()->End();
     if (!ended) return Result<rhi::FencePoint>::Failure(std::move(ended).GetError());

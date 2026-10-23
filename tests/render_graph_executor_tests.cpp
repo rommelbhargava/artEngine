@@ -16,9 +16,10 @@ public:
     art::Result<void> End() override { state_ = art::rhi::CommandState::Executable; return art::Result<void>::Success(); }
     art::Result<void> Reset() override { state_ = art::rhi::CommandState::Initial; return art::Result<void>::Success(); }
     art::Result<void> Barrier(const art::rhi::BufferBarrier& barrier) override { barriers.push_back(barrier); return art::Result<void>::Success(); }
-    art::Result<void> Barrier(const art::rhi::TextureBarrier&) override { return art::Result<void>::Failure(art::Error{art::ErrorCode::Unsupported}); }
+    art::Result<void> Barrier(const art::rhi::TextureBarrier& barrier) override { texture_barriers.push_back(barrier); return art::Result<void>::Success(); }
     art::Result<void> CopyBuffer(const art::rhi::BufferCopy&) override { return art::Result<void>::Success(); }
     std::vector<art::rhi::BufferBarrier> barriers;
+    std::vector<art::rhi::TextureBarrier> texture_barriers;
 private:
     art::rhi::QueueHandle queue_;
     art::rhi::CommandState state_ = art::rhi::CommandState::Initial;
@@ -40,7 +41,10 @@ public:
     }
     art::Result<art::rhi::FencePoint> Submit(art::rhi::QueueHandle submitted, std::span<art::rhi::ICommandList* const> commands, std::span<const art::rhi::FencePoint>) override {
         ++submit_count; submitted_queue = submitted; submitted_commands = commands.size();
-        if (commands.size() == 1) recorded_barriers = static_cast<FakeCommandList*>(commands[0])->barriers;
+        if (commands.size() == 1) {
+            recorded_barriers = static_cast<FakeCommandList*>(commands[0])->barriers;
+            recorded_texture_barriers = static_cast<FakeCommandList*>(commands[0])->texture_barriers;
+        }
         return art::Result<art::rhi::FencePoint>::Success({queue, 1});
     }
     art::Result<std::uint64_t> CompletedValue(art::rhi::QueueHandle) override { return art::Result<std::uint64_t>::Success(completed); }
@@ -52,6 +56,7 @@ public:
     art::rhi::TextureHandle texture{1, 1, 1};
     FakeCommandList* last_list = nullptr;
     std::vector<art::rhi::BufferBarrier> recorded_barriers;
+    std::vector<art::rhi::TextureBarrier> recorded_texture_barriers;
     std::vector<art::rhi::BufferHandle> destroyed;
     std::vector<art::rhi::TextureHandle> destroyed_textures;
     std::uint64_t completed = 0;
@@ -164,6 +169,10 @@ TEST_CASE("Graph resources reuse disjoint transient textures and retire them", "
     REQUIRE(physical.Textures().size() == 2);
     REQUIRE(physical.Textures()[0].texture == physical.Textures()[1].texture);
     REQUIRE(art::render_graph::Describe(plan.Value()).find("texture=4x4 mips=1") != std::string::npos);
+    art::render_graph::GraphExecutor executor;
+    const auto submitted = executor.Execute(plan.Value(), device, device.queue, {}, physical.Textures());
+    REQUIRE(submitted);
+    REQUIRE(device.recorded_texture_barriers.size() == 2);
     REQUIRE(physical.Retire(memory, {device.queue, 2}));
     device.completed = 2;
     REQUIRE(memory.Collect());

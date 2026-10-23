@@ -1,6 +1,6 @@
 # animation
 
-Status: Initial CPU sampler implemented. Layer: 4. Target: `art_animation`.
+Status: ANIM-001 CPU sampling slice implemented; scene pose integration remains open. Layer: 4. Target: `art_animation`.
 
 ## Purpose and ownership
 
@@ -18,7 +18,7 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: ANIM-001, ANIM-002. Acceptance: CPU evaluation passes known-pose tests; optional skinning matches a reference and preserves previous transforms.
+`art_animation_check` validates deterministic linear sampling and looping playback. Skeletal blending, morph targets, scene synchronization and optional GPU skinning remain follow-up work.
 
 `Animation.hpp` provides deterministic linear keyframe sampling and looping
 playback state. Skeletal blending, morph targets and GPU skinning remain follow-up work.

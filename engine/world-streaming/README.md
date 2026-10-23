@@ -1,6 +1,6 @@
 # world-streaming
 
-Status: Initial planner implemented. Layer: 4. Target: `art_world_streaming`.
+Status: STREAM-001/002 policy and coordinate slice implemented; asset/GPU residency integration remains open. Layer: 4. Target: `art_world_streaming`.
 
 ## Purpose and ownership
 
@@ -28,7 +28,9 @@ or empty registrations.
 `RebaseCamera` keeps large double-precision world coordinates while producing
 small float camera-relative coordinates for rendering.
 
-ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
+`art_world_streaming_check` covers nearest-cell ordering, load/eviction budgets,
+cancellation, unavailable catalog entries and camera rebasing. Asset loading
+tokens, fence-aware GPU residency and runtime integration remain open.
 
 ## References
 

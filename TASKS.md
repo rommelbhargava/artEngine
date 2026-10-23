@@ -716,7 +716,7 @@ Evidence: Viewer instrumentation is available early to support ongoing renderer 
 
 **Implement CPU animation evaluation**
 
-Milestone: M6 · Priority: P1 · Status: Backlog · Owner: animation · Assignee: Unassigned.
+Milestone: M6 · Priority: P1 · Status: In Progress · Owner: animation · Assignee: Unassigned.
 
 Dependencies: SCENE-001, TG-003, DEMO-001.
 
@@ -726,7 +726,7 @@ Acceptance criteria:
 - scene updates are synchronized
 - playback cancellation and previous transforms are correct.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_animation_check` passes deterministic linear keyframe sampling and looping playback. Skeletal/morph scene synchronization and previous-frame integration remain open.
 
 ### ANIM-002
 
@@ -748,7 +748,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Implement world-cell streaming policy**
 
-Milestone: M7 · Priority: P1 · Status: Backlog · Owner: world-streaming · Assignee: Unassigned.
+Milestone: M7 · Priority: P1 · Status: In Progress · Owner: world-streaming · Assignee: Unassigned.
 
 Dependencies: ASSET-001, SCENE-001, TG-003, DEMO-001.
 
@@ -758,13 +758,13 @@ Acceptance criteria:
 - cancellation/missing data works
 - memory owners remain separate.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_world_streaming_check` passes nearest-cell ordering, load/eviction budgets, cancellation and unavailable catalog reporting. Runtime asset loading integration remains open.
 
 ### STREAM-002
 
 **Demonstrate large coordinates and residency**
 
-Milestone: M7 · Priority: P1 · Status: Backlog · Owner: world-streaming · Assignee: Unassigned.
+Milestone: M7 · Priority: P1 · Status: In Progress · Owner: world-streaming · Assignee: Unassigned.
 
 Dependencies: STREAM-001, MEM-001.
 
@@ -774,7 +774,7 @@ Acceptance criteria:
 - residency respects in-flight fences
 - metrics explain load/evict churn.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_world_streaming_check` passes double-precision camera rebasing to bounded float coordinates. Fence-aware GPU residency metrics remain open.
 
 ### NEURAL-001
 

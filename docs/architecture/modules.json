@@ -41,7 +41,9 @@
         "diagnostics",
         "task_core"
       ],
-      "external": ["Threads::Threads"],
+      "external": [
+        "Threads::Threads"
+      ],
       "required": "always"
     },
     {
@@ -132,6 +134,19 @@
       "required": "engine"
     },
     {
+      "id": "animation_render",
+      "target": "art_animation_render",
+      "directory": "engine/animation-render",
+      "dependencies": [
+        "core",
+        "animation",
+        "render_graph",
+        "rhi"
+      ],
+      "external": [],
+      "required": "engine"
+    },
+    {
       "id": "world_streaming",
       "target": "art_world_streaming",
       "directory": "engine/world-streaming",
@@ -208,7 +223,14 @@
         "diagnostics",
         "rhi"
       ],
-      "external": ["qhwi", "art_windows_windowscodecs", "art_windows_ole32", "Tracy::TracyClient", "Threads::Threads", "art_windows_dwmapi"],
+      "external": [
+        "qhwi",
+        "art_windows_windowscodecs",
+        "art_windows_ole32",
+        "Tracy::TracyClient",
+        "Threads::Threads",
+        "art_windows_dwmapi"
+      ],
       "required": "optional"
     },
     {
@@ -219,7 +241,11 @@
         "core",
         "rhi"
       ],
-      "external": ["art_windows_d3d12", "art_windows_dxgi", "art_windows_dxguid"],
+      "external": [
+        "art_windows_d3d12",
+        "art_windows_dxgi",
+        "art_windows_dxguid"
+      ],
       "required": "optional"
     },
     {
@@ -309,9 +335,9 @@
     },
     {
       "prefix": "qhwi/",
-        "allowed_directories": [
-          "integrations/qhwi"
-        ]
+      "allowed_directories": [
+        "integrations/qhwi"
+      ]
     },
     {
       "prefix": "vulkan/",

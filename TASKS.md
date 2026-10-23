@@ -740,7 +740,7 @@ Acceptance criteria:
 - skinning matches CPU reference
 - graph accesses and prior-frame data are validated.
 
-Evidence: Blocked by ANIM-001 and RG-002 integration scope; no GPU skinning implementation is claimed.
+Evidence: `art_animation_render_check` validates the separate `art_animation_render` target, CPU weighted skinning reference, one-pass graph compilation, explicit current and previous joint-palette reads, and shader-write output. The base `art_animation` target remains graphics-free; this bridge is optional.
 
 ### STREAM-001
 
@@ -914,5 +914,6 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
 
 

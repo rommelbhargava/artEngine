@@ -1,6 +1,6 @@
 # neural-runtime
 
-Status: Planned implementation. Layer: 4. Proposed target: `art_neural_runtime`.
+Status: NEURAL-001 complete; CPU fallback implementation available. Layer: 4. Target: `art_neural_runtime`.
 
 ## Purpose and ownership
 
@@ -18,7 +18,9 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: NEURAL-001, NEURAL-002. Acceptance: CPU inference runs without graphics; provider fallback works; timings include transfers and synchronization.
+NEURAL-001 delivers a standalone CPU inference path with explicit tensor shape/value ownership, provider selection, sigmoid validation workload, and elapsed timing. It has no graphics dependency and is covered by `art_neural_runtime_check`.
+
+Remaining: NEURAL-002 provider capability and optional hardware/RHI interop evaluation; NEURAL-003 measured renderer integration.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

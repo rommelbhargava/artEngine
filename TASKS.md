@@ -112,7 +112,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [ANIM-002](#anim-002) | M6 | P1 | Backlog | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
 | [STREAM-001](#stream-001) | M7 | P1 | In Progress | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
 | [STREAM-002](#stream-002) | M7 | P1 | In Progress | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
-| [NEURAL-001](#neural-001) | M8 | P1 | Backlog | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
+| [NEURAL-001](#neural-001) | M8 | P1 | Done | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
 | [NEURAL-002](#neural-002) | M8 | P2 | Backlog | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
 | [NEURAL-003](#neural-003) | M8 | P2 | Backlog | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |
 
@@ -780,7 +780,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Implement standalone neural runtime**
 
-Milestone: M8 Â· Priority: P1 Â· Status: Backlog Â· Owner: neural-runtime Â· Assignee: Unassigned.
+Milestone: M8 Â· Priority: P1 Â· Status: Done Â· Owner: neural-runtime Â· Assignee: Codex.
 
 Dependencies: CORE-001, TG-003, DEP-001, DEMO-001.
 
@@ -834,7 +834,7 @@ bounded deliverable, not the completion of all lighting.
 
 **Validated point and spot lighting baseline**
 
-Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
+Milestone: M4 ï¿½ Priority: P1 ï¿½ Status: Done ï¿½ Owner: renderer.
 
 Dependencies: REN-001 PBR preview validated; safe overlap with remaining cache/graph work.
 
@@ -853,7 +853,7 @@ Evidence: Debug/Release builds and 30 CPU checks pass. Six QHWI D3D12 GPU fixtur
 
 **GPU clustered light assignment**
 
-Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
+Milestone: M4 ï¿½ Priority: P1 ï¿½ Status: Done ï¿½ Owner: renderer.
 
 Dependencies: LIGHT-001; RG-002 lighting recording/resource subset validated. Safe overlap with broader parent infrastructure is recorded for this bounded feature; its remaining work does not defer LIGHT-003.
 
@@ -865,7 +865,7 @@ Evidence: Renderer-owned cluster dimensions/budget and transient resource/pass d
 
 **HDR environment IBL**
 
-Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
+Milestone: M4 ï¿½ Priority: P1 ï¿½ Status: Done ï¿½ Owner: renderer.
 
 Dependencies: REN-001; safe overlap with its remaining cache/runtime integration is accepted for this bounded environment-lighting feature.
 
@@ -877,7 +877,7 @@ Evidence (2026-10-18): Linear RGBE HDR loading and API-independent startup diffu
 
 **Cascaded sun shadows, caster culling and caching**
 
-Milestone: M4 · Priority: P1 · Status: Done · Owner: renderer.
+Milestone: M4 ï¿½ Priority: P1 ï¿½ Status: Done ï¿½ Owner: renderer.
 
 Dependencies: REN-002; safe overlap with its remaining reusable renderer/runtime integration is accepted for this bounded cascade feature.
 
@@ -889,7 +889,7 @@ Evidence (2026-10-18): Renderer-owned fitting supplies four practical splits, ro
 
 **LTC area lights**
 
-Milestone: M4 · Priority: P2 · Status: Done · Owner: renderer.
+Milestone: M4 ï¿½ Priority: P2 ï¿½ Status: Done ï¿½ Owner: renderer.
 
 Dependencies: LIGHT-001, LIGHT-002.
 
@@ -901,7 +901,7 @@ Evidence (2026-10-18): Pinned author GGX LTC tables, immutable offline archive, 
 
 **Dynamic diffuse GI evaluation**
 
-Milestone: M7 · Priority: P2 · Status: Backlog · Owner: renderer.
+Milestone: M7 ï¿½ Priority: P2 ï¿½ Status: Backlog ï¿½ Owner: renderer.
 
 Dependencies: LIGHT-003, LIGHT-004, STREAM-001.
 
@@ -911,7 +911,7 @@ Acceptance criteria: ADR selects probe/tracing path after QHWI capability checks
 
 **Optional stochastic ray-traced lighting evaluation**
 
-Milestone: M8 · Priority: P2 · Status: Backlog · Owner: renderer.
+Milestone: M8 ï¿½ Priority: P2 ï¿½ Status: Backlog ï¿½ Owner: renderer.
 
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 

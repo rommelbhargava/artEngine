@@ -95,6 +95,30 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
     std::vector<AssetId> material_ids(document->materials_count);
     std::vector<AssetId> mesh_ids(document->meshes_count);
 
+    for (cgltf_size node_index = 0; node_index < document->nodes_count; ++node_index) {
+        const auto& node = document->nodes[node_index];
+        if (!active[node_index] || !node.light) continue;
+        std::array<float, 16> world{};
+        cgltf_node_transform_world(&node, world.data());
+        GltfLight light;
+        switch (node.light->type) {
+        case cgltf_light_type_directional: light.type = GltfLightType::Directional; break;
+        case cgltf_light_type_spot: light.type = GltfLightType::Spot; break;
+        case cgltf_light_type_point: light.type = GltfLightType::Point; break;
+        default: continue;
+        }
+        light.position = {world[12], world[13], world[14]};
+        light.direction = {-world[8], -world[9], -world[10]};
+        const auto length = std::sqrt(light.direction[0] * light.direction[0] + light.direction[1] * light.direction[1] + light.direction[2] * light.direction[2]);
+        if (length > 1e-6f) for (auto& component : light.direction) component /= length;
+        light.color = {node.light->color[0], node.light->color[1], node.light->color[2]};
+        light.intensity = node.light->intensity;
+        light.range = node.light->range;
+        light.inner_angle = node.light->spot_inner_cone_angle;
+        light.outer_angle = node.light->spot_outer_cone_angle;
+        report.lights.push_back(light);
+    }
+
     for (cgltf_size index = 0; index < document->textures_count; ++index) {
         const auto& texture = document->textures[index];
         auto asset = registry.Register({NameOr(texture.name, "texture", index, path), AssetKind::Texture, path.string()});

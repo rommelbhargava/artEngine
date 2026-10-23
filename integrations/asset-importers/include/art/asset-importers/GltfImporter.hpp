@@ -26,10 +26,22 @@ struct GltfInstance {
     std::uint32_t primitive=0;
     std::array<float,16> world{};
 };
+enum class GltfLightType { Directional, Point, Spot };
+struct GltfLight {
+    GltfLightType type = GltfLightType::Point;
+    std::array<float, 3> position{};
+    std::array<float, 3> direction{0, 0, -1};
+    std::array<float, 3> color{1, 1, 1};
+    float intensity = 1;
+    float range = 0;
+    float inner_angle = 0;
+    float outer_angle = 0;
+};
 struct GltfImportReport {
     // Populated by ImportInstancedFile. Geometry stays mesh-local and each active
     // scene node produces one instance per mesh primitive.
     std::vector<GltfInstance> instances;
+    std::vector<GltfLight> lights;
     AssetId scene;
     std::vector<AssetId> meshes;
     std::vector<AssetId> materials;

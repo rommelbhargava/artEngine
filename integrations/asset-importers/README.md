@@ -20,7 +20,7 @@ The importer is opt-in: configure with `ART_ENABLE_ENGINE=ON` and `ART_ENABLE_GL
 
 ## Initial delivery
 
-IMPORT-001 is complete. The licensed in-repository triangle fixture verifies mesh/material/texture/scene references and PBR factor preservation. Focused tests also verify malformed and missing-buffer errors. See [importer validation](../../docs/gltf-importer-validation.md).
+IMPORT-001 is complete. The licensed in-repository triangle fixture verifies mesh/material/texture/scene references and PBR factor preservation. Focused tests also verify malformed and missing-buffer errors. The importer also translates authored `KHR_lights_punctual` point, spot and directional nodes into neutral CPU light records with world-space transforms; the fixture covers point/spot position, direction and intensity. See [importer validation](../../docs/gltf-importer-validation.md).
 
 ```powershell
 cmake -DART_DEPENDENCY_NAME=cgltf -DART_DEPENDENCY_SCOPE=engine -DART_ALLOW_DEPENDENCY_DOWNLOADS=ON -P cmake/PrimeDependencies.cmake

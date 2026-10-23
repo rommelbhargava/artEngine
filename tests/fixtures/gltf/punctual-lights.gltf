@@ -1,0 +1,14 @@
+{
+  "asset": { "version": "2.0", "generator": "artEngine fixture" },
+  "extensionsUsed": ["KHR_lights_punctual"],
+  "extensions": { "KHR_lights_punctual": { "lights": [
+    { "name": "key", "type": "point", "color": [1, 0.5, 0.25], "intensity": 4, "range": 12 },
+    { "name": "rim", "type": "spot", "color": [0.25, 0.5, 1], "intensity": 3, "range": 20, "spot": { "innerConeAngle": 0.2, "outerConeAngle": 0.6 } }
+  ] } },
+  "nodes": [
+    { "name": "key-node", "translation": [1, 2, 3], "extensions": { "KHR_lights_punctual": { "light": 0 } } },
+    { "name": "rim-node", "translation": [-1, 0, 2], "rotation": [0, 0, 0.7071068, 0.7071068], "extensions": { "KHR_lights_punctual": { "light": 1 } } }
+  ],
+  "scenes": [{ "name": "Main", "nodes": [0, 1] }],
+  "scene": 0
+}

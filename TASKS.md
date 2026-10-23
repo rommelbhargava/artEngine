@@ -560,7 +560,7 @@ Acceptance criteria:
 - cascaded directional shadows are capability-driven graph features
 - supported image-based lighting has reference fixtures.
 
-Evidence: World-space directional sun, a scene-fit 2048 D32 shadow pass with alpha cutouts and 3x3 PCF, renderer-owned graph ordering, ImGui controls and per-pass Tracy GPU/CPU profiling are implemented through QHWI/Slang. Debug/Release math, graph and camera checks and Sponza depth readback/toggle/resize tests pass. Interior on/off captures verify receiver shading; a connected Tracy capture is saved locally. See docs/viewer-lighting.md. Cascades, point/spot lights, IBL reference fixtures and full renderer integration remain pending; REN-001 dependency work is not waived.
+Evidence: World-space directional sun, a scene-fit 2048 D32 shadow pass with alpha cutouts and 3x3 PCF, renderer-owned graph ordering, ImGui controls and per-pass Tracy GPU/CPU profiling are implemented through QHWI/Slang. Debug/Release math, graph and camera checks and Sponza depth readback/toggle/resize tests pass. Interior on/off captures verify receiver shading; a connected Tracy capture is saved locally. The glTF adapter now imports authored `KHR_lights_punctual` point, spot and directional nodes into world-space CPU light records; `punctual-lights.gltf` covers position, direction and intensity with 68 focused assertions passing. See docs/viewer-lighting.md. Cascades, point/spot renderer integration, IBL reference fixtures and full renderer integration remain pending; REN-001 dependency work is not waived.
 
 ### REN-003
 

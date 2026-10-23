@@ -107,3 +107,16 @@ TEST_CASE("glTF unlit and emissive strength are preserved", "[importer]") {
     CHECK(result.Value().primitives[0].unlit);
     CHECK(result.Value().primitives[0].emissive==std::array<float,3>{0.2f,0.4f,0.6f});
 }
+
+TEST_CASE("glTF punctual lights preserve authored type and world transform", "[importer]") {
+    AssetRegistry registry;
+    auto result = GltfImporter::ImportFile(Fixture("punctual-lights.gltf"), registry);
+    REQUIRE(result);
+    REQUIRE(result.Value().lights.size() == 2);
+    CHECK(result.Value().lights[0].type == GltfLightType::Point);
+    CHECK(result.Value().lights[0].position == std::array<float, 3>{1, 2, 3});
+    CHECK(result.Value().lights[0].intensity == 4.0f);
+    CHECK(result.Value().lights[1].type == GltfLightType::Spot);
+    CHECK(result.Value().lights[1].outer_angle == 0.6f);
+    CHECK(result.Value().lights[1].direction[2] < -0.7f);
+}

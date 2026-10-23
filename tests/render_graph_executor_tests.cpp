@@ -29,9 +29,9 @@ public:
     const art::rhi::Capabilities& GetCapabilities() const noexcept override { return capabilities; }
     art::Result<art::rhi::QueueHandle> GetQueue(art::rhi::QueueType) override { return art::Result<art::rhi::QueueHandle>::Success(queue); }
     art::Result<art::rhi::BufferHandle> CreateBuffer(const art::rhi::BufferDesc&) override { ++created_buffers; return art::Result<art::rhi::BufferHandle>::Success(buffer); }
-    art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { return art::Result<art::rhi::TextureHandle>::Failure(art::Error{art::ErrorCode::Unsupported}); }
+    art::Result<art::rhi::TextureHandle> CreateTexture(const art::rhi::TextureDesc&) override { ++created_textures; return art::Result<art::rhi::TextureHandle>::Success(texture); }
     art::Result<void> DestroyBuffer(art::rhi::BufferHandle value) override { destroyed.push_back(value); return art::Result<void>::Success(); }
-    art::Result<void> DestroyTexture(art::rhi::TextureHandle) override { return art::Result<void>::Success(); }
+    art::Result<void> DestroyTexture(art::rhi::TextureHandle value) override { destroyed_textures.push_back(value); return art::Result<void>::Success(); }
     art::Result<void> WriteBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<const std::byte>) override { return art::Result<void>::Success(); }
     art::Result<void> ReadBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<std::byte>) override { return art::Result<void>::Success(); }
     art::Result<std::unique_ptr<art::rhi::ICommandList>> CreateCommandList(art::rhi::QueueHandle requested) override {
@@ -49,11 +49,13 @@ public:
     art::rhi::Capabilities capabilities{};
     art::rhi::QueueHandle queue{1, 1, 1};
     art::rhi::BufferHandle buffer{1, 1, 1};
+    art::rhi::TextureHandle texture{1, 1, 1};
     FakeCommandList* last_list = nullptr;
     std::vector<art::rhi::BufferBarrier> recorded_barriers;
     std::vector<art::rhi::BufferHandle> destroyed;
+    std::vector<art::rhi::TextureHandle> destroyed_textures;
     std::uint64_t completed = 0;
-    std::size_t created_buffers = 0, submit_count = 0, submitted_commands = 0;
+    std::size_t created_buffers = 0, created_textures = 0, submit_count = 0, submitted_commands = 0;
     art::rhi::QueueHandle submitted_queue{};
 };
 }
@@ -144,4 +146,26 @@ TEST_CASE("Graph resources do not reuse buffers with incompatible usage", "[rend
     REQUIRE(physical.AllocateTransientBuffers(plan.Value(), memory));
     REQUIRE(device.created_buffers == 2);
     REQUIRE(memory.GetStatistics().live_bytes == 64);
+}
+
+TEST_CASE("Graph resources reuse disjoint transient textures and retire them", "[render-graph]") {
+    art::render_graph::RenderGraph graph;
+    const auto first = graph.CreateTransientTexture("first", {.width = 4, .height = 4, .mip_levels = 1, .format = art::rhi::Format::RGBA8Unorm, .usage = art::rhi::TextureUsage::Storage});
+    const auto second = graph.CreateTransientTexture("second", {.width = 4, .height = 4, .mip_levels = 1, .format = art::rhi::Format::RGBA8Unorm, .usage = art::rhi::TextureUsage::Storage});
+    [[maybe_unused]] const auto first_pass = graph.AddPass("first", {{first, art::render_graph::Access::Write, art::rhi::ResourceState::ShaderWrite}});
+    [[maybe_unused]] const auto second_pass = graph.AddPass("second", {{second, art::render_graph::Access::Write, art::rhi::ResourceState::ShaderWrite}});
+    const auto plan = graph.Compile();
+    REQUIRE(plan);
+    FakeDevice device;
+    art::gpu_memory::GpuMemory memory(device, {.device_local_bytes = 64});
+    art::render_graph::GraphResources physical;
+    REQUIRE(physical.AllocateTransientTextures(plan.Value(), memory));
+    REQUIRE(device.created_textures == 1);
+    REQUIRE(physical.Textures().size() == 2);
+    REQUIRE(physical.Textures()[0].texture == physical.Textures()[1].texture);
+    REQUIRE(art::render_graph::Describe(plan.Value()).find("texture=4x4 mips=1") != std::string::npos);
+    REQUIRE(physical.Retire(memory, {device.queue, 2}));
+    device.completed = 2;
+    REQUIRE(memory.Collect());
+    REQUIRE(device.destroyed_textures == std::vector<art::rhi::TextureHandle>{device.texture});
 }

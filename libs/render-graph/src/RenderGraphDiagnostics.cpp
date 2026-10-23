@@ -30,6 +30,7 @@ std::string Describe(const ExecutionPlan& plan) {
                << (resource.imported ? "imported" : "transient")
                << " lifetime=" << resource.first_pass << "-" << resource.last_pass;
         if (resource.buffer) output << " buffer=" << resource.buffer->size_bytes;
+        if (resource.texture) output << " texture=" << resource.texture->width << 'x' << resource.texture->height << " mips=" << resource.texture->mip_levels;
         output << '\n';
     }
     output << "passes " << plan.passes.size() << '\n';

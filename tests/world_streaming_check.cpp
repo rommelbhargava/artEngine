@@ -10,5 +10,7 @@ int main() {
     assert(!moved.loads.empty()&&!moved.evictions.empty());
     const auto bounded=PlanResidency({1,0,0},loaded,ResidencyConfig{1,2,1,1});
     assert(bounded.loads.size()<=1&&bounded.evictions.size()<=1);
+    const auto cancelled=PlanResidency({0,0,0},{},ResidencyConfig{1,64,64,64},{{0,0,0}});
+    assert(cancelled.loads.size()==26&&cancelled.cancelled.size()==1);
     return 0;
 }

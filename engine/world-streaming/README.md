@@ -25,6 +25,8 @@ requests. A supplied cell catalog reports unavailable cells separately from
 budget-deferred work. Asset loading tokens and GPU residency remain integration work.
 `CellCatalog` maps each registered cell to one asset path and rejects duplicate
 or empty registrations.
+`RebaseCamera` keeps large double-precision world coordinates while producing
+small float camera-relative coordinates for rendering.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

@@ -19,5 +19,7 @@ int main() {
     assert(!assets.Register({0,0,0},"cells/duplicate.gltf"));
     assert(assets.Find({0,0,0})&&assets.Find({0,0,0})->extension()==".gltf");
     assert(!assets.Find({1,0,0}));
+    const auto rebased=RebaseCamera({1000000.25,4.0,-8.0},{999000.0,4.0,-8.0});
+    assert(rebased.world[0]==1000000.25&&rebased.local[0]==0.f&&rebased.local[1]==0.f);
     return 0;
 }

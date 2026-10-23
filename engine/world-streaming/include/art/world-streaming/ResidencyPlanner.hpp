@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -47,6 +48,15 @@ public:
 private:
     std::map<CellCoord,std::filesystem::path> entries_;
 };
+struct CameraRelativeOrigin { std::array<double,3> world{}; std::array<float,3> local{}; };
+inline CameraRelativeOrigin RebaseCamera(std::array<double,3> camera,std::array<double,3> origin,double threshold=1024.0) {
+    CameraRelativeOrigin result{origin,{0,0,0}};
+    for(unsigned axis=0;axis<3;++axis) {
+        if(std::abs(camera[axis]-origin[axis])>threshold)result.world[axis]=camera[axis];
+        result.local[axis]=static_cast<float>(camera[axis]-result.world[axis]);
+    }
+    return result;
+}
 
 inline ResidencyPlan PlanResidency(CellCoord center,std::set<CellCoord> loaded,
                                    const ResidencyConfig& config={},

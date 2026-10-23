@@ -1,12 +1,12 @@
 # world-streaming
 
-Status: STREAM-001 world-cell policy and request lifecycle complete; STREAM-002 large-coordinate
-fence-aware residency remains next.
+Status: STREAM-001 and STREAM-002 complete; the next M8 work is the remaining neural renderer
+integration.
 
-`ResidencyPlanner.hpp` owns deterministic cell prioritization, load/evict budgets, cancellation,
-missing and unavailable reporting, camera rebasing, and a backend-neutral `StreamingSession`.
-The session issues catalog-backed load tokens and tracks requested, loading, resident, failed and
-cancelled states. Asset payloads and GPU memory remain owned by their respective systems; this
-module only owns policy and request state.
+The module owns deterministic cell prioritization, budgets, cancellation, catalog-backed request
+lifecycle, large-coordinate camera rebasing, and a backend-neutral residency ledger. `ResidencyLedger`
+requires a real QHWI/RHI fence for eviction and keeps pending bytes until the matching queue timeline
+completes, while GPU payload allocation remains owned by `gpu-memory`.
 
-`art_world_streaming_check` covers the planner and lifecycle transitions.
+`art_world_streaming_check` covers policy, request states, camera-relative coordinates, and fence
+collection/metrics.

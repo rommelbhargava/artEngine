@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <art/rhi/Types.hpp>
 #include <filesystem>
 #include <map>
 #include <set>
@@ -96,7 +97,19 @@ public:
     [[nodiscard]] const std::vector<LoadToken>& Requests()const noexcept{return requests_;}
     [[nodiscard]] std::size_t InFlight()const noexcept{std::size_t n=0;for(const auto&r:requests_)if(r.state==LoadState::Loading)++n;return n;}
 private: CellCatalog catalog_;std::vector<LoadToken> requests_;std::set<CellCoord> cancelled_;std::uint64_t next_id_=1;
+};
+struct ResidencyMetrics { std::uint64_t resident_bytes{}; std::uint64_t pending_bytes{}; std::size_t load_requests{}; std::size_t evict_requests{}; std::size_t deferred_evictions{}; };
+class ResidencyLedger {
+public:
+    bool Resident(CellCoord cell,std::uint64_t bytes) { if(resident_.contains(cell)) return false; resident_[cell]=bytes; metrics_.resident_bytes+=bytes; ++metrics_.load_requests; return true; }
+    bool Evict(CellCoord cell,art::rhi::FencePoint after) { const auto it=resident_.find(cell); if(it==resident_.end()||!after)return false; pending_.push_back({cell,it->second,after}); metrics_.resident_bytes-=it->second; metrics_.pending_bytes+=it->second; resident_.erase(it); ++metrics_.evict_requests; return true; }
+    std::size_t Collect(art::rhi::FencePoint completed) { std::size_t count=0; auto it=pending_.begin(); while(it!=pending_.end()){if(it->fence.queue==completed.queue&&it->fence.value<=completed.value){metrics_.pending_bytes-=it->bytes;it=pending_.erase(it);++count;}else ++it;}return count; }
+    bool IsResident(CellCoord cell)const noexcept{return resident_.contains(cell);}
+    [[nodiscard]] ResidencyMetrics Metrics()const noexcept{return metrics_;}
+private: struct Pending{CellCoord cell;std::uint64_t bytes;art::rhi::FencePoint fence;}; std::map<CellCoord,std::uint64_t> resident_;std::vector<Pending> pending_;ResidencyMetrics metrics_{};
 };}
+
+
 
 
 

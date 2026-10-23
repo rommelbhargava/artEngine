@@ -151,9 +151,10 @@
       "target": "art_world_streaming",
       "directory": "engine/world-streaming",
       "dependencies": [
+        "asset_core",
         "core",
         "diagnostics",
-        "asset_core",
+        "rhi",
         "scene_core",
         "task_core"
       ],

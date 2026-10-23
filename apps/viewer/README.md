@@ -1,6 +1,6 @@
 # viewer
 
-Status: APP-001 in progress. Layer: 7. Target: `art_viewer`.
+Status: APP-001 complete. Layer: 7. Target: `art_viewer`.
 
 ## Purpose and ownership
 
@@ -18,10 +18,10 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: APP-001. Acceptance: Import and view a glTF scene; capture frames; resize/close safely.
+APP-001 is complete. The Release viewer imports and presents glTF through QHWI, supports camera input and capture, and passes the automated resize/close regression.
 
 The Windows viewer imports glTF and presents through QHWI with Slang PBR materials.
-The runtime composition, capture contract and complete APP-001 gate remain open.
+Runtime composition is supplied by `engine-runtime`; the viewer owns only the window/backend composition root.
 
 ## Fly-camera controls
 

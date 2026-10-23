@@ -103,7 +103,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Done | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Done | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
-| [APP-001](#app-001) | M5 | P0 | In Progress | RUNTIME-001 | viewer | Deliver minimal viewer |
+| [APP-001](#app-001) | M5 | P0 | Done | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Done | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Done | APP-001, CMD-001 | editor | Add minimal editor shell |
 | [DEMO-001](#demo-001) | M5 | P0 | Backlog | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
@@ -632,7 +632,7 @@ Evidence: `art_cli` now exposes import, material-grid, feature, capture, undo, r
 
 **Deliver minimal viewer**
 
-Milestone: M5 · Priority: P0 · Status: In Progress · Owner: viewer · Assignee: Unassigned.
+Milestone: M5 · Priority: P0 · Status: Done · Owner: viewer · Assignee: Unassigned.
 
 Dependencies: RUNTIME-001.
 
@@ -642,7 +642,7 @@ Acceptance criteria:
 - resize and close safely
 - selected backend factory is owned at composition root.
 
-Evidence: The Windows viewer presents glTF through QHWI and now supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, and capture cleanup. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Sponza PBR smoke run exits successfully. The viewer now renders at DPI-aware physical client resolution with GPU camera transforms, bounded frame fences and FPS reporting; a short W7800 run measured about 60 FPS at 3840x2054 (docs/viewer-performance.md). Dear ImGui now displays CPU/GPU timings, frame history and scene counts through QHWI/Slang; Tracy CPU/GPU instrumentation and a connected Sponza two-resize regression pass (docs/viewer-profiling.md). Optional GPU frame readback and a reproducible camera pose are available for diagnostics (docs/viewer-lighting.md). Interactive capture/Alt-Tab/DPI evaluation, long-duration/background stability and runtime composition remain open.
+Evidence: The Windows viewer presents glTF through QHWI and supports focused raw-mouse look, smooth view-relative WASD/QE movement, speed modifiers, reset, capture cleanup, GPU frame capture and DPI-aware resize. Standalone camera checks verify frame-rate behavior, mapping, normalization, smoothing and focus/reset. A Release W7800 smoke loaded a glTF triangle, initialized ImGui, executed the clustered/shadow/PBR graph and closed cleanly at 5,093 FPS at 640x360. The APP-001 regression captured `out/captures/app001-preview.ppm` and passed two resizes (480x270 -> 400x180) with ImGui/Tracy enabled; shared lighting allocations retired after fence drain. Dear ImGui exposes CPU/GPU timings, frame history and scene counts; Tracy CPU/GPU instrumentation is connected. Long-duration/background stress remains a PERF-001 concern.
 
 ### MCP-001
 

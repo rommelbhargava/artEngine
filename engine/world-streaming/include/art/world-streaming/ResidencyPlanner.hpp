@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <map>
 #include <set>
 #include <tuple>
 #include <vector>
@@ -28,6 +30,22 @@ struct ResidencyConfig {
     std::size_t max_resident=64;
     std::size_t max_loads_per_update=8;
     std::size_t max_evictions_per_update=8;
+};
+class CellCatalog {
+public:
+    bool Register(CellCoord cell,std::filesystem::path asset) {
+        if(asset.empty()||entries_.contains(cell))return false;
+        entries_.emplace(cell,std::move(asset));return true;
+    }
+    bool Contains(CellCoord cell)const noexcept {return entries_.contains(cell);}
+    const std::filesystem::path* Find(CellCoord cell)const noexcept {
+        const auto it=entries_.find(cell);return it==entries_.end()?nullptr:&it->second;
+    }
+    std::set<CellCoord> Cells()const {
+        std::set<CellCoord> result;for(const auto& [cell,path]:entries_){(void)path;result.insert(cell);}return result;
+    }
+private:
+    std::map<CellCoord,std::filesystem::path> entries_;
 };
 
 inline ResidencyPlan PlanResidency(CellCoord center,std::set<CellCoord> loaded,

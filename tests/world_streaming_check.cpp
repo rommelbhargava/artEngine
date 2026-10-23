@@ -14,5 +14,10 @@ int main() {
     assert(cancelled.loads.size()==26&&cancelled.cancelled.size()==1);
     const auto catalog=PlanResidency({0,0,0},{},ResidencyConfig{1,64,64,64},{},{{0,0,0}});
     assert(catalog.loads.size()==1&&catalog.unavailable.size()==26);
+    CellCatalog assets;
+    assert(assets.Register({0,0,0},"cells/0_0_0.gltf"));
+    assert(!assets.Register({0,0,0},"cells/duplicate.gltf"));
+    assert(assets.Find({0,0,0})&&assets.Find({0,0,0})->extension()==".gltf");
+    assert(!assets.Find({1,0,0}));
     return 0;
 }

@@ -787,7 +787,7 @@ Acceptance criteria:
 - Choose/pin licensed CPU provider and model fixture
 - tensor shape/type validation, inference/failure/cancellation and provider capabilities work without graphics.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_neural_runtime_check` validates the pinned CPU fallback provider, tensor shape/value ownership, sigmoid inference output and finite elapsed timing. The runtime has no graphics dependency and selects CPU when hardware capability is unavailable.
 
 ### NEURAL-002
 
@@ -803,7 +803,7 @@ Acceptance criteria:
 - unsupported providers fall back
 - recorded timings include copies, transfers and synchronization.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_neural_interop_check` validates hardware-provider fallback, explicit buffer/fence identities, output ownership and transfer/synchronization timing through `InteropSession`. The optional interop contract remains graphics-independent; renderer integration is reserved for NEURAL-003.
 
 ### NEURAL-003
 

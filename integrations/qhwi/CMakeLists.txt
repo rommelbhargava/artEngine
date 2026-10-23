@@ -101,7 +101,7 @@ foreach(sdk_library IN ITEMS windowscodecs ole32)
     add_library(art_windows_${sdk_library} UNKNOWN IMPORTED GLOBAL)
     set_target_properties(art_windows_${sdk_library} PROPERTIES IMPORTED_LOCATION "${sdk_library}.lib")
 endforeach()
-add_library(art_qhwi_adapter STATIC src/QhwiAdapter.cpp src/ImageDecode.cpp src/Capabilities.cpp)
+add_library(art_qhwi_adapter STATIC src/QhwiAdapter.cpp src/ImageDecode.cpp src/Capabilities.cpp src/AoTemporal.cpp)
 target_include_directories(art_qhwi_adapter PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(art_qhwi_adapter PUBLIC cxx_std_20)
 target_link_libraries(art_qhwi_adapter PUBLIC art_core art_rhi PRIVATE qhwi art_windows_windowscodecs art_windows_ole32)
@@ -128,6 +128,12 @@ add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao.dxil"
     DEPENDS shaders/ao.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
 add_custom_target(art_qhwi_ao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ao.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_ao_shaders)
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ao_temporal.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ao_temporal.slang"
+        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/ao_temporal.dxil"
+    DEPENDS shaders/ao_temporal.slang shaders/ambient_occlusion.slang shaders/camera.slang shaders/clusters.slang)
+add_custom_target(art_qhwi_ao_temporal_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ao_temporal.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_ao_temporal_shaders)
 target_compile_definitions(art_qhwi_adapter PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
 add_library(art::qhwi_adapter ALIAS art_qhwi_adapter)
 

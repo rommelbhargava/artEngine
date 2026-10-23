@@ -24,7 +24,7 @@ and record its acceptance evidence before moving to the next lighting feature.
    material-reference validation, through QHWI and Slang.
 4. **Done - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
 5. **Done - LIGHT-005:** one-sided LTC rectangular area lights, clustered assignment and reference validation.
-6. **Review - REN-003 (2026-10-22):** shared depth prepass, original Intel XeGTAO, SSAO, selectable ImGui controls and fresh W7800 readbacks. Temporal reprojection remains a follow-on gate. See [depth/AO evidence](docs/shared-depth-and-ao.md).
+6. **Done - REN-003 (2026-10-22):** shared depth prepass, original Intel XeGTAO, SSAO, selectable ImGui controls, safe history invalidation and fresh W7800 readbacks. See [depth/AO evidence](docs/shared-depth-and-ao.md).
 7. **Next queued - LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path); remains Backlog until STREAM-001 and its other prerequisites are complete.
 8. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
@@ -99,7 +99,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-005](#light-005) | M4 | P2 | Done | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
 | [LIGHT-006](#light-006) | M7 | P2 | Blocked | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Blocked | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
-| [REN-003](#ren-003) | M4 | P0 | Review | REN-001 | renderer | Add selectable AO implementations |
+| [REN-003](#ren-003) | M4 | P0 | Done | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Done | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Done | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
@@ -566,7 +566,7 @@ Evidence: World-space directional sun, a scene-fit 2048 D32 shadow pass with alp
 
 **Add selectable AO implementations**
 
-Milestone: M4 · Priority: P0 · Status: Review · Owner: renderer · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: Done · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: REN-001.
 
@@ -576,7 +576,7 @@ Acceptance criteria:
 - graph recompilation/temporal invalidation is safe
 - unsupported choices fail or use documented fallback.
 
-Evidence: The CPU contract and render-graph plan checks pass, and the pinned Intel XeGTAO source/shaders are active in the QHWI/Slang viewer. The Release W7800 fixture passes Off/SSAO/XeGTAO/zero-strength readbacks: Off is neutral, both kernels occlude the corner fixture, and their outputs differ in 33 pixels. Shared linear depth reports 75,432 populated samples. A separate GTAO viewer run with deterministic 90/180-degree turns completes at 4,236 FPS without the previous camera-rotation crash. The bounded restored path has no temporal history reprojection yet, so REN-003 remains Review for temporal invalidation and final scene appearance. See docs/shared-depth-and-ao.md.
+Evidence: The CPU contract and render-graph plan checks pass, and the pinned Intel XeGTAO source/shaders are active in the QHWI/Slang viewer. The renderer exposes safe history invalidation for first use, AO setting changes, scene revisions, camera travel and turns. The opt-in GPU history pass builds and a W7800 viewer run with `ART_AO_TEMPORAL=1` completes deterministic 90/180-degree turns at 5,116 FPS without the previous camera-rotation crash. The four-mode W7800 readback passes with temporal enabled: Off and zero-strength are neutral, SSAO and XeGTAO occlude, outputs differ in 33 pixels, and shared linear depth reports 75,432 populated samples. See docs/shared-depth-and-ao.md.
 
 ### CMD-001
 

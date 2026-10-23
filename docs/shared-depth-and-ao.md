@@ -7,7 +7,8 @@ uses a shared depth prepass and one logical AO texture consumed by PBR.
 ```text
 Current production graph: Depth prepass -> AO generation -> PBR scene.
 XeGTAO performs its upstream prefilter, horizon and denoise work inside the AO
-generation stage. Temporal history reprojection remains a follow-on integration.
+generation stage. When enabled, temporal reprojection follows the spatial result
+inside the same logical AO generation stage.
       |-------------------------------------------------------> PBR scene
 Cluster assignment / directional shadows / environment --------> PBR scene
 ```
@@ -56,12 +57,12 @@ edge-aware spatial filter. Neither path silently substitutes for XeGTAO.
 
 ## Camera stability
 
-The renderer now exposes a backend-neutral history invalidation contract covering
-first use, mode/radius/strength changes, scene revisions, large camera travel and
-camera turns. The current path has no temporal history reprojection. It uses a fixed upstream
-XeGTAO noise index and recomputes visibility from the current shared depth each
-frame, so camera turns do not retain stale AO. Temporal reprojection and reset
-policies remain a separate follow-on task.
+The renderer exposes a backend-neutral history invalidation contract covering first
+use, mode/radius/strength changes, scene revisions, large camera travel and camera
+turns. The GPU reprojection pass is opt-in through `ART_AO_TEMPORAL=1`; the default
+keeps the spatial result for a deterministic comparison. Both paths use a fixed
+upstream XeGTAO noise index, and reset history from the current shared depth when
+the contract reports invalidation.
 
 `ambient-occlusion` is the single final R32Float visibility texture. Off and zero
 strength produce exactly 1. PBR multiplies this with material AO on indirect/IBL
@@ -82,6 +83,7 @@ AO/depth views.
 
 ```powershell
 $env:ART_AO='gtao'                 # off, ssao, gtao; default gtao
+$env:ART_AO_TEMPORAL='1'           # enable history reprojection; default off
 $env:ART_AO_RADIUS='0.06'          # normalized scene units, 0.001 through 0.3
 $env:ART_AO_STRENGTH='1'           # 0 through 3
 $env:ART_AO_DEBUG='ao'             # ao/depth; remove for normal shading
@@ -102,8 +104,11 @@ and deterministic 90/180-degree camera turns completes successfully at 4,236
 FPS without the previous camera-rotation crash. The full Release suite passes
 100/100 tests.
 
-Temporal reprojection is not part of this restored bounded path. Screen-space AO
+With `ART_AO_TEMPORAL=1`, the QHWI viewer completes the deterministic 90/180-degree
+camera-turn regression at 5,116 FPS on the W7800. The four-mode W7800 readback
+still passes with temporal enabled: Off and zero-strength remain neutral, SSAO and
+XeGTAO occlude the fixture, and their outputs differ in 33 pixels. Screen-space AO
 cannot see hidden/off-screen geometry, and XeGTAO retains its documented slope
-bias. REN-003 remains **Review** for temporal history and final scene-appearance
-acceptance.
+bias. These are the remaining visual limits; temporal invalidation and camera-turn
+stability are covered by the contract and GPU regression.
 

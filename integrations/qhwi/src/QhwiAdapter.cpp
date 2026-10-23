@@ -7,6 +7,7 @@
 #include "BorrowedCommands.hpp"
 #include "FrameResourceDevice.hpp"
 #include "Win32CameraInput.hpp"
+#include "AoTemporal.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
 #endif
@@ -492,6 +493,9 @@ bool RunGeometry(std::span<const float> positions,
             .setFormat(qhwi::Format::eR32Float).setUsage(qhwi::TextureUsage_Storage|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
     };
     auto aoTexture=pbr?createAo(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    auto aoSpatialTexture=pbr?createAo(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    const bool aoTemporalEnabled=pbr&&EnvironmentEnabled("ART_AO_TEMPORAL");
+    AoTemporal aoTemporal;
     qre::RefCountPtr<qhwi::PipelineLayout> aoLayout;
     qre::RefCountPtr<qhwi::ComputePipeline> aoPipeline;
     qre::RefCountPtr<qhwi::DescriptorSetLayout> aoBindings;
@@ -499,13 +503,13 @@ bool RunGeometry(std::span<const float> positions,
     auto updateAoDescriptors=[&]() {
         for(unsigned slot=0;slot<2;++slot) {
             aoSets[slot]=device->createDescriptorSet(qhwi::DescriptorSetDesc(aoBindings.Get())
-                .addTexture(13,linearDepth.Get()).addStorageImage(0,aoTexture.Get()).addConstantBuffer(3,localConstantBuffers[slot].Get()));
+                .addTexture(13,linearDepth.Get()).addStorageImage(0,aoSpatialTexture.Get()).addConstantBuffer(3,localConstantBuffers[slot].Get()));
             if(!aoSets[slot])return false;
         }
         return true;
     };
     if(pbr) {
-        if(!aoTexture)return false;
+        if(!aoTexture||!aoSpatialTexture)return false;
         aoBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(13,qhwi::ShaderStage_Compute)
             .addStorageImage(0,qhwi::ShaderStage_Compute).addConstantBuffer(3,qhwi::ShaderStage_Compute));
         if(!aoBindings)return false;
@@ -516,6 +520,8 @@ bool RunGeometry(std::span<const float> positions,
         if(!shader)return false;
         aoPipeline=device->createComputePipeline(qhwi::ComputePipelineDesc().setName("ambient_occlusion").setLayout(aoLayout.Get()).setComputeShader(shader.Get()));
         if(!aoPipeline||!updateAoDescriptors())return false;
+        if(aoTemporalEnabled && (!aoTemporal.Initialize(device.Get()) ||
+            !aoTemporal.Resize(initialWidth,initialHeight,aoSpatialTexture.Get(),linearDepth.Get(),aoTexture.Get(),localConstantBuffers))) return false;
     }
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
@@ -872,8 +878,8 @@ bool RunGeometry(std::span<const float> positions,
             device->setWindowSurface(surface);
             swapchain->resize(surface);
             depthTexture = createDepthTexture(pendingWidth, pendingHeight);
-            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);}
-            if (!depthTexture||(pbr&&(!linearDepth||!aoTexture))) {
+            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);aoSpatialTexture=createAo(pendingWidth,pendingHeight);}
+            if (!depthTexture||(pbr&&(!linearDepth||!aoTexture||!aoSpatialTexture))) {
                 DestroyWindow(window);
                 return false;
             }
@@ -883,6 +889,7 @@ bool RunGeometry(std::span<const float> positions,
                 info.texture=aoTexture.Get();device->updateDescriptorSet(set.Get(),&info,qhwi::DescriptorType::eTexture,13,0,1);
             }
             if(pbr&&!updateAoDescriptors())return false;
+            if(pbr&&aoTemporalEnabled&&!aoTemporal.Resize(pendingWidth,pendingHeight,aoSpatialTexture.Get(),linearDepth.Get(),aoTexture.Get(),localConstantBuffers))return false;
         }
         if(IsIconic(window)) {
             camera.Update({.focused=false},0);
@@ -1198,6 +1205,10 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->pushComputeConstants(aoLayout.Get(),cameraConstants.data());
             frameCommandList->dispatch((pendingWidth+7)/8,(pendingHeight+7)/8,1,8,8,1);
             frameCommandList->endComputePass();
+            if(aoTemporalEnabled) {
+                aoTemporal.Record(frameCommandList.Get(),frameSlot,cameraConstants,lighting.ao_mode,
+                    lighting.ao_radius,lighting.ao_strength,lighting.ao_mode!=0&&lighting.ao_strength>0.f,casterRevision);
+            }
             };
             const auto renderScene=[&]() {
             if(!depthRecorded)renderDepth();

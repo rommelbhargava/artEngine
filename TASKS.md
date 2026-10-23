@@ -106,7 +106,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [APP-001](#app-001) | M5 | P0 | Done | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Done | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Done | APP-001, CMD-001 | editor | Add minimal editor shell |
-| [DEMO-001](#demo-001) | M5 | P0 | Blocked | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
+| [DEMO-001](#demo-001) | M5 | P0 | Done | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
 | [PERF-001](#perf-001) | M5 | P1 | Blocked | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
 | [ANIM-001](#anim-001) | M6 | P1 | Blocked | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
 | [ANIM-002](#anim-002) | M6 | P1 | Blocked | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
@@ -682,7 +682,7 @@ Evidence: `art_editor_model_check` passes hierarchy creation/selection, entity i
 
 **Prove command-driven MVP**
 
-Milestone: M5 · Priority: P0 · Status: Blocked · Owner: examples · Assignee: Unassigned.
+Milestone: M5 · Priority: P0 · Status: Done · Owner: examples · Assignee: Unassigned.
 
 Dependencies: CLI-001, APP-001, REN-002, REN-003.
 
@@ -693,7 +693,7 @@ Acceptance criteria:
 - cascaded shadows/GTAO enable and AO switches without restart
 - capture and structured IDs/diagnostics are saved.
 
-Evidence: Blocked by REN-003 review. Runtime, CLI and editor prerequisites are complete; the MVP demonstration waits for a clean AO implementation and runtime visual acceptance.
+Evidence: `scripts/Run-MvpDemo.ps1` runs the CC0 triangle-with-punctual-lights glTF fixture through CLI, viewer and the real-device AO fixture. The CLI report records one import request, 25 material-grid entities, five undoable commands and one capture. The viewer loads one primitive and two authored punctual lights, renders GTAO with temporal history, saves `out/captures/mvp-demo/frame.ppm`, and passes deterministic camera turns at 4,359 FPS. The AO fixture switches Off/SSAO/XeGTAO/zero-strength in one process, reports 33 differing SSAO/GTAO pixels and 75,432 shared-depth samples. The manifest and logs are saved beside the capture; see examples/command-driven-mvp/README.md.
 
 ### PERF-001
 

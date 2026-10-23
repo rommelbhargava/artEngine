@@ -38,7 +38,7 @@ Result<ExecutionPlan> RenderGraph::Compile() const {
     while (!ready.empty()) { const auto id = ready.front(); ready.pop_front(); const auto& pass = passes_[id]; std::vector<PassId> dependencies; for (PassId before = 1; before <= pass_count; ++before) if (std::find(edges[before].begin(), edges[before].end(), id) != edges[before].end()) dependencies.push_back(before); plan.passes.push_back({id, pass.name, std::move(dependencies), pass.uses}); for (const auto next : edges[id]) if (--indegree[next] == 0) ready.push_back(next); }
     if (plan.passes.size() != pass_count) return Result<ExecutionPlan>::Failure(Failure("Render graph contains a cycle"));
     for (ResourceId resource = 1; resource < resources_.size(); ++resource) {
-        ResourceLifetime lifetime{resource, resources_[resource].name, resources_[resource].imported, resources_[resource].buffer, resources_[resource].texture, plan.passes.size(), 0};
+        ResourceLifetime lifetime{resource, resources_[resource].name, resources_[resource].imported, resources_[resource].buffer, plan.passes.size(), 0, resources_[resource].texture};
         for (std::size_t pass_index = 0; pass_index < plan.passes.size(); ++pass_index) {
             if (std::any_of(plan.passes[pass_index].uses.begin(), plan.passes[pass_index].uses.end(), [resource](const ResourceUse& use) { return use.resource == resource; })) {
                 lifetime.first_pass = std::min(lifetime.first_pass, pass_index);

@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <fstream>
 #include <locale>
+#include <cstdlib>
 
 #if defined(QHWI_PLATFORM_WINDOWS)
 #    include <windows.h>
@@ -2790,7 +2791,7 @@ void qhwi::VkCommandList::dispatchRaysIndirect(Buffer* buffer)
 
 void qhwi::VkCommandList::pushConstants(PipelineLayout* pipelineLayout, PipelineBindPoint pipelineBindPoint, const void* data, uint32_t index)
 {
-    QHWI_PROFILE_SCOPE_NAMED_COLOR("CommandList::pushConstants", QHWI_COLOR_COMMAND_LIST)
+    QHWI_PROFILE_SCOPE_NAMED_COLOR("CommandList::pushConstants", QHWI_COLOR_COMMAND_LIST);
 
     QHWI_ASSERT(pipelineLayout);
 
@@ -5645,7 +5646,29 @@ std::vector<qhwi::VkPhysicalDevice> qhwi::VkContext::enumeratePhysicalDevices(co
 qre::RefCountPtr<qhwi::Device> qhwi::VkContext::createDevice(const Device::Description& desc)
 {
     auto devices = enumeratePhysicalDevices();
-    return createDevice(devices[0], desc);
+    std::size_t selectedIndex = 0;
+    char* requested = nullptr;
+    size_t requestedLength = 0;
+    _dupenv_s(&requested, &requestedLength, "ART_QHWI_DEVICE_ID");
+    if (requested && requested[0])
+    {
+        char* end = nullptr;
+        const unsigned long requestedId = std::strtoul(requested, &end, 16);
+        if (end != requested && *end == '\0')
+        {
+            for (std::size_t i = 0; i < devices.size(); ++i)
+            {
+                if (devices[i].getProperties().deviceID == requestedId)
+                {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+        }
+    }
+    free(requested);
+    if (selectedIndex >= devices.size()) selectedIndex = 0;
+    return createDevice(devices[selectedIndex], desc);
 }
 
 qre::RefCountPtr<qhwi::Device> qhwi::VkContext::createDevice(VkPhysicalDevice physicalDevice, const Device::Description& desc)

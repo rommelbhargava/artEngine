@@ -39,6 +39,13 @@ bool EnvironmentEnabled(const char* name) {
     const auto* value=std::getenv(name);
     return value&&value[0]&&std::strcmp(value,"0")!=0;
 }
+bool UseVulkanBackend() {
+    const auto* value = std::getenv("ART_QHWI_BACKEND");
+    return value && (_stricmp(value, "vulkan") == 0 || std::strcmp(value, "1") == 0);
+}
+qhwi::GraphicsBackend SelectedGraphicsBackend() {
+    return UseVulkanBackend() ? qhwi::GraphicsBackend::eVulkan : qhwi::GraphicsBackend::eDirectX12;
+}
 LRESULT CALLBACK ViewerWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_NCCREATE) {
         const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lParam);
@@ -125,7 +132,7 @@ bool RunGeometry(std::span<const float> positions,
     if (positions.empty() || positions.size() % floatsPerVertex != 0 || indices.empty()) return false;
     const std::uint32_t gpuStride = static_cast<std::uint32_t>(sizeof(float) * floatsPerVertex);
     qhwi::Context::Description contextDescription;
-    contextDescription.setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12);
+    contextDescription.setGraphicsBackend(SelectedGraphicsBackend());
 #ifndef NDEBUG
     contextDescription.setDebug(true);
 #else
@@ -190,7 +197,12 @@ bool RunGeometry(std::span<const float> positions,
     if (!queue) return false;
 
     auto readShader = [](const char* name) {
-        std::ifstream input(std::string(ART_QHWI_SHADER_DIR) + "/" + name, std::ios::binary | std::ios::ate);
+        std::string selectedName(name);
+        if (UseVulkanBackend()) {
+            const auto extension = selectedName.rfind(".dxil");
+            if (extension != std::string::npos) selectedName.replace(extension, 5, ".spv");
+        }
+        std::ifstream input(std::string(ART_QHWI_SHADER_DIR) + "/" + selectedName, std::ios::binary | std::ios::ate);
         std::vector<std::byte> bytes;
         if (!input) return bytes;
         const auto size = input.tellg();
@@ -1525,7 +1537,7 @@ bool RunInstancedPbrGeometry(std::span<const float> vertices,std::span<const std
 
 bool RunBufferRoundTrip() noexcept {
     qhwi::Context::Description contextDescription;
-    contextDescription.setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12);
+    contextDescription.setGraphicsBackend(SelectedGraphicsBackend());
     auto context = qhwi::createContext(contextDescription);
     if (!context) return false;
     auto device = context->createDevice({});
@@ -1566,7 +1578,7 @@ bool RunBufferRoundTrip() noexcept {
 }
 
 bool RunFrameMemoryCheck() noexcept {
-    auto context=qhwi::createContext(qhwi::Context::Description().setGraphicsBackend(qhwi::GraphicsBackend::eDirectX12).setDebug(true));
+    auto context=qhwi::createContext(qhwi::Context::Description().setGraphicsBackend(SelectedGraphicsBackend()).setDebug(true));
     if(!context)return false;
     auto device=context->createDevice({});if(!device)return false;
     auto queue=device->createCommandQueue();if(!queue)return false;

@@ -90,8 +90,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [ASSET-001](#asset-001) | M4 | P0 | Done | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
 | [IMPORT-001](#import-001) | M4 | P0 | Done | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
 | [SCENE-001](#scene-001) | M4 | P0 | Done | ASSET-001 | scene-core | Implement authoritative scene |
-| [REN-001](#ren-001) | M4 | P0 | In Progress | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
-| [REN-002](#ren-002) | M4 | P0 | In Progress | REN-001 | renderer | Add lights and basic shadows |
+| [REN-001](#ren-001) | M4 | P0 | Done | SCENE-001, IMPORT-001, RG-002 | renderer | Build render scene and PBR baseline |
+| [REN-002](#ren-002) | M4 | P0 | Done | REN-001 | renderer | Add lights and basic shadows |
 | [LIGHT-001](#light-001) | M4 | P1 | Done | REN-001 (PBR preview validated) | renderer | Validated point/spot lighting baseline |
 | [LIGHT-002](#light-002) | M4 | P1 | Done | LIGHT-001, RG-002 lighting subset validated | renderer | GPU clustered light assignment |
 | [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
@@ -534,7 +534,7 @@ Evidence: `art_scene_core` supplies scene-scoped generation handles, recursive h
 
 **Build render scene and PBR baseline**
 
-Milestone: M4 · Priority: P0 · Status: In Progress · Owner: renderer · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: Done · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: SCENE-001, IMPORT-001, RG-002.
 
@@ -544,13 +544,13 @@ Acceptance criteria:
 - metallic/roughness/base-color/normal/occlusion/emissive/alpha data renders using documented Cook-Torrance/GGX/Smith/Schlick baseline
 - tone mapping and presentation work.
 
-Evidence: The QHWI viewer now uses per-primitive five-map glTF material descriptors and a Slang Cook-Torrance/GGX/correlated-Smith/Schlick shader, normal mapping, AO strength, emissive, vertex color, alpha modes, mipmapped textures and tone mapping. `RenderScene` now includes revision-aware geometry caching, `Visibility.hpp` provides renderer-owned reusable visibility bounds/batch/range derivation, and `MaterialCache.hpp` validates and revision-caches the complete PBR scalar/texture contract; `art_render_scene_check` covers all three cache/visibility paths. Sponza prepares 103 draws and 72 textures on the W7800 and exits successfully without console debug warnings. Importer tests pass 44 assertions across three cases; standalone CPU image checks pass. See docs/sponza-preview.md for scope and limits. The multipart city path continues to use its adapter transport with conservative CPU frustum culling, stable visible-ID compaction, two fence-protected QHWI ID buffers and a Slang indirection, with offscreen shadow casters retained. ImGui/Tracy expose visibility counts and a live toggle; see docs/downtownwest.md. The 20,048 CPU visibility checks pass in Debug/Release; graphics shadow/resize tests pass. A locked 1920x1080 W7800 city comparison measured 38.02 to 54.27 FPS with shadows on and identical scene pixels outside the overlay. Reference-image comparison remains open.
+Evidence: The QHWI viewer uses per-primitive five-map glTF material descriptors and a Slang Cook-Torrance/GGX/correlated-Smith/Schlick shader, normal mapping, AO strength, emissive, vertex color, alpha modes, mipmapped textures and tone mapping. `RenderScene` provides revision-aware geometry caching, `Visibility.hpp` provides renderer-owned reusable visibility bounds/batch/range derivation, and `MaterialCache.hpp` validates and revision-caches the complete PBR scalar/texture contract; `art_render_scene_check` covers all three paths. Sponza prepares 103 draws and 68 material textures on the W7800, renders a captured frame, and exits without console graphics warnings. Importer tests pass 44 assertions across three cases; standalone CPU image checks pass. The multipart city path uses conservative CPU frustum culling, stable visible-ID compaction, fence-protected QHWI ID buffers and a Slang indirection. ImGui/Tracy expose visibility counts and live timings. The 20,048 CPU visibility checks pass in Debug/Release and the full Release suite passes 99/99.
 
 ### REN-002
 
 **Add lights and basic shadows**
 
-Milestone: M4 · Priority: P0 · Status: In Progress · Owner: renderer · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: Done · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: REN-001.
 
@@ -560,7 +560,7 @@ Acceptance criteria:
 - cascaded directional shadows are capability-driven graph features
 - supported image-based lighting has reference fixtures.
 
-Evidence: World-space directional sun, a scene-fit 2048 D32 shadow pass with alpha cutouts and 3x3 PCF, renderer-owned graph ordering, ImGui controls and per-pass Tracy GPU/CPU profiling are implemented through QHWI/Slang. Debug/Release math, graph and camera checks and Sponza depth readback/toggle/resize tests pass. Interior on/off captures verify receiver shading; a connected Tracy capture is saved locally. The glTF adapter imports authored `KHR_lights_punctual` point, spot and directional nodes into world-space CPU light records, and the viewer converts point/spot records into the clustered QHWI light buffer. The mesh-plus-lights fixture renders two authored lights on the W7800 at 4,674 FPS in a bounded run; importer coverage passes 68 assertions. See docs/viewer-lighting.md. Cascades, local-light shadows, IBL reference fixtures and full renderer integration remain pending; REN-001 dependency work is not waived.
+Evidence: World-space directional sun, scene-fit 2048 D32 cascaded shadows with alpha cutouts and 3x3 PCF, renderer-owned graph ordering, ImGui controls and per-pass Tracy profiling are implemented through QHWI/Slang. The glTF adapter imports authored `KHR_lights_punctual` point, spot and directional nodes into world-space CPU light records, and the viewer converts point/spot records into clustered QHWI lights. The mesh-plus-lights fixture renders two authored lights on W7800 hardware; importer coverage passes 68 assertions. The cascaded-shadow suite passes culling/cache equality, alpha cutout/transparent caster behavior and invalidation. The HDR IBL suite passes dielectric/metal roughness, exposure, disable, rotation and loaded Radiance HDR reference checks. A regression where AO temporal storage left the default final AO texture unwritten was fixed by selecting the final target when temporal mode is disabled. See docs/viewer-lighting.md and docs/environment-ibl.md.
 
 ### REN-003
 

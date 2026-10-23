@@ -503,7 +503,7 @@ bool RunGeometry(std::span<const float> positions,
     auto updateAoDescriptors=[&]() {
         for(unsigned slot=0;slot<2;++slot) {
             aoSets[slot]=device->createDescriptorSet(qhwi::DescriptorSetDesc(aoBindings.Get())
-                .addTexture(13,linearDepth.Get()).addStorageImage(0,aoSpatialTexture.Get()).addConstantBuffer(3,localConstantBuffers[slot].Get()));
+                .addTexture(13,linearDepth.Get()).addStorageImage(0,(aoTemporalEnabled?aoSpatialTexture:aoTexture).Get()).addConstantBuffer(3,localConstantBuffers[slot].Get()));
             if(!aoSets[slot])return false;
         }
         return true;

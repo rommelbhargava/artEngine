@@ -56,7 +56,9 @@ edge-aware spatial filter. Neither path silently substitutes for XeGTAO.
 
 ## Camera stability
 
-The current path has no temporal history reprojection. It uses a fixed upstream
+The renderer now exposes a backend-neutral history invalidation contract covering
+first use, mode/radius/strength changes, scene revisions, large camera travel and
+camera turns. The current path has no temporal history reprojection. It uses a fixed upstream
 XeGTAO noise index and recomputes visibility from the current shared depth each
 frame, so camera turns do not retain stale AO. Temporal reprojection and reset
 policies remain a separate follow-on task.

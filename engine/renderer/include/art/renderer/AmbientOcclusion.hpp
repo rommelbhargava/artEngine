@@ -1,9 +1,29 @@
 #pragma once
 #include <art/core/Result.hpp>
 #include <art/render-graph/RenderGraph.hpp>
+#include <array>
+#include <cmath>
 #include <cstdint>
+#include <algorithm>
 namespace art::renderer {
 enum class AmbientOcclusionMode : std::uint8_t { Off, Ssao, Gtao };
+struct AmbientOcclusionHistoryKey {
+    AmbientOcclusionMode mode=AmbientOcclusionMode::Off;
+    float radius=0.06f, strength=1.f;
+    std::uint64_t scene_revision=0;
+    std::array<float,16> camera{};
+    bool enabled=false;
+};
+[[nodiscard]] inline bool NeedsAmbientOcclusionHistoryReset(const AmbientOcclusionHistoryKey& previous,
+                                                             const AmbientOcclusionHistoryKey& current,
+                                                             bool valid) noexcept {
+    if(!valid || !current.enabled || previous.mode!=current.mode ||
+       previous.radius!=current.radius || previous.strength!=current.strength ||
+       previous.scene_revision!=current.scene_revision) return true;
+    float travel=0.f; for(unsigned i=0;i<3;++i){const float d=current.camera[i]-previous.camera[i];travel+=d*d;}
+    float facing=0.f; for(unsigned i=0;i<3;++i) facing+=current.camera[12+i]*previous.camera[12+i];
+    return std::sqrt(travel)>std::max(.15f,current.radius*2.f) || facing<.95f;
+}
 struct AmbientOcclusionSupport { bool ssao=true,gtao=true; };
 [[nodiscard]] inline Result<AmbientOcclusionMode> ResolveAmbientOcclusion(AmbientOcclusionMode requested,AmbientOcclusionSupport support={},bool allowFallback=true) {
     const bool supported=requested==AmbientOcclusionMode::Off||(requested==AmbientOcclusionMode::Ssao&&support.ssao)||(requested==AmbientOcclusionMode::Gtao&&support.gtao);

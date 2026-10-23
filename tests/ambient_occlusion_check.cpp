@@ -18,4 +18,11 @@ int main() {int checks=0;auto check=[&](bool ok,const char* name){++checks;if(!o
             check(use.state==art::rhi::ResourceState::DepthAttachment,"hardware depth is never sampled");
     auto gtao=BuildAmbientOcclusionPlan(AmbientOcclusionMode::Gtao);check(bool(gtao)&&gtao.Value().passes[1].name=="GTAO","gtao graph");
     auto off=BuildAmbientOcclusionPlan(AmbientOcclusionMode::Off);check(bool(off)&&off.Value().passes.size()==3&&off.Value().passes[1].name=="AO neutral","neutral off graph");
+    AmbientOcclusionHistoryKey previous{},current{}; previous.camera[12]=1.f; current.camera[12]=1.f; current.enabled=true; current.mode=AmbientOcclusionMode::Gtao;
+    check(NeedsAmbientOcclusionHistoryReset(previous,current,false),"history first use");
+    previous=current; check(!NeedsAmbientOcclusionHistoryReset(previous,current,true),"history stable");
+    current.mode=AmbientOcclusionMode::Ssao; check(NeedsAmbientOcclusionHistoryReset(previous,current,true),"history mode change"); current.mode=previous.mode;
+    current.scene_revision=1; check(NeedsAmbientOcclusionHistoryReset(previous,current,true),"history scene revision"); current.scene_revision=previous.scene_revision;
+    current.camera[0]=1.f; check(NeedsAmbientOcclusionHistoryReset(previous,current,true),"history camera travel"); current.camera=previous.camera;
+    current.camera[12]=-1.f; check(NeedsAmbientOcclusionHistoryReset(previous,current,true),"history camera turn");
     std::cout<<checks<<" ambient occlusion checks passed\n";}

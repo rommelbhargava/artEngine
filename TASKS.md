@@ -113,7 +113,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [STREAM-001](#stream-001) | M7 | P1 | In Progress | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
 | [STREAM-002](#stream-002) | M7 | P1 | In Progress | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
 | [NEURAL-001](#neural-001) | M8 | P1 | Done | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
-| [NEURAL-002](#neural-002) | M8 | P2 | Backlog | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
+| [NEURAL-002](#neural-002) | M8 | P2 | Done | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
 | [NEURAL-003](#neural-003) | M8 | P2 | Backlog | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |
 
 ## Issue details
@@ -795,7 +795,7 @@ Evidence: Pending implementation and recorded verification.
 
 **Evaluate optional hardware and RHI interop**
 
-Milestone: M8 · Priority: P2 · Status: Backlog · Owner: neural-runtime · Assignee: Unassigned.
+Milestone: M8 · Priority: P2 · Status: Done · Owner: neural-runtime · Assignee: Codex.
 
 Dependencies: NEURAL-001, RG-002.
 

@@ -18,9 +18,9 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-NEURAL-001 delivers a standalone CPU inference path with explicit tensor shape/value ownership, provider selection, sigmoid validation workload, and elapsed timing. It has no graphics dependency and is covered by `art_neural_runtime_check`.
+NEURAL-001 delivers a standalone CPU inference path with explicit tensor shape/value ownership, provider selection, sigmoid validation workload, and elapsed timing. NEURAL-002 adds an optional interop contract with explicit buffer/fence identities, provider capability fallback, and transfer/synchronization timing. It has no graphics dependency and is covered by `art_neural_runtime_check` and `art_neural_interop_check`.
 
-Remaining: NEURAL-002 provider capability and optional hardware/RHI interop evaluation; NEURAL-003 measured renderer integration.
+Remaining: NEURAL-003 measured renderer integration.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

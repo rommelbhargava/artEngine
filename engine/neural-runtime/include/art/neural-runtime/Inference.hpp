@@ -8,7 +8,11 @@
 
 namespace art::neural_runtime {
 
-enum class Provider { Auto, Cpu };
+enum class Provider { Auto, Cpu, Hardware };
+
+struct Capabilities {
+    bool hardware{false};
+};
 
 struct Tensor {
     std::vector<std::uint32_t> shape;
@@ -23,8 +27,15 @@ struct InferenceResult {
 
 class Runtime {
 public:
-    explicit Runtime(Provider requested = Provider::Auto)
-        : provider_(requested == Provider::Auto ? Provider::Cpu : requested) {}
+    explicit Runtime(Provider requested = Provider::Auto, Capabilities capabilities = {})
+        : provider_(SelectProvider(requested, capabilities)) {}
+
+    [[nodiscard]] static Provider SelectProvider(Provider requested, Capabilities capabilities) noexcept {
+        if (requested == Provider::Hardware && !capabilities.hardware) {
+            return Provider::Cpu;
+        }
+        return requested == Provider::Auto ? Provider::Cpu : requested;
+    }
 
     [[nodiscard]] Provider provider() const noexcept { return provider_; }
 

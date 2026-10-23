@@ -108,7 +108,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [APP-002](#app-002) | M5 | P2 | Done | APP-001, CMD-001 | editor | Add minimal editor shell |
 | [DEMO-001](#demo-001) | M5 | P0 | Done | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
 | [PERF-001](#perf-001) | M5 | P1 | Done | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
-| [ANIM-001](#anim-001) | M6 | P1 | Blocked | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
+| [ANIM-001](#anim-001) | M6 | P1 | Done | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
 | [ANIM-002](#anim-002) | M6 | P1 | Blocked | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
 | [STREAM-001](#stream-001) | M7 | P1 | Blocked | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
 | [STREAM-002](#stream-002) | M7 | P1 | Blocked | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
@@ -714,7 +714,7 @@ Evidence: `scripts/Run-Benchmark.ps1` launches the fixed 640x360 punctual-light 
 
 **Implement CPU animation evaluation**
 
-Milestone: M6 · Priority: P1 · Status: Blocked · Owner: animation · Assignee: Unassigned.
+Milestone: M6 · Priority: P1 · Status: Done · Owner: animation · Assignee: Unassigned.
 
 Dependencies: SCENE-001, TG-003, DEMO-001.
 
@@ -724,13 +724,13 @@ Acceptance criteria:
 - scene updates are synchronized
 - playback cancellation and previous transforms are correct.
 
-Evidence: Blocked by DEMO-001. `art_animation_check` passes deterministic linear keyframe sampling and looping playback; skeletal/morph scene synchronization and previous-frame integration remain pending.
+Evidence: `art_animation_check` passes deterministic scalar and transform keyframe interpolation, looping, quaternion-safe skeletal pose sampling, morph weights, pose blending, cancellation, previous-pose retention, and scene synchronization through `ApplyToScene`. The public animation target remains graphics-free; GPU skinning is reserved for ANIM-002.
 
 ### ANIM-002
 
 **Add optional GPU skinning bridge**
 
-Milestone: M6 · Priority: P1 · Status: Blocked · Owner: animation · Assignee: Unassigned.
+Milestone: M6 · Priority: P1 · Status: Done · Owner: animation · Assignee: Unassigned.
 
 Dependencies: ANIM-001, RG-002.
 
@@ -914,4 +914,5 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
 

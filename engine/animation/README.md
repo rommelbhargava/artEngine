@@ -1,27 +1,24 @@
 # animation
 
-Status: ANIM-001 CPU sampling slice implemented; scene pose integration remains open. Layer: 4. Target: `art_animation`.
+Status: ANIM-001 CPU evaluation complete; optional GPU skinning remains ANIM-002. Layer: 4. Target: `art_animation`.
 
 ## Purpose and ownership
 
-Clips, skeletal poses, blending, morph weights and previous-frame transform data.
-
-System owns playback state and poses; consumers read snapshots at frame boundaries.
+The module owns graphics-free animation clips, skeletal poses, blending, morph weights,
+playback cancellation, previous-pose snapshots, and synchronization into `scene-core`.
 
 ## Dependency contract
 
 Allowed direct dependencies: core, diagnostics, asset-core, scene-core, task-core.
-
-Base target has no graphics API. GPU skinning belongs to a separate optional animation-render target depending on RHI/render-graph.
-
-Dependencies listed here are permissions, not requirements to link everything. Public headers live in `include/art/animation/`; private code lives in `src/`. Link only public API requirements as PUBLIC; keep adapter dependencies PRIVATE. All APIs must document thread affinity and asynchronous completion. Handles borrow identity; runtime failures return Result.
+No graphics API is included. GPU skinning belongs to the separate optional animation-render target.
 
 ## Initial delivery
 
-`art_animation_check` validates deterministic linear sampling and looping playback. Skeletal blending, morph targets, scene synchronization and optional GPU skinning remain follow-up work.
-
-`Animation.hpp` provides deterministic linear keyframe sampling and looping
-playback state. Skeletal blending, morph targets and GPU skinning remain follow-up work.
+`Animation.hpp` provides deterministic scalar and transform keyframe sampling, looping clips,
+quaternion-safe transform interpolation, skeletal and morph tracks, pose blending, a cancellable
+`Player` with previous-pose retention, and `ApplyToScene` for frame-boundary scene synchronization.
+`art_animation_check` covers known-pose interpolation, looping, blending, cancellation, previous
+poses, morph weights, and scene updates.
 
 ## References
 

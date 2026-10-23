@@ -1,27 +1,22 @@
 #pragma once
+#include <art/scene-core/Scene.hpp>
 #include <algorithm>
-#include <cstddef>
 #include <cmath>
+#include <cstddef>
+#include <span>
+#include <utility>
 #include <vector>
 namespace art::animation {
 struct Key { float time{}; float value{}; };
-inline float Sample(std::vector<Key> keys,float time) {
-    if(keys.empty())return 0;
-    std::sort(keys.begin(),keys.end(),[](auto a,auto b){return a.time<b.time;});
-    if(time<=keys.front().time)return keys.front().value;
-    if(time>=keys.back().time)return keys.back().value;
-    for(std::size_t i=1;i<keys.size();++i)if(time<=keys[i].time) {
-        const auto& a=keys[i-1];const auto& b=keys[i];const float t=(time-a.time)/(b.time-a.time);
-        return a.value+(b.value-a.value)*std::clamp(t,0.f,1.f);
-    }
-    return keys.back().value;
-}
-class Playback {
-public:
-    explicit Playback(float duration=0):duration_(std::max(0.f,duration)){}
-    void Advance(float seconds){time_+=std::max(0.f,seconds);if(duration_>0)time_=std::fmod(time_,duration_);}
-    float time()const noexcept{return time_;}
-private:
-    float duration_{},time_{};
-};
-}
+inline float Sample(std::vector<Key> keys,float time){if(keys.empty())return 0.0F;std::sort(keys.begin(),keys.end(),[](auto a,auto b){return a.time<b.time;});if(time<=keys.front().time)return keys.front().value;if(time>=keys.back().time)return keys.back().value;for(std::size_t i=1;i<keys.size();++i)if(time<=keys[i].time){const auto&a=keys[i-1];const auto&b=keys[i];const float span=b.time-a.time;const float t=span>0.0F?(time-a.time)/span:0.0F;return a.value+(b.value-a.value)*std::clamp(t,0.0F,1.0F);}return keys.back().value;}
+struct TransformKey{float time{};scene::Transform value{};}; struct TransformTrack{std::vector<TransformKey> keys;}; struct MorphKey{float time{};float value{};}; struct MorphTrack{std::vector<MorphKey> keys;}; struct Clip{float duration{};std::vector<TransformTrack> joints;std::vector<MorphTrack> morphs;}; struct Pose{std::vector<scene::Transform> joints;std::vector<float> morph_weights;};
+inline scene::Vec3 Lerp(scene::Vec3 a,scene::Vec3 b,float t){return {a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t};}
+inline scene::Quaternion Normalize(scene::Quaternion q){const float n=std::sqrt(q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w);if(n<=1.0e-6F)return {};return {q.x/n,q.y/n,q.z/n,q.w/n};}
+inline scene::Quaternion Nlerp(scene::Quaternion a,scene::Quaternion b,float t){if(a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0.0F)b={-b.x,-b.y,-b.z,-b.w};return Normalize({a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t,a.w+(b.w-a.w)*t});}
+inline scene::Transform SampleTransform(const TransformTrack& track,float time){if(track.keys.empty())return {};if(time<=track.keys.front().time)return track.keys.front().value;if(time>=track.keys.back().time)return track.keys.back().value;for(std::size_t i=1;i<track.keys.size();++i)if(time<=track.keys[i].time){const auto&a=track.keys[i-1];const auto&b=track.keys[i];const float span=b.time-a.time;const float t=span>0.0F?std::clamp((time-a.time)/span,0.0F,1.0F):0.0F;return {Lerp(a.value.translation,b.value.translation,t),Nlerp(a.value.rotation,b.value.rotation,t),Lerp(a.value.scale,b.value.scale,t)};}return track.keys.back().value;}
+inline Pose Evaluate(const Clip& clip,float time){const float t=clip.duration>0.0F?std::fmod(std::max(0.0F,time),clip.duration):0.0F;Pose pose;for(const auto& track:clip.joints)pose.joints.push_back(SampleTransform(track,t));for(const auto& track:clip.morphs){std::vector<Key> values;for(const auto& k:track.keys)values.push_back({k.time,k.value});pose.morph_weights.push_back(Sample(std::move(values),t));}return pose;}
+inline Pose Blend(const Pose&a,const Pose&b,float weight){const float t=std::clamp(weight,0.0F,1.0F);Pose r;const auto n=std::min(a.joints.size(),b.joints.size());for(std::size_t i=0;i<n;++i)r.joints.push_back({Lerp(a.joints[i].translation,b.joints[i].translation,t),Nlerp(a.joints[i].rotation,b.joints[i].rotation,t),Lerp(a.joints[i].scale,b.joints[i].scale,t)});const auto m=std::min(a.morph_weights.size(),b.morph_weights.size());for(std::size_t i=0;i<m;++i)r.morph_weights.push_back(a.morph_weights[i]+(b.morph_weights[i]-a.morph_weights[i])*t);return r;}
+class Player{public:void SetClip(const Clip* clip)noexcept{clip_=clip;time_=0.0F;cancelled_=false;previous_={};}void Cancel()noexcept{cancelled_=true;time_=0.0F;}void Advance(float seconds)noexcept{previous_=EvaluateCurrent();if(!cancelled_)time_+=std::max(0.0F,seconds);}[[nodiscard]] Pose Current()const{return EvaluateCurrent();}[[nodiscard]] const Pose& Previous()const noexcept{return previous_;}[[nodiscard]] float time()const noexcept{return time_;}[[nodiscard]] bool cancelled()const noexcept{return cancelled_;}private:[[nodiscard]] Pose EvaluateCurrent()const{return clip_?Evaluate(*clip_,time_):Pose{};}const Clip*clip_=nullptr;float time_=0.0F;bool cancelled_=false;Pose previous_;};
+inline art::Result<void> ApplyToScene(scene::Scene& scene,std::span<const scene::EntityId> entities,const Pose& pose){if(entities.size()!=pose.joints.size())return art::Result<void>::Failure(art::Error(art::ErrorCode::InvalidArgument,"Animation pose/entity count mismatch"));for(std::size_t i=0;i<entities.size();++i){auto result=scene.SetLocalTransform(entities[i],pose.joints[i]);if(!result)return result;}return art::Result<void>::Success();}
+class Playback{public:explicit Playback(float duration=0):duration_(std::max(0.0F,duration)){}void Advance(float seconds){time_+=std::max(0.0F,seconds);if(duration_>0)time_=std::fmod(time_,duration_);}float time()const noexcept{return time_;}private:float duration_{},time_{};};}
+

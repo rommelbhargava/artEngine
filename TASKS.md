@@ -576,7 +576,7 @@ Acceptance criteria:
 - graph recompilation/temporal invalidation is safe
 - unsupported choices fail or use documented fallback.
 
-Evidence: The CPU contract and render-graph plan checks pass, and the pinned Intel XeGTAO source/shaders remain in-tree. The production viewer currently forces `ao_mode=0` because the prior shared-depth/AO integration was reverted after camera-rotation instability. The checked-in GPU fixture still names the removed `DepthPrepass`/AO pass enum values and fails to compile against the current public adapter contract; the previously passing executable was stale output from the reverted integration. REN-003 therefore remains Review and is blocked on a clean re-integration, camera-rotation regression, and fresh W7800 readbacks. Screen-space missing geometry and XeGTAO slope bias remain documented limits.
+Evidence: The CPU contract and render-graph plan checks pass, and the pinned Intel XeGTAO source/shaders are active in the QHWI/Slang viewer. The Release W7800 fixture passes Off/SSAO/XeGTAO/zero-strength readbacks: Off is neutral, both kernels occlude the corner fixture, and their outputs differ in 33 pixels. Shared linear depth reports 75,432 populated samples. A separate GTAO viewer run with deterministic 90/180-degree turns completes at 4,236 FPS without the previous camera-rotation crash. The bounded restored path has no temporal history reprojection yet, so REN-003 remains Review for temporal invalidation and final scene appearance. See docs/shared-depth-and-ao.md.
 
 ### CMD-001
 

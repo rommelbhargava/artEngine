@@ -1,13 +1,13 @@
 # Shared depth and ambient occlusion
 
-REN-003 defines Off, SSAO and **Intel XeGTAO** through QHWI and Slang.
-The former custom GTAO kernel has been removed, but the production viewer
-currently selects the safe Off fallback while the reverted shared-depth
-integration is repaired.
+REN-003 now exposes Off, SSAO and **Intel XeGTAO** through QHWI and Slang.
+The former custom GTAO kernel has been removed. The restored production path
+uses a shared depth prepass and one logical AO texture consumed by PBR.
 
 ```text
-Target graph: Depth prepass -> AO generation -> Spatial denoise -> AO temporal -> PBR scene.
-Current production graph: directional shadow -> PBR scene with material occlusion.
+Current production graph: Depth prepass -> AO generation -> PBR scene.
+XeGTAO performs its upstream prefilter, horizon and denoise work inside the AO
+generation stage. Temporal history reprojection remains a follow-on integration.
       |-------------------------------------------------------> PBR scene
 Cluster assignment / directional shadows / environment --------> PBR scene
 ```
@@ -56,18 +56,10 @@ edge-aware spatial filter. Neither path silently substitutes for XeGTAO.
 
 ## Camera stability
 
-A separate **artEngine temporal pass**, downstream of Intel's spatial denoiser,
-reconstructs world positions and projects them into the previous camera. History
-stores visibility, positive Z and an octahedral world normal. Bilinear taps must
-pass depth/normal rejection; local surface-aware neighborhood clamping limits
-stale shadows. Accepted history blends at 85%. The pair of history images follows
-submission order, independently of the two CPU frame slots.
-
-First use, resize, camera cuts, mode/radius/strength changes, object edits and
-history disable/re-enable invalidate history. Scene revisions conservatively
-invalidate the entire history. A reset outputs current spatial visibility exactly.
-Resize drains GPU work before replacing textures and both descriptor slots;
-constants remain protected by each frame's fence.
+The current path has no temporal history reprojection. It uses a fixed upstream
+XeGTAO noise index and recomputes visibility from the current shared depth each
+frame, so camera turns do not retain stale AO. Temporal reprojection and reset
+policies remain a separate follow-on task.
 
 `ambient-occlusion` is the single final R32Float visibility texture. Off and zero
 strength produce exactly 1. PBR multiplies this with material AO on indirect/IBL
@@ -83,12 +75,11 @@ allowed). This is not a claim of equivalence to ray-traced ground truth.
 
 ## Controls
 
-Dear ImGui **Ambient occlusion** provides method, radius, strength, shaded/AO/depth
-views, and **AO history stabilization** (enabled by default).
+Dear ImGui **Ambient occlusion** provides method, radius, strength and shaded/
+AO/depth views.
 
 ```powershell
 $env:ART_AO='gtao'                 # off, ssao, gtao; default gtao
-$env:ART_AO_TEMPORAL='1'           # 0 compares spatial-only output
 $env:ART_AO_RADIUS='0.06'          # normalized scene units, 0.001 through 0.3
 $env:ART_AO_STRENGTH='1'           # 0 through 3
 $env:ART_AO_DEBUG='ao'             # ao/depth; remove for normal shading
@@ -99,36 +90,17 @@ $env:ART_VIEWER_DURATION_MS='0'
 GPU scene timing includes depth, AO, PBR and overlay; cluster and shadow timings
 are added for the displayed total.
 
-## Verification (2026-10-21)
+## Verification (2026-10-22)
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-AmbientOcclusion.ps1 -Configuration Debug
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-AmbientOcclusion.ps1 -Configuration Release
-```
+The Release W7800 fixture passes the four-mode GPU check: Off and zero-strength
+are exactly neutral, SSAO and XeGTAO both occlude the corner fixture, and their
+outputs differ in 33 pixels. Shared linear depth reports 75,432 populated
+samples with nearest depth 0.416651. A separate viewer run with `ART_AO=gtao`
+and deterministic 90/180-degree camera turns completes successfully at 4,236
+FPS without the previous camera-rotation crash. The full Release suite passes
+100/100 tests.
 
-The script rejects D3D12 warnings/errors. Both configurations passed on W7800:
-
-- Corner fixture: exact neutral Off/zero-strength, 16,248 SSAO and 14,370 XeGTAO
-  pixels below 0.99; distinct outputs at 16,773 pixels; 75,432 populated Z samples.
-- Oblique plane: three SSAO boundary pixels below 0.99; XeGTAO minimum 0.913726,
-  with no pixels below 0.9. This explicitly records upstream approximation bias.
-- Camera flight combines translation, yaw and pitch. Visibility is compared at
-  reprojected world points, rejecting disoccluded samples. Across 18,439 samples,
-  spatial mean absolute variation was 0.0151954 and stabilized variation 0.00430511,
-  a 71.7% reduction. The test requires at least a 15% reduction.
-- Seven history-reset readbacks verify first use, camera cut, radius, strength,
-  temporal disable/re-enable and object movement. Reset output matches current
-  spatial AO exactly, preventing stale history from surviving those transitions.
-
-The Sponza shared-graph flight run also passed: 937,717 reprojected samples,
-spatial MAE 0.0528451 versus stabilized MAE 0.0383123 (27.5% less variation),
-with all seven resets verified. Normally shaded Sponza rendering and two viewer
-resizes (960x540 then 800x360, with ImGui/Tracy) passed without D3D12 warnings.
-The fixture percentage is not a promise of the same improvement on every scene.
-
-The complete 83-test headless engine suite passed after graph integration.
-Dependency tests also reject changed/missing vendored files and unpinned revisions.
-REN-003 remains **Review** pending acceptance of scene appearance. Numerical
-stability checks establish improvement, not elimination of every screen-space
-artifact. Earlier custom-GTAO screenshots and metrics are superseded by these
-upstream implementation results.
+Temporal reprojection is not part of this restored bounded path. Screen-space AO
+cannot see hidden/off-screen geometry, and XeGTAO retains its documented slope
+bias. REN-003 remains **Review** for temporal history and final scene-appearance
+acceptance.

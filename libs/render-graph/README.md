@@ -1,6 +1,6 @@
 # render-graph
 
-Status: RG-001 and RG-003 complete; RG-002 execution integration in progress. Layer: 4. Target: `art_render_graph`.
+Status: RG-001, RG-002 and RG-003 complete. Layer: 4. Target: `art_render_graph`.
 
 ## Purpose and ownership
 

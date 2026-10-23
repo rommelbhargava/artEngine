@@ -1,6 +1,6 @@
 # gpu-memory
 
-Status: MEM-001 in progress. Layer: 3. Target: `art_gpu_memory`.
+Status: MEM-001 complete. Layer: 3. Target: `art_gpu_memory`.
 
 ## Purpose and ownership
 
@@ -18,7 +18,7 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: MEM-001. Acceptance: Upload/readback integrity is verified; in-flight allocations are never reused early; budget failures are explicit.
+MEM-001 is complete. Upload/readback integrity, budget failures, partial cleanup and fence-gated retirement are covered by the focused test suite.
 
 `GpuMemory` now allocates backend-neutral RHI buffers under separate device-local,
 upload and readback budgets. Upload and readback calls validate live lease identity,

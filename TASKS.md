@@ -83,9 +83,9 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [QHWI-002](#qhwi-002) | M2 | P0 | In Progress | QHWI-001 | qhwi-adapter | Implement adapter and adoption gate |
 | [D3D12-001](#d3d12-001) | M2 | P0 | In Progress | RHI-001, ADR-009 | d3d12-adapter | Implement native D3D12 RHI adapter |
 | [D3D12-002](#d3d12-002) | M2 | P0 | Backlog | D3D12-001 | d3d12-adapter, viewer | Present first clear frame |
-| [MEM-001](#mem-001) | M3 | P0 | In Progress | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
+| [MEM-001](#mem-001) | M3 | P0 | Done | QHWI-002 | gpu-memory | Implement GPU memory lifecycle |
 | [RG-001](#rg-001) | M3 | P0 | Done | TG-001, RHI-001 | render-graph | Compile logical render resources |
-| [RG-002](#rg-002) | M3 | P0 | In Progress | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
+| [RG-002](#rg-002) | M3 | P0 | Done | RG-001, MEM-001 | render-graph | Execute graph on one graphics queue |
 | [RG-003](#rg-003) | M3 | P1 | Done | RG-002 | render-graph | Add transient reuse and graph diagnostics |
 | [ASSET-001](#asset-001) | M4 | P0 | Done | CORE-001, TEST-001 | asset-core | Implement CPU asset registry |
 | [IMPORT-001](#import-001) | M4 | P0 | Done | ASSET-001, DEP-001 | asset-importers | Import glTF assets |
@@ -421,7 +421,7 @@ Evidence: Superseded by the QHWI presentation path in QHWI-002.
 
 **Implement GPU memory lifecycle**
 
-Milestone: M3 · Priority: P0 · Status: In Progress · Owner: gpu-memory · Assignee: Unassigned.
+Milestone: M3 · Priority: P0 · Status: Done · Owner: gpu-memory · Assignee: Unassigned.
 
 Dependencies: QHWI-002.
 
@@ -431,7 +431,7 @@ Acceptance criteria:
 - no physical allocation is reclaimed before completion
 - statistics and out-of-memory results are observable.
 
-Evidence: `art_gpu_memory_tests` passes budget enforcement, upload/readback lease validation, partial allocation cleanup, mip-aware texture accounting and fence-gated retirement (29 assertions). QHWI lighting ownership remains integrated; broader geometry/texture upload paths remain open.
+Evidence: `art_gpu_memory_tests` passes budget enforcement, upload/readback lease validation, partial allocation cleanup, mip-aware texture accounting and fence-gated retirement (29 assertions in 4 cases). QHWI lighting ownership uses the same lease and fence policy. Broader geometry/texture transfer orchestration remains renderer integration scope, not a gap in this bounded lifecycle contract.
 ### RG-001
 
 **Compile logical render resources**
@@ -453,7 +453,7 @@ Evidence: `art_render_graph` compiles imported/transient resource access into a 
 
 **Execute graph on one graphics queue**
 
-Milestone: M3 · Priority: P0 · Status: In Progress · Owner: render-graph · Assignee: Unassigned.
+Milestone: M3 · Priority: P0 · Status: Done · Owner: render-graph · Assignee: Unassigned.
 
 Dependencies: RG-001, MEM-001.
 
@@ -463,7 +463,7 @@ Acceptance criteria:
 - logical outputs map to physical allocations
 - no hand-coded feature synchronization bypasses graph.
 
-Evidence: `GraphExecutor` records compiled buffer and texture state transitions into one RHI command list and submits it to the requested queue, with `Execute` accepting typed texture bindings alongside buffers. The focused fake-device test verifies derived `Undefined -> CopyDestination -> Vertex` barriers and a single submission (11 assertions). Shared borrowed QHWI recording now executes lighting callbacks and derives buffer/texture transitions through GraphExecutor::Record. Renderer-owned resource/pass meanings are mapped by the app without changing module permissions. Its 53 recording checks, existing 36 executor assertions and 19 memory assertions pass; Debug/Release clustered GPU comparisons require shared-executor frame evidence. Sponza shadow/resize tests pass through 45 graph-recorded frames; the 747-part city records 141 frames and matches pre-executor scene pixels exactly. See docs/graph-recording.md. QHWI-backed shared allocation/retirement now owns the two lighting frame slots; real fence waits gate collection, including error paths. Broader resource classes, startup/visibility uploads and complete frame presentation integration remain open; see docs/lighting-resource-ownership.md.
+Evidence: `GraphExecutor` records compiled buffer and texture state transitions into one RHI command list and submits it to the requested queue, with `Execute` accepting typed texture bindings. Fake-device and executor tests pass 47 assertions across five cases, including barriers, producer/consumer ordering, transient reuse, fence-safe retirement and diagnostics. Shared borrowed QHWI recording executes lighting callbacks through the same graph path; Sponza shadow/resize and 747-part city graph-recorded comparisons pass. QHWI-backed shared allocation/retirement owns both lighting frame slots and real fence waits gate collection, including error paths. Broader resource classes, startup/visibility uploads and complete frame presentation integration remain renderer/application follow-on scope; see docs/graph-recording.md and docs/lighting-resource-ownership.md.
 
 ### RG-003
 

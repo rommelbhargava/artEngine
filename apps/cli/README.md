@@ -1,6 +1,6 @@
 # cli
 
-Status: Initial headless command runner implemented. Layer: 7. Target: `art_cli`.
+Status: Planned implementation. Layer: 7. Proposed target: `art_cli`.
 
 ## Purpose and ownership
 
@@ -20,9 +20,7 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: CLI-001. Acceptance: Material matrix can be created headlessly; invalid commands produce nonzero exit and structured errors.
 
-`art_cli` executes validated material-grid and feature commands and emits one
-structured JSON result. Invalid arguments return exit code 2; command errors
-return exit code 1.
+Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
 
 ## References
 

@@ -13,6 +13,7 @@
 #include <system_error>
 #include <dxgidebug.h>
 #include <sstream>
+#include <cstdlib>
 #include <qhwi/qhwi_profiling.h>
 
 // Silence warnings from pix3.h
@@ -5071,14 +5072,17 @@ void qhwi::D3dContext::enumerateDevices(const EnumerateDeviceParams& params, Enu
     UINT adapterIndex = 0;
     ComPtr<IDXGIAdapter1> dxgiAdapter;
     D3D_FEATURE_LEVEL featureLevel = params.featureLevel;
-    DXGI_GPU_PREFERENCE gpuPreference = params.gpuPreference;
+    (void)params.gpuPreference;
     auto* results = enumerateDeviceResults.results;
     int& numResults = enumerateDeviceResults.numResults;
 
     while (true)
     {
         HRESULT hResult;
-        hResult = m_dxgiFactory->EnumAdapterByGpuPreference(adapterIndex, gpuPreference, IID_PPV_ARGS(&dxgiAdapter));
+        // Enumerate the complete adapter list.  The GPU-preference enumeration
+        // can hide a second physical adapter on systems with multiple AMD
+        // boards, which prevents an application from selecting it explicitly.
+        hResult = m_dxgiFactory->EnumAdapters1(adapterIndex, &dxgiAdapter);
         if (hResult == DXGI_ERROR_NOT_FOUND)
         {
             break;
@@ -5119,7 +5123,28 @@ qre::RefCountPtr<qhwi::Device> qhwi::D3dContext::createDevice(const Device::Desc
     EnumerateDeviceResults devices;
 
     enumerateDevices(p, devices);
-    const auto& selectedDevice = devices.results[0];
+    int selectedIndex = 0;
+    char* requested = nullptr;
+    size_t requestedLength = 0;
+    _dupenv_s(&requested, &requestedLength, "ART_QHWI_DEVICE_ID");
+    if (requested && requested[0])
+    {
+        char* end = nullptr;
+        const unsigned long requestedId = std::strtoul(requested, &end, 16);
+        if (end != requested && *end == '\0')
+        {
+            for (int i = 0; i < devices.numResults; ++i)
+            {
+                if (devices.results[i].desc.DeviceId == requestedId)
+                {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+        }
+    }
+    free(requested);
+    const auto& selectedDevice = devices.results[selectedIndex];
     const auto& desc = selectedDevice.desc;
 
     LARGE_INTEGER driverVersion;

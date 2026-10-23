@@ -229,7 +229,8 @@
       "dependencies": [
         "core",
         "diagnostics",
-        "engine_command"
+        "engine_command",
+        "engine_runtime"
       ],
       "external": [],
       "required": "optional"

@@ -149,6 +149,10 @@ if(ART_ENABLE_ENGINE)
     target_link_libraries(art_gpu_memory_tests PRIVATE art_gpu_memory Catch2::Catch2WithMain)
     catch_discover_tests(art_gpu_memory_tests TEST_PREFIX "gpu_memory."
         PROPERTIES LABELS "headless;gpu-memory" TIMEOUT 30)
+    add_executable(art_mcp_server_check mcp_server_check.cpp)
+    target_link_libraries(art_mcp_server_check PRIVATE art_mcp_server)
+    add_test(NAME art.mcp_server_check COMMAND art_mcp_server_check)
+    set_tests_properties(art.mcp_server_check PROPERTIES LABELS "headless;mcp")
     add_executable(art_render_graph_executor_tests render_graph_executor_tests.cpp)
     target_link_libraries(art_render_graph_executor_tests PRIVATE art_render_graph Catch2::Catch2WithMain)
     catch_discover_tests(art_render_graph_executor_tests TEST_PREFIX "render_graph."

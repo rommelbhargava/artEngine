@@ -1,6 +1,6 @@
 # mcp-server
 
-Status: Planned implementation. Layer: 7. Proposed target: `art_mcp_server`.
+Status: MCP-001 complete for the stdio JSON-RPC adapter. Layer: 7. Target: `art_mcp_server`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,12 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: MCP-001. Acceptance: Requests match CLI semantics; invalid paths/arguments are rejected; results carry command IDs and errors.
 
-Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
+The adapter uses newline-delimited JSON-RPC 2.0 over stdin/stdout, exposes
+initialize/tool discovery plus inspect/import/material-grid/feature/capture/undo,
+correlates numeric request IDs, rejects imports outside configured roots, and
+serializes command failures as JSON-RPC errors. `art_mcp_server_stdio` is the
+transport executable; `art_mcp_server_check` covers parity, capability discovery
+and path rejection.
 
 ## References
 

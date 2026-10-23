@@ -1,0 +1,7 @@
+add_library(art_mcp_server STATIC src/Server.cpp)
+target_include_directories(art_mcp_server PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_mcp_server PUBLIC cxx_std_20)
+target_link_libraries(art_mcp_server PUBLIC art_core art_engine_command art_engine_runtime)
+add_library(art::mcp_server ALIAS art_mcp_server)
+add_executable(art_mcp_server_stdio src/main.cpp)
+target_link_libraries(art_mcp_server_stdio PRIVATE art_mcp_server)

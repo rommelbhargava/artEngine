@@ -104,7 +104,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [RUNTIME-001](#runtime-001) | M5 | P0 | In Progress | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Done | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
 | [APP-001](#app-001) | M5 | P0 | In Progress | RUNTIME-001 | viewer | Deliver minimal viewer |
-| [MCP-001](#mcp-001) | M5 | P1 | Backlog | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
+| [MCP-001](#mcp-001) | M5 | P1 | Done | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Backlog | APP-001, CMD-001 | editor | Add minimal editor shell |
 | [DEMO-001](#demo-001) | M5 | P0 | Backlog | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
 | [PERF-001](#perf-001) | M5 | P1 | Backlog | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
@@ -648,7 +648,7 @@ Evidence: The Windows viewer presents glTF through QHWI and now supports focused
 
 **Expose commands through MCP adapter**
 
-Milestone: M5 · Priority: P1 · Status: Backlog · Owner: mcp-server · Assignee: Unassigned.
+Milestone: M5 · Priority: P1 · Status: Done · Owner: mcp-server · Assignee: Unassigned.
 
 Dependencies: CMD-001, RUNTIME-001.
 
@@ -660,7 +660,7 @@ Acceptance criteria:
 - disconnects/errors correlate IDs
 - parity with CLI is tested.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_mcp_server_check` passes JSON-RPC initialize/tool discovery, material-grid/inspect parity, correlated IDs and allowed-root import rejection. `art_mcp_server_stdio` provides the documented newline-delimited stdio transport.
 
 ### APP-002
 

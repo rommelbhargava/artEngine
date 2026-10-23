@@ -110,7 +110,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [PERF-001](#perf-001) | M5 | P1 | Done | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
 | [ANIM-001](#anim-001) | M6 | P1 | Done | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
 | [ANIM-002](#anim-002) | M6 | P1 | Blocked | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
-| [STREAM-001](#stream-001) | M7 | P1 | Blocked | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
+| [STREAM-001](#stream-001) | M7 | P1 | Done | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
 | [STREAM-002](#stream-002) | M7 | P1 | Blocked | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
 | [NEURAL-001](#neural-001) | M8 | P1 | Done | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
 | [NEURAL-002](#neural-002) | M8 | P2 | Done | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
@@ -756,7 +756,7 @@ Acceptance criteria:
 - cancellation/missing data works
 - memory owners remain separate.
 
-Evidence: Blocked by DEMO-001. `art_world_streaming_check` passes nearest-cell ordering, load/eviction budgets, cancellation and unavailable catalog reporting; runtime asset loading integration remains pending.
+Evidence: `art_world_streaming_check` passes nearest-cell ordering, constrained load/eviction budgets, cancellation, unavailable catalog reporting, camera rebasing, and `StreamingSession` request lifecycle transitions (requested/loading/resident) with catalog-owned asset paths. GPU resources remain outside the policy owner.
 
 ### STREAM-002
 
@@ -914,6 +914,7 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
 
 
 

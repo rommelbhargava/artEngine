@@ -82,4 +82,21 @@ inline ResidencyPlan PlanResidency(CellCoord center,std::set<CellCoord> loaded,
     for(const auto& cell:loaded)if(!wanted.contains(cell)&&result.evictions.size()<config.max_evictions_per_update)result.evictions.push_back(cell);
     return result;
 }
-}
+
+enum class LoadState { Requested, Loading, Resident, Failed, Cancelled };
+struct LoadToken { std::uint64_t id{}; CellCoord cell{}; std::filesystem::path asset; LoadState state=LoadState::Requested; };
+class StreamingSession {
+public:
+    explicit StreamingSession(CellCatalog catalog={}) : catalog_(std::move(catalog)) {}
+    ResidencyPlan Update(CellCoord center,const std::set<CellCoord>& loaded,const ResidencyConfig& config={}) { const auto plan=PlanResidency(center,loaded,config,cancelled_,catalog_.Cells()); for(const auto& request:plan.loads){const auto* asset=catalog_.Find(request.cell);if(asset)requests_.push_back({next_id_++,request.cell,*asset,LoadState::Requested});} return plan; }
+    bool Cancel(std::uint64_t id)noexcept {for(auto& r:requests_)if(r.id==id&&r.state==LoadState::Requested){r.state=LoadState::Cancelled;cancelled_.insert(r.cell);return true;}return false;}
+    bool Begin(std::uint64_t id)noexcept {for(auto& r:requests_)if(r.id==id&&r.state==LoadState::Requested){r.state=LoadState::Loading;return true;}return false;}
+    bool Complete(std::uint64_t id)noexcept {for(auto& r:requests_)if(r.id==id&&r.state==LoadState::Loading){r.state=LoadState::Resident;return true;}return false;}
+    bool Fail(std::uint64_t id)noexcept {for(auto& r:requests_)if(r.id==id&&r.state==LoadState::Loading){r.state=LoadState::Failed;return true;}return false;}
+    [[nodiscard]] const std::vector<LoadToken>& Requests()const noexcept{return requests_;}
+    [[nodiscard]] std::size_t InFlight()const noexcept{std::size_t n=0;for(const auto&r:requests_)if(r.state==LoadState::Loading)++n;return n;}
+private: CellCatalog catalog_;std::vector<LoadToken> requests_;std::set<CellCoord> cancelled_;std::uint64_t next_id_=1;
+};}
+
+
+

@@ -1,6 +1,6 @@
 # engine-runtime
 
-Status: Planned implementation. Layer: 6. Proposed target: `art_engine_runtime`.
+Status: Initial lifecycle coordinator implemented. Layer: 6. Target: `art_engine_runtime`.
 
 ## Purpose and ownership
 
@@ -18,7 +18,9 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: RUNTIME-001. Acceptance: Partial startup failure unwinds safely; repeated startup/shutdown works; network threads cannot mutate scene.
+RUNTIME-001 now provides ordered startup, reverse-order shutdown, partial-failure
+rollback, repeated start/stop, and explicit lifecycle states. Thread-affinity and
+command-queue integration remain follow-up work.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

@@ -31,6 +31,7 @@ public:
     [[nodiscard]] Result<command::CommandReceipt> Replay(const command::Command& command);
     [[nodiscard]] Result<void> UndoLast();
     [[nodiscard]] Result<HeadlessSnapshot> Inspect() const;
+    [[nodiscard]] Result<scene::EntityInfo> InspectEntity(scene::EntityId entity) const;
 private:
     asset::AssetRegistry assets_;
     scene::Scene scene_;

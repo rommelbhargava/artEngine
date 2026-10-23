@@ -1,0 +1,7 @@
+add_library(art_editor_model STATIC src/EditorModel.cpp)
+target_include_directories(art_editor_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(art_editor_model PUBLIC cxx_std_20)
+target_link_libraries(art_editor_model PUBLIC art_engine_runtime art_engine_command)
+add_library(art::editor_model ALIAS art_editor_model)
+add_executable(art_editor src/main.cpp)
+target_link_libraries(art_editor PRIVATE art_editor_model)

@@ -20,4 +20,8 @@ Result<HeadlessSnapshot> HeadlessService::Inspect() const {
     if (!running_) return Result<HeadlessSnapshot>::Failure(Error{ErrorCode::InvalidArgument, "Headless runtime is not running"});
     return Result<HeadlessSnapshot>::Success({scene_.Size(), assets_.Size(), commands_.UndoDepth(), commands_.PendingImports().size(), commands_.Captures().size(), scene_.Revision()});
 }
+Result<scene::EntityInfo> HeadlessService::InspectEntity(scene::EntityId entity) const {
+    if (!running_) return Result<scene::EntityInfo>::Failure(Error{ErrorCode::InvalidArgument, "Headless runtime is not running"});
+    return scene_.Inspect(entity);
+}
 } // namespace art::engine_runtime

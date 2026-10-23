@@ -1,6 +1,6 @@
 # editor
 
-Status: Planned implementation. Layer: 7. Proposed target: `art_editor`.
+Status: APP-002 complete as a minimal headless editor model. Layer: 7. Targets: `art_editor_model`, `art_editor`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,10 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: APP-002. Acceptance: Scene edits and feature changes use the same command path as CLI; undo works.
 
-Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
+`EditorModel` exposes hierarchy selection, entity inspection, feature changes and
+undo through `HeadlessService`. It owns no renderer state and shares command
+semantics with CLI/MCP. `art_editor_model_check` validates the command path and
+selection snapshot; a complete Dear ImGui editor remains deferred.
 
 ## References
 

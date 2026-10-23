@@ -19,8 +19,10 @@ Dependencies listed here are permissions, not requirements to link everything. P
 ## Initial delivery
 
 RUNTIME-001 now provides ordered startup, reverse-order shutdown, partial-failure
-rollback, repeated start/stop, and explicit lifecycle states. Thread-affinity and
-command-queue integration remain follow-up work.
+rollback, repeated start/stop, explicit lifecycle states, headless omission of GPU
+stages, and a command queue drained only at explicit safe points. The focused
+`art_engine_runtime_check` covers failure cleanup, safe-point mutation, and headless
+shutdown behavior.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

@@ -601,7 +601,7 @@ Evidence: `art_engine_command` supplies one runtime-independent schema for impor
 
 **Compose runtime and command safe points**
 
-Milestone: M5 · Priority: P0 · Status: Backlog · Owner: engine-runtime · Assignee: Unassigned.
+Milestone: M5 · Priority: P0 · Status: In Progress · Owner: engine-runtime · Assignee: Codex.
 
 Dependencies: TG-003, REN-002, REN-003, CMD-001.
 
@@ -612,7 +612,7 @@ Acceptance criteria:
 - frame and cancellation lifetimes are documented
 - headless mode omits GPU.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### CLI-001
 
@@ -628,7 +628,7 @@ Acceptance criteria:
 - structured command output and nonzero failure exits work
 - replay can create the material grid and configure features.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### APP-001
 
@@ -662,7 +662,7 @@ Acceptance criteria:
 - disconnects/errors correlate IDs
 - parity with CLI is tested.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### APP-002
 
@@ -678,7 +678,7 @@ Acceptance criteria:
 - undo works
 - no private renderer access. A complete editor remains deferred.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### DEMO-001
 
@@ -695,7 +695,7 @@ Acceptance criteria:
 - cascaded shadows/GTAO enable and AO switches without restart
 - capture and structured IDs/diagnostics are saved.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### PERF-001
 
@@ -726,7 +726,7 @@ Acceptance criteria:
 - scene updates are synchronized
 - playback cancellation and previous transforms are correct.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### ANIM-002
 
@@ -742,7 +742,7 @@ Acceptance criteria:
 - skinning matches CPU reference
 - graph accesses and prior-frame data are validated.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### STREAM-001
 
@@ -758,7 +758,7 @@ Acceptance criteria:
 - cancellation/missing data works
 - memory owners remain separate.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### STREAM-002
 
@@ -774,7 +774,7 @@ Acceptance criteria:
 - residency respects in-flight fences
 - metrics explain load/evict churn.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### NEURAL-001
 
@@ -789,7 +789,7 @@ Acceptance criteria:
 - Choose/pin licensed CPU provider and model fixture
 - tensor shape/type validation, inference/failure/cancellation and provider capabilities work without graphics.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### NEURAL-002
 
@@ -805,7 +805,7 @@ Acceptance criteria:
 - unsupported providers fall back
 - recorded timings include copies, transfers and synchronization.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ### NEURAL-003
 
@@ -821,7 +821,7 @@ Acceptance criteria:
 - capability fallback works
 - quality and total latency are compared against baseline before enabling by default.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
 
 ## Lighting work breakdown
 

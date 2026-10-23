@@ -64,7 +64,7 @@ policies remain a separate follow-on task.
 `ambient-occlusion` is the single final R32Float visibility texture. Off and zero
 strength produce exactly 1. PBR multiplies this with material AO on indirect/IBL
 illumination; direct lighting, emissive and unlit materials retain their behavior.
-The AO-only view displays this final texture, including stabilization.
+The AO-only view displays this final texture.
 
 Screen-space AO still cannot see hidden/off-screen geometry. XeGTAO's source
 explicitly documents residual slope darkening. Our isolated oblique plane reaches
@@ -104,3 +104,4 @@ Temporal reprojection is not part of this restored bounded path. Screen-space AO
 cannot see hidden/off-screen geometry, and XeGTAO retains its documented slope
 bias. REN-003 remains **Review** for temporal history and final scene-appearance
 acceptance.
+

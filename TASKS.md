@@ -24,7 +24,7 @@ and record its acceptance evidence before moving to the next lighting feature.
    material-reference validation, through QHWI and Slang.
 4. **Done - LIGHT-004:** cascaded sun shadows, conservative caster culling and caching.
 5. **Done - LIGHT-005:** one-sided LTC rectangular area lights, clustered assignment and reference validation.
-6. **Review - REN-003 (2026-10-21):** shared depth prepass, original Intel XeGTAO, SSAO, world-reprojected AO history, ImGui controls and GPU flight/reset readbacks. See [depth/AO evidence](docs/shared-depth-and-ao.md).
+6. **Review - REN-003 (2026-10-22):** shared depth prepass, original Intel XeGTAO, SSAO, selectable ImGui controls and fresh W7800 readbacks. Temporal reprojection remains a follow-on gate. See [depth/AO evidence](docs/shared-depth-and-ao.md).
 7. **Next queued - LIGHT-006:** evaluate dynamic diffuse GI (DDGI/probe path); remains Backlog until STREAM-001 and its other prerequisites are complete.
 8. **LIGHT-007:** optional stochastic ray-traced lighting after its prerequisites.
 
@@ -914,3 +914,4 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+

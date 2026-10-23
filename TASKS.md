@@ -101,7 +101,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | Review | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
-| [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
+| [RUNTIME-001](#runtime-001) | M5 | P0 | In Progress | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Backlog | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
 | [APP-001](#app-001) | M5 | P0 | In Progress | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Backlog | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
@@ -110,8 +110,8 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [PERF-001](#perf-001) | M5 | P1 | Backlog | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
 | [ANIM-001](#anim-001) | M6 | P1 | Backlog | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
 | [ANIM-002](#anim-002) | M6 | P1 | Backlog | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
-| [STREAM-001](#stream-001) | M7 | P1 | Backlog | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
-| [STREAM-002](#stream-002) | M7 | P1 | Backlog | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
+| [STREAM-001](#stream-001) | M7 | P1 | In Progress | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
+| [STREAM-002](#stream-002) | M7 | P1 | In Progress | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
 | [NEURAL-001](#neural-001) | M8 | P1 | Backlog | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
 | [NEURAL-002](#neural-002) | M8 | P2 | Backlog | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
 | [NEURAL-003](#neural-003) | M8 | P2 | Backlog | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |

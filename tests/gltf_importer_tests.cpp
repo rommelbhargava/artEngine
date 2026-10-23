@@ -120,3 +120,14 @@ TEST_CASE("glTF punctual lights preserve authored type and world transform", "[i
     CHECK(result.Value().lights[1].outer_angle == 0.6f);
     CHECK(result.Value().lights[1].direction[2] < -0.7f);
 }
+
+TEST_CASE("glTF punctual lights coexist with drawable geometry", "[importer]") {
+    AssetRegistry registry;
+    auto result = GltfImporter::ImportFile(Fixture("triangle-punctual-lights.gltf"), registry);
+    REQUIRE(result);
+    CHECK(result.Value().primitive_count == 1);
+    CHECK(result.Value().indices.size() == 3);
+    REQUIRE(result.Value().lights.size() == 2);
+    CHECK(result.Value().lights[0].type == GltfLightType::Point);
+    CHECK(result.Value().lights[1].type == GltfLightType::Spot);
+}

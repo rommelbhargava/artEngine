@@ -431,7 +431,7 @@ Acceptance criteria:
 - no physical allocation is reclaimed before completion
 - statistics and out-of-memory results are observable.
 
-Evidence: `art_gpu_memory_tests` passes budget enforcement, upload/readback lease validation, partial allocation cleanup, mip-aware texture accounting and fence-gated retirement (29 assertions). QHWI lighting ownership remains integrated; broader geometry/texture upload paths remain open.\r\n
+Evidence: `art_gpu_memory_tests` passes budget enforcement, upload/readback lease validation, partial allocation cleanup, mip-aware texture accounting and fence-gated retirement (29 assertions). QHWI lighting ownership remains integrated; broader geometry/texture upload paths remain open.
 ### RG-001
 
 **Compile logical render resources**
@@ -480,7 +480,7 @@ Acceptance criteria:
 - unsupported placed aliasing falls back safely
 - dump explains barriers, allocation and lifetimes.
 
-Evidence: `art_render_graph_executor_tests` passes disjoint buffer and texture reuse, incompatible-resource separation, fence-safe retirement and diagnostics dumps containing barriers, allocation descriptors and lifetimes. Unsupported placed aliasing remains a safe separate-allocation fallback.\r\n
+Evidence: `art_render_graph_executor_tests` passes disjoint buffer and texture reuse, incompatible-resource separation, fence-safe retirement and diagnostics dumps containing barriers, allocation descriptors and lifetimes. Unsupported placed aliasing remains a safe separate-allocation fallback.
 ### ASSET-001
 
 **Implement CPU asset registry**

@@ -1,0 +1,7 @@
+add_executable(art_cli src/main.cpp)
+target_compile_features(art_cli PRIVATE cxx_std_20)
+target_link_libraries(art_cli PRIVATE art_engine_runtime art_engine_command)
+if(BUILD_TESTING)
+    add_test(NAME art.cli_smoke COMMAND art_cli --material-grid --inspect)
+    set_tests_properties(art.cli_smoke PROPERTIES LABELS "headless;cli")
+endif()

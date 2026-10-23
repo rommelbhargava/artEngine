@@ -28,3 +28,12 @@ Implementation adds this explicit target and focused tests; no C++ or build targ
 - [Architecture rules](../../docs/architecture/ARC-002-module-boundaries.md)
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
+# cli
+
+Status: CLI-001 complete.
+
+`art_cli` is a headless composition client. It talks to `engine-runtime` and
+`engine-command`; it does not link `scene-core` directly. Use `--inspect`,
+`--import URI`, `--material-grid`, `--replay-material-grid`, `--feature NAME
+on|off`, `--capture LABEL`, and `--undo` to exercise validated commands and
+JSON state inspection.

@@ -102,7 +102,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [REN-003](#ren-003) | M4 | P0 | Review | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | In Progress | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
-| [CLI-001](#cli-001) | M5 | P0 | Backlog | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
+| [CLI-001](#cli-001) | M5 | P0 | Done | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
 | [APP-001](#app-001) | M5 | P0 | In Progress | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Backlog | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Backlog | APP-001, CMD-001 | editor | Add minimal editor shell |
@@ -616,7 +616,7 @@ Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, p
 
 **Expose CLI commands and inspection**
 
-Milestone: M5 · Priority: P0 · Status: Backlog · Owner: cli · Assignee: Unassigned.
+Milestone: M5 · Priority: P0 · Status: Done · Owner: cli · Assignee: Unassigned.
 
 Dependencies: RUNTIME-001, IMPORT-001.
 
@@ -626,7 +626,7 @@ Acceptance criteria:
 - structured command output and nonzero failure exits work
 - replay can create the material grid and configure features.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `art_cli` now exposes import, material-grid, feature, capture, undo, replay and JSON inspection commands through the runtime façade. `art.cli_smoke`, architecture policy and task-independence checks pass in Release; CLI does not link scene-core directly.
 
 ### APP-001
 

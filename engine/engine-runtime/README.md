@@ -22,7 +22,8 @@ RUNTIME-001 now provides ordered startup, reverse-order shutdown, partial-failur
 rollback, repeated start/stop, explicit lifecycle states, headless omission of GPU
 stages, and a command queue drained only at explicit safe points. The focused
 `art_engine_runtime_check` covers failure cleanup, safe-point mutation, and headless
-shutdown behavior.
+shutdown behavior. `HeadlessService` is the public CPU-only composition façade for
+CLI/MCP/editor clients and keeps scene/asset ownership inside runtime.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

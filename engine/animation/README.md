@@ -1,6 +1,6 @@
 # animation
 
-Status: Planned implementation. Layer: 4. Proposed target: `art_animation`.
+Status: Initial CPU sampler implemented. Layer: 4. Target: `art_animation`.
 
 ## Purpose and ownership
 
@@ -20,7 +20,8 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 Backlog: ANIM-001, ANIM-002. Acceptance: CPU evaluation passes known-pose tests; optional skinning matches a reference and preserves previous transforms.
 
-ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
+`Animation.hpp` provides deterministic linear keyframe sampling and looping
+playback state. Skeletal blending, morph targets and GPU skinning remain follow-up work.
 
 ## References
 

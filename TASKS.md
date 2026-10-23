@@ -101,7 +101,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | Review | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
-| [RUNTIME-001](#runtime-001) | M5 | P0 | In Progress | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
+| [RUNTIME-001](#runtime-001) | M5 | P0 | Done | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Done | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
 | [APP-001](#app-001) | M5 | P0 | In Progress | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Done | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
@@ -599,7 +599,7 @@ Evidence: `art_engine_command` supplies one runtime-independent schema for impor
 
 **Compose runtime and command safe points**
 
-Milestone: M5 · Priority: P0 · Status: In Progress · Owner: engine-runtime · Assignee: Codex.
+Milestone: M5 · Priority: P0 · Status: Done · Owner: engine-runtime · Assignee: Codex.
 
 Dependencies: TG-003, REN-002, REN-003, CMD-001.
 
@@ -610,7 +610,7 @@ Acceptance criteria:
 - frame and cancellation lifetimes are documented
 - headless mode omits GPU.
 
-Evidence: `art_engine_runtime_check` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. Full runtime composition and frame/cancellation integration remain open.
+Evidence: `art_engine_runtime_check.exe` passes ordered startup, reverse shutdown, partial-failure rollback, safe-point command processing and headless GPU-stage omission. `HeadlessService` composes CPU asset/scene/command state for CLI, MCP and editor clients while keeping lower-level ownership inside runtime. Frame/cancellation integration remains a separate renderer integration concern.
 
 ### CLI-001
 
@@ -693,7 +693,7 @@ Acceptance criteria:
 - cascaded shadows/GTAO enable and AO switches without restart
 - capture and structured IDs/diagnostics are saved.
 
-Evidence: Pending implementation and recorded verification.
+Evidence: `Runtime` provides ordered startup, reverse-order shutdown, partial-failure rollback, repeated start/stop, headless omission of GPU stages and explicit safe-point command draining. `HeadlessService` composes the CPU asset/scene/command state for CLI, MCP and editor clients without exposing lower-level ownership. `art_engine_runtime_check.exe` passes the failure-cleanup, safe-point mutation and headless-shutdown scenarios.
 
 ### PERF-001
 

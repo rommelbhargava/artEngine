@@ -16,7 +16,7 @@ No GPU upload, renderer or public importer types; rendering conversion happens e
 
 `GltfImporter::ImportFile` is synchronous and CPU-only. It parses and validates before registering output assets, loads referenced glTF buffers, and creates ready texture, material, mesh and scene assets. Material-to-texture, mesh-to-material, and scene-to-mesh edges are recorded in `AssetRegistry`. Its public header exposes only artEngine handles and report values; cgltf declarations and include paths remain private.
 
-The importer is opt-in: configure with `ART_ENABLE_ENGINE=ON` and `ART_ENABLE_GLTF_IMPORTER=ON`. Disabled builds do not acquire or extract cgltf. Calls require the registry's external synchronization. Malformed sources and missing buffer files return `ImportFailed` without registering assets.
+The importer is opt-in: configure with `ART_ENABLE_ENGINE=ON` and `ART_ENABLE_GLTF_IMPORTER=ON`. Disabled builds do not acquire or extract cgltf. Calls require the registry's external synchronization. Malformed sources and missing buffer files return `ImportFailed` without registering assets. Renderer adapters may consume the neutral punctual-light records; the importer never allocates GPU resources.
 
 ## Initial delivery
 

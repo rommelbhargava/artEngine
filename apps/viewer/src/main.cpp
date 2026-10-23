@@ -56,6 +56,34 @@ std::vector<art::qhwi_adapter::PbrLocalLight> PreviewLights(bool city) {
     if(packed)for(const auto& light:packed.Value())lights.push_back({light.values});
     return lights;
 }
+
+std::vector<art::qhwi_adapter::PbrLocalLight> AuthoredLights(const art::import::GltfImportReport& report) {
+    using namespace art::renderer;
+    std::vector<LocalLight> source;
+    source.reserve(report.lights.size());
+    for (const auto& authored : report.lights) {
+        if (authored.type == art::import::GltfLightType::Directional) continue;
+        LocalLight light;
+        light.type = authored.type == art::import::GltfLightType::Spot ? LocalLightType::Spot : LocalLightType::Point;
+        light.position = authored.position;
+        light.direction = authored.direction;
+        light.color = authored.color;
+        light.intensity = std::max(0.0f, authored.intensity);
+        light.range = authored.range > 0.0f ? authored.range : 100.0f;
+        light.inner_angle = authored.inner_angle;
+        light.outer_angle = authored.outer_angle;
+        light.min_distance = 0.05f;
+        if (light.type == LocalLightType::Spot && light.outer_angle <= light.inner_angle) {
+            light.outer_angle = std::min(1.56f, light.inner_angle + 0.01f);
+        }
+        source.push_back(light);
+    }
+    if (source.empty()) return PreviewLights(false);
+    auto packed = PackLocalLights(source);
+    std::vector<art::qhwi_adapter::PbrLocalLight> lights;
+    if (packed) for (const auto& light : packed.Value()) lights.push_back({light.values});
+    return lights;
+}
 } // namespace
 
 int main() {
@@ -138,7 +166,10 @@ int main() {
     std::vector<art::qhwi_adapter::PbrFramePass> passes;
     for(const auto& pass:lighting.Value().passes)
         passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
-    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(lighting.Value()),art::viewer::MakeLightingResourceFactory(lighting.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())) {
+    const auto authoredLights = AuthoredLights(imported.Value());
+    std::cout << "glTF punctual lights: " << imported.Value().lights.size()
+              << " (rendered " << authoredLights.size() << ")\n";
+    if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,authoredLights,PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(lighting.Value()),art::viewer::MakeLightingResourceFactory(lighting.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;
     }

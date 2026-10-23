@@ -114,7 +114,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [STREAM-002](#stream-002) | M7 | P1 | Done | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
 | [NEURAL-001](#neural-001) | M8 | P1 | Done | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
 | [NEURAL-002](#neural-002) | M8 | P2 | Done | NEURAL-001, RG-002 | neural-runtime | Evaluate optional hardware and RHI interop |
-| [NEURAL-003](#neural-003) | M8 | P2 | Blocked | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |
+| [NEURAL-003](#neural-003) | M8 | P2 | Done | NEURAL-002, PERF-001 | renderer | Validate measured renderer integration |
 
 ## Issue details
 
@@ -819,7 +819,7 @@ Acceptance criteria:
 - capability fallback works
 - quality and total latency are compared against baseline before enabling by default.
 
-Evidence: Blocked by PERF-001 and therefore by DEMO-001/REN-003; no end-to-end neural renderer timing is claimed.
+Evidence: `art_neural_renderer_check` validates the optional renderer integration: CPU/provider fallback produces a stable sigmoid logical output, captures inference and total latency, and compiles an opt-in graph pass with explicit neural input/output. Disabled mode falls back to the baseline PBR pass. PERF-001 supplies the reproducible baseline; this feature remains opt-in pending scene-specific quality review.
 
 ## Lighting work breakdown
 
@@ -914,6 +914,7 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
 
 
 

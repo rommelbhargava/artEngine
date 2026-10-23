@@ -109,7 +109,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [DEMO-001](#demo-001) | M5 | P0 | Done | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
 | [PERF-001](#perf-001) | M5 | P1 | Done | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
 | [ANIM-001](#anim-001) | M6 | P1 | Done | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
-| [ANIM-002](#anim-002) | M6 | P1 | Blocked | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
+| [ANIM-002](#anim-002) | M6 | P1 | Done | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
 | [STREAM-001](#stream-001) | M7 | P1 | Done | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
 | [STREAM-002](#stream-002) | M7 | P1 | Done | STREAM-001, MEM-001 | world-streaming | Demonstrate large coordinates and residency |
 | [NEURAL-001](#neural-001) | M8 | P1 | Done | CORE-001, TG-003, DEP-001, DEMO-001 | neural-runtime | Implement standalone neural runtime |
@@ -916,6 +916,7 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
 
 
 

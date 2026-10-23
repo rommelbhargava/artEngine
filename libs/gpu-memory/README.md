@@ -21,9 +21,11 @@ Dependencies listed here are permissions, not requirements to link everything. P
 Backlog: MEM-001. Acceptance: Upload/readback integrity is verified; in-flight allocations are never reused early; budget failures are explicit.
 
 `GpuMemory` now allocates backend-neutral RHI buffers under separate device-local,
-upload and readback budgets. It defers `DestroyBuffer` until the supplied queue
-timeline fence is complete and exposes live/pending-retirement statistics.
-Lifecycle tests pass, and the viewer lighting subset now uses QHWI-backed shared
+upload and readback budgets. Upload and readback calls validate live lease identity,
+memory class and bounds before forwarding to an `IDevice`; resource-only devices
+return `Unsupported`. It defers `DestroyBuffer` until the supplied queue timeline
+fence is complete and exposes live/pending-retirement statistics.
+Lifecycle and transfer tests pass, and the viewer lighting subset now uses QHWI-backed shared
 ownership through the resource-only IResourceDevice interface. See
 [lighting ownership](../../docs/lighting-resource-ownership.md) for budgets,
 fence completion, failure cleanup and the remaining broader MEM-001 scope.

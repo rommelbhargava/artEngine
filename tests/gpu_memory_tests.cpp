@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 
 namespace {
 class FakeDevice final : public art::rhi::IDevice {
@@ -16,8 +17,8 @@ public:
     }
     art::Result<void> DestroyBuffer(art::rhi::BufferHandle buffer) override { destroyed.push_back(buffer); return art::Result<void>::Success(); }
     art::Result<void> DestroyTexture(art::rhi::TextureHandle texture) override { destroyed_textures.push_back(texture); return art::Result<void>::Success(); }
-    art::Result<void> WriteBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<const std::byte>) override { return art::Result<void>::Success(); }
-    art::Result<void> ReadBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<std::byte>) override { return art::Result<void>::Success(); }
+    art::Result<void> WriteBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<const std::byte> data) override { writes += 1; last_transfer_size = data.size(); return art::Result<void>::Success(); }
+    art::Result<void> ReadBuffer(art::rhi::BufferHandle, std::uint64_t, std::span<std::byte> data) override { reads += 1; last_transfer_size = data.size(); return art::Result<void>::Success(); }
     art::Result<std::unique_ptr<art::rhi::ICommandList>> CreateCommandList(art::rhi::QueueHandle) override { return art::Result<std::unique_ptr<art::rhi::ICommandList>>::Failure(art::Error{art::ErrorCode::Unsupported}); }
     art::Result<art::rhi::FencePoint> Submit(art::rhi::QueueHandle, std::span<art::rhi::ICommandList* const>, std::span<const art::rhi::FencePoint>) override { return art::Result<art::rhi::FencePoint>::Failure(art::Error{art::ErrorCode::Unsupported}); }
     art::Result<std::uint64_t> CompletedValue(art::rhi::QueueHandle) override { return art::Result<std::uint64_t>::Success(completed); }
@@ -30,7 +31,26 @@ public:
     std::uint64_t completed = 0;
     std::vector<art::rhi::BufferHandle> destroyed;
     std::vector<art::rhi::TextureHandle> destroyed_textures;
+    std::size_t writes = 0, reads = 0, last_transfer_size = 0;
 };
+}
+
+TEST_CASE("GPU memory validates upload and readback lease ownership", "[gpu-memory]") {
+    FakeDevice device;
+    art::gpu_memory::GpuMemory memory(device, {.upload_bytes = 16, .readback_bytes = 16});
+    auto upload = memory.AllocateBuffer({.size_bytes = 8, .memory = art::rhi::MemoryType::Upload});
+    auto readback = memory.AllocateBuffer({.size_bytes = 8, .memory = art::rhi::MemoryType::Readback});
+    REQUIRE(upload);
+    REQUIRE(readback);
+    std::array<std::byte, 4> bytes{};
+    REQUIRE(memory.Upload(upload.Value(), 2, bytes));
+    REQUIRE(memory.Readback(readback.Value(), 1, bytes));
+    REQUIRE(device.writes == 1);
+    REQUIRE(device.reads == 1);
+    REQUIRE(device.last_transfer_size == bytes.size());
+    REQUIRE_FALSE(memory.Upload(readback.Value(), 0, bytes));
+    REQUIRE_FALSE(memory.Readback(upload.Value(), 0, bytes));
+    REQUIRE_FALSE(memory.Upload(upload.Value(), 6, bytes));
 }
 
 TEST_CASE("GPU memory defers retirement until its fence completes", "[gpu-memory]") {

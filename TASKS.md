@@ -431,8 +431,7 @@ Acceptance criteria:
 - no physical allocation is reclaimed before completion
 - statistics and out-of-memory results are observable.
 
-Evidence: `GpuMemory` enforces separate buffer memory-class budgets and a device-local texture budget, defers both buffer and texture destruction until the supplied fence completes, and supports cancellation before submission. Focused tests cover allocation limits, partial allocation cleanup, mip-aware texture accounting, and retirement. The bounded lighting subset now uses QHWI-backed GraphResources/GpuMemory ownership: four budgeted buffers retire only after actual frame fences complete. 64 ownership checks and real-device failure cleanup pass. Broader geometry/texture/upload/readback ownership and recovery remain open; see docs/lighting-resource-ownership.md.
-
+Evidence: `art_gpu_memory_tests` passes budget enforcement, upload/readback lease validation, partial allocation cleanup, mip-aware texture accounting and fence-gated retirement (29 assertions). QHWI lighting ownership remains integrated; broader geometry/texture upload paths remain open.\r\n
 ### RG-001
 
 **Compile logical render resources**

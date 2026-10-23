@@ -8,6 +8,25 @@ std::uint64_t GpuMemory::BudgetFor(rhi::MemoryType m) const noexcept { if (m == 
 std::uint64_t GpuMemory::EstimateTextureBytes(const rhi::TextureDesc& d) noexcept { if (!d.width || !d.height || !d.mip_levels) return 0; std::uint64_t total=0; for (auto mip=0u; mip<d.mip_levels; ++mip) total += std::uint64_t(std::max(1u,d.width>>mip))*std::max(1u,d.height>>mip)*4; return total; }
 Result<BufferLease> GpuMemory::AllocateBuffer(rhi::BufferDesc d) { if (!d.size_bytes) return Result<BufferLease>::Failure(Failure(ErrorCode::InvalidArgument,"GPU allocation size must be positive")); auto& used=Used(d.memory); const auto budget=BudgetFor(d.memory); if (!budget || used>budget || d.size_bytes>budget-used) return Result<BufferLease>::Failure(Failure(ErrorCode::OutOfMemory,"GPU memory budget exceeded")); auto value=device_.CreateBuffer(d); if(!value) return Result<BufferLease>::Failure(std::move(value).GetError()); BufferLease lease{value.Value(),d.memory,d.size_bytes}; used+=d.size_bytes; buffers_.push_back({lease,{ },false}); return Result<BufferLease>::Success(lease); }
 Result<TextureLease> GpuMemory::AllocateTexture(rhi::TextureDesc d) { const auto bytes=EstimateTextureBytes(d); if(!bytes) return Result<TextureLease>::Failure(Failure(ErrorCode::InvalidArgument,"GPU texture dimensions must be positive")); if (!budget_.device_local_bytes || device_local_used_>budget_.device_local_bytes || bytes>budget_.device_local_bytes-device_local_used_) return Result<TextureLease>::Failure(Failure(ErrorCode::OutOfMemory,"GPU memory budget exceeded")); auto value=device_.CreateTexture(d); if(!value) return Result<TextureLease>::Failure(std::move(value).GetError()); TextureLease lease{value.Value(),bytes}; device_local_used_+=bytes; textures_.push_back({lease,{},false}); return Result<TextureLease>::Success(lease); }
+BufferLease* GpuMemory::FindBuffer(BufferLease l) noexcept { for (auto& record : buffers_) if (record.lease.buffer == l.buffer) return &record.lease; return nullptr; }
+Result<void> GpuMemory::Upload(BufferLease l, std::uint64_t offset, std::span<const std::byte> data) {
+    auto* live = FindBuffer(l);
+    if (!l || !live) return Result<void>::Failure(Failure(ErrorCode::NotFound, "GPU buffer lease is not live"));
+    if (live->memory != rhi::MemoryType::Upload) return Result<void>::Failure(Failure(ErrorCode::InvalidArgument, "Upload requires an upload buffer"));
+    if (offset > live->size_bytes || data.size() > live->size_bytes - offset) return Result<void>::Failure(Failure(ErrorCode::InvalidArgument, "Upload exceeds buffer bounds"));
+    auto* device = dynamic_cast<rhi::IDevice*>(&device_);
+    if (!device) return Result<void>::Failure(Failure(ErrorCode::Unsupported, "Resource device does not support buffer uploads"));
+    return device->WriteBuffer(live->buffer, offset, data);
+}
+Result<void> GpuMemory::Readback(BufferLease l, std::uint64_t offset, std::span<std::byte> data) {
+    auto* live = FindBuffer(l);
+    if (!l || !live) return Result<void>::Failure(Failure(ErrorCode::NotFound, "GPU buffer lease is not live"));
+    if (live->memory != rhi::MemoryType::Readback) return Result<void>::Failure(Failure(ErrorCode::InvalidArgument, "Readback requires a readback buffer"));
+    if (offset > live->size_bytes || data.size() > live->size_bytes - offset) return Result<void>::Failure(Failure(ErrorCode::InvalidArgument, "Readback exceeds buffer bounds"));
+    auto* device = dynamic_cast<rhi::IDevice*>(&device_);
+    if (!device) return Result<void>::Failure(Failure(ErrorCode::Unsupported, "Resource device does not support buffer readback"));
+    return device->ReadBuffer(live->buffer, offset, data);
+}
 Result<void> GpuMemory::Retire(BufferLease l,rhi::FencePoint f) { if(!l||!f) return Result<void>::Failure(Failure(ErrorCode::InvalidArgument,"Retirement requires a live lease and fence")); auto it=std::find_if(buffers_.begin(),buffers_.end(),[&](auto&r){return r.lease.buffer==l.buffer;}); if(it==buffers_.end()||it->retiring)return Result<void>::Failure(Failure(ErrorCode::NotFound,"GPU lease is not live")); it->retiring=true;it->retire_after=f;return Result<void>::Success(); }
 Result<void> GpuMemory::Retire(TextureLease l,rhi::FencePoint f) { if(!l||!f) return Result<void>::Failure(Failure(ErrorCode::InvalidArgument,"Retirement requires a live lease and fence")); auto it=std::find_if(textures_.begin(),textures_.end(),[&](auto&r){return r.lease.texture==l.texture;}); if(it==textures_.end()||it->retiring)return Result<void>::Failure(Failure(ErrorCode::NotFound,"GPU lease is not live")); it->retiring=true;it->retire_after=f;return Result<void>::Success(); }
 Result<void> GpuMemory::Cancel(BufferLease l) { auto it=std::find_if(buffers_.begin(),buffers_.end(),[&](auto&r){return r.lease.buffer==l.buffer;}); if(!l||it==buffers_.end()||it->retiring)return Result<void>::Failure(Failure(ErrorCode::NotFound,"GPU lease cannot be cancelled after submission")); auto done=device_.DestroyBuffer(it->lease.buffer);if(!done)return done;Used(it->lease.memory)-=it->lease.size_bytes;buffers_.erase(it);return Result<void>::Success(); }

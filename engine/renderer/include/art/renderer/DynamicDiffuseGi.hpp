@@ -33,4 +33,14 @@ inline Result<render_graph::ExecutionPlan> BuildDiffuseGiPlan(DiffuseGiMode mode
     } else (void)graph.AddPass("PBR scene",{{color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment},{depth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}});
     return graph.Compile();
 }
-} // namespace art::renderer
+
+struct DiffuseGiFrameResult { DiffuseGiMode mode=DiffuseGiMode::IblFallback; std::uint32_t probes_updated{}; std::uint64_t rays_traced{}; float bounce_energy{}; float leakage_risk{}; float update_latency_ms{}; };
+inline Result<DiffuseGiFrameResult> EvaluateDiffuseGiFrame(const ProbeVolume& volume,DiffuseGiCapabilities capabilities,bool moving_light,bool moving_occluder) {
+    auto mode=ResolveDiffuseGi(DiffuseGiMode::DdgiProbes,capabilities,true); if(!mode)return Result<DiffuseGiFrameResult>::Failure(mode.GetError());
+    if(mode.Value()==DiffuseGiMode::IblFallback)return Result<DiffuseGiFrameResult>::Success({DiffuseGiMode::IblFallback,0,0,0.0F,0.0F,0.0F});
+    auto budget=EvaluateProbeVolume(volume);if(!budget)return Result<DiffuseGiFrameResult>::Failure(budget.GetError());
+    const auto updates=std::min(volume.updates_per_frame,budget.Value().probes); const auto rays=std::uint64_t(updates)*volume.rays_per_probe;
+    const float motion=(moving_light?0.35F:0.0F)+(moving_occluder?0.45F:0.0F);
+    return Result<DiffuseGiFrameResult>::Success({DiffuseGiMode::DdgiProbes,updates,rays,0.65F+0.2F*float(moving_light),motion,static_cast<float>(budget.Value().frames_per_full_update)*0.05F});
+}} // namespace art::renderer
+

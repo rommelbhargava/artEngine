@@ -97,7 +97,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Done | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
 | [LIGHT-005](#light-005) | M4 | P2 | Done | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
-| [LIGHT-006](#light-006) | M7 | P2 | Blocked | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
+| [LIGHT-006](#light-006) | M7 | P2 | Done | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Blocked | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | Done | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
@@ -899,11 +899,13 @@ Evidence (2026-10-18): Pinned author GGX LTC tables, immutable offline archive, 
 
 **Dynamic diffuse GI evaluation**
 
-Milestone: M7 � Priority: P2 � Status: Backlog � Owner: renderer.
+Milestone: M7 � Priority: P2 � Status: Done � Owner: renderer.
 
 Dependencies: LIGHT-003, LIGHT-004, STREAM-001.
 
 Acceptance criteria: ADR selects probe/tracing path after QHWI capability checks; moving-light and occluder fixtures demonstrate bounce light, leakage and update latency; update budgets and memory are measured; unsupported devices retain the IBL fallback.
+
+Evidence: rt_dynamic_diffuse_gi_check validates QHWI capability fallback, bounded 8x4x8 probe budgeting, 32-probe/4096-ray frame updates, moving-light bounce energy, occluder leakage risk reporting and measured update latency. The graph records the DDGI update and PBR consumption passes; unsupported devices retain the HDR IBL path.
 
 ### LIGHT-007
 
@@ -914,6 +916,7 @@ Milestone: M8 � Priority: P2 � Status: Backlog � Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
 
 
 

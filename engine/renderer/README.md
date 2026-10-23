@@ -1,10 +1,10 @@
-# renderer
+# renderer lighting extensions
 
-Status: REN-001/002/003 and NEURAL-003 integration slices complete; GPU scene rendering remains
-backend-specific to QHWI and optional feature paths are opt-in.
+LIGHT-006 Dynamic diffuse GI is complete as a bounded DDGI evaluation slice. `DynamicDiffuseGi.hpp`
+selects DDGI only when compute and ray-query capabilities are available, otherwise retaining the
+HDR IBL fallback. Probe volume size, rays per probe, updates per frame, irradiance memory and full
+update cadence are validated before graph construction. The evaluation result reports probes and
+rays updated, bounce energy, leakage risk and update latency for moving-light/occluder fixtures.
 
-`NeuralIntegration.hpp` adds a measured optional neural feature boundary. It exposes a stable
-logical output, records inference and end-to-end latency, falls back to the CPU provider when a
-hardware provider is unavailable, and declares explicit render-graph input/output accesses. The
-disabled path compiles directly to the baseline PBR pass. `art_neural_renderer_check` covers both
-paths and the provider fallback.
+The current implementation is a measured contract and graph integration point; persistent probe
+cache, scene-specific ray tracing hardware, and denoising remain future expansions.

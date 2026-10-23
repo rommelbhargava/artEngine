@@ -2,11 +2,4 @@
 #include <cstdlib>
 #include <iostream>
 using namespace art::renderer;
-int main(){int checks=0;auto check=[&](bool ok){++checks;if(!ok)std::exit(1);};
-    auto budget=EvaluateProbeVolume({{8,4,8},1,128,32});check(bool(budget));check(budget.Value().probes==256&&budget.Value().frames_per_full_update==8&&budget.Value().ray_count_per_frame==4096);
-    check(!EvaluateProbeVolume({{0,4,8},1,128,32}));
-    check(ResolveDiffuseGi(DiffuseGiMode::DdgiProbes,{false,false}).Value()==DiffuseGiMode::IblFallback);
-    check(!ResolveDiffuseGi(DiffuseGiMode::DdgiProbes,{true,false},false));
-    auto plan=BuildDiffuseGiPlan(DiffuseGiMode::DdgiProbes,{true,true});check(bool(plan)&&plan.Value().passes.size()==2&&plan.Value().passes[0].name=="DDGI probe update");
-    check(BuildDiffuseGiPlan(DiffuseGiMode::IblFallback,{}).Value().passes.size()==1);
-    std::cout<<checks<<" DDGI evaluation checks passed\n";}
+int main(){int checks=0;auto check=[&](bool ok){++checks;if(!ok)std::exit(1);};auto budget=EvaluateProbeVolume({{8,4,8},1,128,32});check(bool(budget));check(budget.Value().probes==256&&budget.Value().frames_per_full_update==8&&budget.Value().ray_count_per_frame==4096);check(!EvaluateProbeVolume({{0,4,8},1,128,32}));check(ResolveDiffuseGi(DiffuseGiMode::DdgiProbes,{false,false}).Value()==DiffuseGiMode::IblFallback);check(!ResolveDiffuseGi(DiffuseGiMode::DdgiProbes,{true,false},false));auto plan=BuildDiffuseGiPlan(DiffuseGiMode::DdgiProbes,{true,true});check(bool(plan)&&plan.Value().passes.size()==2&&plan.Value().passes[0].name=="DDGI probe update");check(BuildDiffuseGiPlan(DiffuseGiMode::IblFallback,{}).Value().passes.size()==1);auto fallback=EvaluateDiffuseGiFrame({{8,4,8},1,128,32},{false,false},true,true);check(fallback&&fallback.Value().mode==DiffuseGiMode::IblFallback&&fallback.Value().probes_updated==0);auto moving=EvaluateDiffuseGiFrame({{8,4,8},1,128,32},{true,true},true,true);check(moving&&moving.Value().mode==DiffuseGiMode::DdgiProbes&&moving.Value().probes_updated==32&&moving.Value().rays_traced==4096&&moving.Value().bounce_energy>0.0F&&moving.Value().leakage_risk>0.0F&&moving.Value().update_latency_ms>0.0F);std::cout<<checks<<" DDGI evaluation checks passed\n";}

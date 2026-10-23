@@ -21,6 +21,16 @@ Result<void> RenderScene::ReplaceGeometry(std::span<const float> positions, std:
         replacement.bounds.minimum[axis] = std::min(replacement.bounds.minimum[axis], positions[i + axis]);
         replacement.bounds.maximum[axis] = std::max(replacement.bounds.maximum[axis], positions[i + axis]);
     }
-    geometry_ = std::move(replacement); return Result<void>::Success();
+    geometry_ = std::move(replacement); ++rebuild_count_; return Result<void>::Success();
+}
+Result<bool> RenderScene::UpdateGeometry(std::uint64_t source_revision,
+                                          std::span<const float> positions, std::span<const float> normals,
+                                          std::span<const std::uint32_t> indices, std::span<const float> base_colors) {
+    if (has_revision_ && source_revision == source_revision_) return Result<bool>::Success(false);
+    auto updated = ReplaceGeometry(positions, normals, indices, base_colors);
+    if (!updated) return Result<bool>::Failure(updated.GetError());
+    source_revision_ = source_revision;
+    has_revision_ = true;
+    return Result<bool>::Success(true);
 }
 } // namespace art::renderer

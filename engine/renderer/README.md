@@ -21,6 +21,8 @@ Dependencies listed here are permissions, not requirements to link everything. P
 Backlog: REN-001, REN-002, REN-003. Acceptance: glTF PBR scene renders; AO Off/SSAO/GTAO switch without restart; logical outputs remain valid.
 
 `RenderScene` owns validated draw-ready positions, normals, indices and aggregate bounds.
+`UpdateGeometry` accepts the authoritative scene revision and skips rebuilding when
+the revision is unchanged; `art_render_scene_check` covers cache invalidation.
 It accepts plain CPU arrays, so glTF importers can feed it without leaking importer or
 backend types across the renderer boundary. The QHWI viewer currently uses these normals
 for fixed directional Slang lighting; GPU resource ownership, material binding, camera

@@ -1,10 +1,13 @@
 # Shared depth and ambient occlusion
 
-REN-003 supports Off, SSAO and **Intel XeGTAO** through QHWI and Slang.
-The former custom GTAO kernel has been removed. XeGTAO is the default.
+REN-003 defines Off, SSAO and **Intel XeGTAO** through QHWI and Slang.
+The former custom GTAO kernel has been removed, but the production viewer
+currently selects the safe Off fallback while the reverted shared-depth
+integration is repaired.
 
 ```text
-Depth prepass -> AO generation -> Spatial denoise -> AO temporal -> PBR scene
+Target graph: Depth prepass -> AO generation -> Spatial denoise -> AO temporal -> PBR scene.
+Current production graph: directional shadow -> PBR scene with material occlusion.
       |-------------------------------------------------------> PBR scene
 Cluster assignment / directional shadows / environment --------> PBR scene
 ```

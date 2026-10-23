@@ -1,6 +1,6 @@
 # world-streaming
 
-Status: Planned implementation. Layer: 4. Proposed target: `art_world_streaming`.
+Status: Initial planner implemented. Layer: 4. Target: `art_world_streaming`.
 
 ## Purpose and ownership
 
@@ -18,7 +18,10 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: STREAM-001. Acceptance: Camera movement loads/evicts predictably within budgets; cancellation and missing cells are handled.
+STREAM-001 now provides a deterministic, backend-neutral residency planner. It
+selects the nearest cells around a camera cell, bounds loads and evictions per
+update, and reports deferred cells as missing work. Asset loading, cancellation
+tokens, and GPU residency remain integration work.
 
 ARC-004 supplies an INTERFACE scaffold target and public/private directory layout. Functional C++ implementations and focused behavioral tests remain pending under the tickets above.
 

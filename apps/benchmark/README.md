@@ -1,6 +1,6 @@
 # benchmark
 
-Status: Planned implementation. Layer: 7. Proposed target: `art_benchmark`.
+Status: PERF-001 complete. Layer: 7. Runner: `scripts/Run-Benchmark.ps1`.
 
 ## Purpose and ownership
 
@@ -18,7 +18,18 @@ Dependencies listed here are permissions, not requirements to link everything. P
 
 ## Initial delivery
 
-Backlog: PERF-001. Acceptance: Repeated fixed workloads export environment, revision, warmup, samples, percentiles and memory metrics.
+Run the real QHWI baseline from the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-Benchmark.ps1 -Warmup 2 -Samples 5
+```
+
+The runner launches the fixed 640x360 punctual-light glTF scene on the selected
+D3D12 adapter, records CPU record/fence/present timing, QHWI GPU timing, FPS and
+shared-memory bytes, then exports p50/p95 JSON with the revision, backend,
+hardware, warmup and sample counts. Output is written to
+`out/benchmarks/viewer-baseline.json`; timing comparisons use the documented
+same-adapter tolerance because desktop load affects absolute timings.
 
 Implementation adds this explicit target and focused tests; no C++ or build target exists in this documentation package yet.
 
@@ -29,4 +40,4 @@ Implementation adds this explicit target and focused tests; no C++ or build targ
 - [Decision register](../../docs/architecture/ARC-003-decisions.md)
 - [Backlog](../../TASKS.md)
 
-TG-004 supplies the independent [CPU task benchmark](../../examples/task-benchmark/README.md); this engine-wide application's PERF-001 scope remains pending.
+TG-004 supplies the independent [CPU task benchmark](../../examples/task-benchmark/README.md); PERF-001 adds the engine-wide GPU/viewer baseline.

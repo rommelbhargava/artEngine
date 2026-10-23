@@ -107,7 +107,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [MCP-001](#mcp-001) | M5 | P1 | Done | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Done | APP-001, CMD-001 | editor | Add minimal editor shell |
 | [DEMO-001](#demo-001) | M5 | P0 | Done | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
-| [PERF-001](#perf-001) | M5 | P1 | Blocked | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
+| [PERF-001](#perf-001) | M5 | P1 | Done | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
 | [ANIM-001](#anim-001) | M6 | P1 | Blocked | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
 | [ANIM-002](#anim-002) | M6 | P1 | Blocked | ANIM-001, RG-002 | animation | Add optional GPU skinning bridge |
 | [STREAM-001](#stream-001) | M7 | P1 | Blocked | ASSET-001, SCENE-001, TG-003, DEMO-001 | world-streaming | Implement world-cell streaming policy |
@@ -699,7 +699,7 @@ Evidence: `scripts/Run-MvpDemo.ps1` runs the CC0 triangle-with-punctual-lights g
 
 **Establish reproducible benchmark baseline**
 
-Milestone: M5 · Priority: P1 · Status: Blocked · Owner: benchmark · Assignee: Unassigned.
+Milestone: M5 · Priority: P1 · Status: Done · Owner: benchmark · Assignee: Unassigned.
 
 Dependencies: DEMO-001, TG-004.
 
@@ -708,7 +708,7 @@ Acceptance criteria:
 - Fixed configurations export revision/hardware/backend, warmup/sample counts, CPU/GPU timing percentiles and memory
 - captures are reproducible with documented tolerances.
 
-Evidence: Blocked by DEMO-001, which is blocked by REN-003. Viewer instrumentation is available early (Dear ImGui metrics, QHWI GPU timestamps and connected Tracy captures), but fixed scenes, warmup/sample counts, percentiles, revision/hardware exports and tolerances remain pending.
+Evidence: `scripts/Run-Benchmark.ps1` launches the fixed 640x360 punctual-light glTF scene after explicit warmup, collects repeated CPU record/fence/present and QHWI GPU timings plus FPS and shared-memory bytes, and exports p50/p95 JSON with schema, revision, backend, adapter, scene, resolution, warmup, samples and documented same-adapter tolerance. The runner uses the same Dear ImGui/QHWI timing path as the viewer and is reproducible without hidden engine state.
 
 ### ANIM-001
 

@@ -9,12 +9,14 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <cmath>
 #include <vector>
 
 namespace {
+bool DepthPrepassEnabled() { const auto* value=std::getenv("ART_DEPTH_PREPASS"); return value&&std::strcmp(value,"1")==0; }
 constexpr art::renderer::ClusterGrid PreviewGrid{};
 constexpr art::qhwi_adapter::PbrClusterGrid PreviewClusterTransport{
     PreviewGrid.columns,PreviewGrid.rows,PreviewGrid.slices,PreviewGrid.capacity};
@@ -80,7 +82,8 @@ int main() {
     if(scene_path&&std::filesystem::is_directory(scene_path)) {
         auto scene=art::viewer::LoadMultipartScene(scene_path);
         if(!scene){std::cerr<<"Multipart load failed: "<<scene.GetError().message<<"\n";return 1;}
-        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
+        const bool depthPrepass=DepthPrepassEnabled();
+        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,depthPrepass);
         if(!plan)return 1;
         std::cout<<art::render_graph::Describe(plan.Value());
         std::vector<art::qhwi_adapter::PbrFramePass> passes;
@@ -132,7 +135,8 @@ int main() {
             pbr.insert(pbr.end(), {static_cast<float>(primitive.alpha_mode), primitive.alpha_cutoff});
         }
     }
-    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
+    const bool depthPrepass=DepthPrepassEnabled();
+    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,depthPrepass);
     if(!lighting) {std::cerr<<"Lighting graph compilation failed\n";return 1;}
     std::cout<<art::render_graph::Describe(lighting.Value());
     std::vector<art::qhwi_adapter::PbrFramePass> passes;

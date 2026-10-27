@@ -160,21 +160,12 @@ endforeach()
 add_custom_target(art_qhwi_shadow_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/shadow_vs.dxil" "${ART_QHWI_SHADER_DIR}/shadow_ps.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_shadow_shaders)
 
-foreach(stage IN ITEMS vs ps)
-    if(stage STREQUAL "vs")
-        set(entry vertexMain)
-        set(shader_stage vertex)
-    else()
-        set(entry fragmentMain)
-        set(shader_stage fragment)
-    endif()
-    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ssao_depth_${stage}.dxil"
-        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ssao_depth.slang"
-            -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
-            -o "${ART_QHWI_SHADER_DIR}/ssao_depth_${stage}.dxil"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ssao_depth.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
-endforeach()
-add_custom_target(art_qhwi_depth_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ssao_depth_vs.dxil" "${ART_QHWI_SHADER_DIR}/ssao_depth_ps.dxil")
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ssao_depth_vs.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ssao_depth.slang"
+        -target dxil -profile sm_6_6 -entry vertexMain -stage vertex
+        -o "${ART_QHWI_SHADER_DIR}/ssao_depth_vs.dxil"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ssao_depth.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
+add_custom_target(art_qhwi_depth_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ssao_depth_vs.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_depth_shaders)
 
 add_executable(art_qhwi_shadow_check EXCLUDE_FROM_ALL ../../tests/qhwi_shadow_check.cpp)

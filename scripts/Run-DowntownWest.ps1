@@ -20,7 +20,8 @@ $settings = @{
     ART_VIEWER_WIDTH = "$Width"
     ART_VIEWER_HEIGHT = "$Height"
     ART_VIEWER_DURATION_MS = "$DurationMs"
-    ART_VIEWER_CAMERA = '-0.06974,-0.00514,-0.12833,0,-5'
+    # Start facing 90 degrees left from the original Downtown West pose.
+    ART_VIEWER_CAMERA = '-0.06974,-0.00514,-0.12833,-90,-5'
     ART_VIEWER_MOVE_SPEED = '0.0015'
     ART_VSYNC = $(if ($VSync) {'1'} else {'0'})
     ART_GRAPH_EXECUTOR = '1'

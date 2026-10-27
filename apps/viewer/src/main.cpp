@@ -80,12 +80,12 @@ int main() {
     if(scene_path&&std::filesystem::is_directory(scene_path)) {
         auto scene=art::viewer::LoadMultipartScene(scene_path);
         if(!scene){std::cerr<<"Multipart load failed: "<<scene.GetError().message<<"\n";return 1;}
-        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
+        auto plan=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
         if(!plan)return 1;
         std::cout<<art::render_graph::Describe(plan.Value());
         std::vector<art::qhwi_adapter::PbrFramePass> passes;
         for(const auto& pass:plan.Value().passes)passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?
-            art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
+            art::qhwi_adapter::PbrFramePass::DirectionalShadow:pass.name=="Depth prepass"?art::qhwi_adapter::PbrFramePass::DepthPrepass:art::qhwi_adapter::PbrFramePass::Scene);
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
             scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
@@ -132,12 +132,12 @@ int main() {
             pbr.insert(pbr.end(), {static_cast<float>(primitive.alpha_mode), primitive.alpha_cutoff});
         }
     }
-    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true);
+    const auto lighting=art::renderer::BuildClusteredLightingPlan(true,PreviewGrid,true,true);
     if(!lighting) {std::cerr<<"Lighting graph compilation failed\n";return 1;}
     std::cout<<art::render_graph::Describe(lighting.Value());
     std::vector<art::qhwi_adapter::PbrFramePass> passes;
     for(const auto& pass:lighting.Value().passes)
-        passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:art::qhwi_adapter::PbrFramePass::Scene);
+        passes.push_back(pass.name=="Cluster assignment"?art::qhwi_adapter::PbrFramePass::ClusterAssignment:pass.name=="Directional shadow"?art::qhwi_adapter::PbrFramePass::DirectionalShadow:pass.name=="Depth prepass"?art::qhwi_adapter::PbrFramePass::DepthPrepass:art::qhwi_adapter::PbrFramePass::Scene);
     if (!art::qhwi_adapter::RunPbrGeometry(pbr, geometry.indices, draws,passes,PreviewLights(false),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(lighting.Value()),art::viewer::MakeLightingResourceFactory(lighting.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())) {
         std::cerr << "QHWI glTF presentation failed\n";
         return 1;

@@ -1177,9 +1177,9 @@ bool RunGeometry(std::span<const float> positions,
 #endif
                 BorrowedCommands recording(*frameCommandList.Get(),
                     {localLightBuffer.Get(),localConstantBuffers[frameSlot].Get(),clusterBuffers[frameSlot].Get()},
-                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get(),linearDepth.Get()});
+                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get()});
                 const PbrFrameResources resources{recording.Buffer(0),recording.Buffer(1),recording.Buffer(2),
-                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)},recording.Texture(6)};
+                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)}};
                 const auto result=graph(recording,resources,[&](PbrFramePass pass)->Result<void> {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();

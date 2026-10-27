@@ -32,10 +32,6 @@ int main() {
     const auto& prepass=depthPlan.Value().passes[2];const auto& colorPass=depthPlan.Value().passes.back();
     check(prepass.name=="Depth prepass");
     check(std::find(colorPass.dependencies.begin(),colorPass.dependencies.end(),prepass.id)!=colorPass.dependencies.end());
-    const auto linear=std::find_if(depthPlan.Value().resources.begin(),depthPlan.Value().resources.end(),[](const auto& r){return r.name=="scene-linear-depth";});
-    check(linear!=depthPlan.Value().resources.end()&&linear->first_pass==2&&linear->last_pass==3);
-    check(std::any_of(prepass.uses.begin(),prepass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.access==art::render_graph::Access::Write&&u.state==art::rhi::ResourceState::ColorAttachment;}));
-    check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.access==art::render_graph::Access::Read&&u.state==art::rhi::ResourceState::ShaderRead;}));
     std::mt19937 random(7102);std::uniform_real_distribution<float> unit(0,1);
     // Points sampled inside the actual perspective cell must never lose a sphere
     // containing that point, including wide/tall aspects and near-plane depths.

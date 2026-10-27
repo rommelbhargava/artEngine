@@ -39,7 +39,7 @@ inline qhwi_adapter::PbrGraphRecorder MakeLightingGraphRecorder(render_graph::Ex
     return [plan=std::move(plan)](rhi::ICommandList& commands,const qhwi_adapter::PbrFrameResources& resources,
         const qhwi_adapter::PbrPassRecorder& recordPass)->Result<void> {
         const renderer::LightingFrameResources bound{resources.local_lights,resources.lighting_constants,resources.cluster_lists,
-            resources.color,resources.depth,resources.shadow,resources.environment,resources.linear_depth};
+            resources.color,resources.depth,resources.shadow,resources.environment};
         return renderer::RecordLightingPlan(plan,commands,bound,[&](renderer::LightingPass pass)->Result<void> {
             using qhwi_adapter::PbrFramePass;
             switch(pass) {

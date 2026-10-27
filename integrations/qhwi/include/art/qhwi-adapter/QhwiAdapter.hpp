@@ -48,9 +48,6 @@ struct PbrFrameResources {
     rhi::BufferHandle local_lights,lighting_constants,cluster_lists;
     rhi::TextureHandle color,depth,shadow;
     std::array<rhi::TextureHandle,3> environment{};
-    // Positive camera-space Z in R32Float; cleared to the far plane (20).
-    // Written with opaque/masked hardware depth, then sampled by scene effects.
-    rhi::TextureHandle linear_depth;
 };
 using PbrPassRecorder=std::function<Result<void>(PbrFramePass)>;
 // Synchronous composition hook. Handles and pass callbacks are borrowed only for

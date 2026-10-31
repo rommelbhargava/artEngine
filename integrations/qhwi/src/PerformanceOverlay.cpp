@@ -161,6 +161,11 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     if(ImGui::CollapsingHeader("Fog volumes",ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& fog=lighting.fog;
         ImGui::Checkbox("Fog enabled",&fog.enabled);
+        ImGui::SliderInt("Fog march steps",&fog.steps,16,128);
+        ImGui::SliderFloat("Fog ambient",&fog.ambient,0,1);
+        ImGui::SliderFloat("Fog sunlight",&fog.sun_gain,0,10);
+        ImGui::SliderFloat("Fog anisotropy",&fog.anisotropy,-.8f,.8f);
+        ImGui::Checkbox("Volumetric sun shadows",&fog.sun_shadows);
         ImGui::Text("%u / %u fog boxes",fog.count,FogControls::capacity);
         ImGui::DragFloat("Placement distance",&fog.placement_distance,.0001f,.0001f,20.f,"%.4f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::BeginDisabled(!lighting.sampled_depth_available||fog.count==FogControls::capacity);
@@ -187,7 +192,7 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
             }
         }
         ImGui::Checkbox("Show fog bounds",&fog.show_bounds);
-        ImGui::TextWrapped("World-space boxes; size/density use normalized scene units. Changes are session-only. Constant-color fog; no volumetric light shafts yet.");
+        ImGui::TextWrapped("Ray-marched sun scattering uses the cascaded shadow atlas. Positive anisotropy strengthens shafts when looking toward the sun. Changes are session-only.");
     }
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");

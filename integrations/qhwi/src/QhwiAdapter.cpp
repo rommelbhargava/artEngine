@@ -505,18 +505,32 @@ bool RunGeometry(std::span<const float> positions,
     qre::RefCountPtr<qhwi::DescriptorSetLayout> fogBindings;
     qre::RefCountPtr<qhwi::PipelineLayout> fogLayout;
     qre::RefCountPtr<qhwi::GraphicsPipeline> fogPipeline;
-    qre::RefCountPtr<qhwi::DescriptorSet> fogSet;
+    std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2> fogSets;
+    std::array<qre::RefCountPtr<qhwi::Buffer>,2> fogConstants;
     const auto rebuildFogSet=[&]() {
-        fogSet=device->createDescriptorSet(qhwi::DescriptorSetDesc(fogBindings.Get()).addTexture(0,linearDepth.Get()));
-        return bool(fogSet);
+        for(unsigned slot=0;slot<2;++slot) {
+            fogSets[slot]=device->createDescriptorSet(qhwi::DescriptorSetDesc(fogBindings.Get())
+                .addTexture(0,linearDepth.Get()).addTexture(5,shadowTexture.Get()).addConstantBuffer(4,fogConstants[slot].Get()));
+            if(!fogSets[slot])return false;
+        }
+        return true;
     };
     if(pbr) {
-        fogBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(0,qhwi::ShaderStage_Pixel));
+        for(auto& buffer:fogConstants) {
+            buffer=device->createBuffer(qhwi::BufferDesc().setName("fog_constants").setHeapType(qhwi::HeapType::eUpload)
+                .setUsage(qhwi::BufferUsage_ConstantBuffer).setSize(512).setAutomaticBarriers(true));
+            if(!buffer)return false;
+        }
+        fogBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(0,qhwi::ShaderStage_Pixel)
+            .addTexture(5,qhwi::ShaderStage_Pixel).addConstantBuffer(4,qhwi::ShaderStage_Pixel));
         fogLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(fogBindings.Get())
-            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Pixel,.size=80})
-            .addPushConstantRange({.shaderRegister=1,.shaderStages=qhwi::ShaderStage_Pixel,.size=96})
-            .addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Pixel,.size=48}));
-        static_assert(96<=qhwi::MaxPushConstantSize);
+            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Pixel,.size=80}));
+        static_assert(80<=qhwi::MaxPushConstantSize);
+        lighting.fog.steps=int(setting("ART_FOG_STEPS",64,16,128));
+        lighting.fog.ambient=setting("ART_FOG_AMBIENT",.08f,0,1);
+        lighting.fog.sun_gain=setting("ART_FOG_SUN_GAIN",2,0,10);
+        lighting.fog.anisotropy=setting("ART_FOG_ANISOTROPY",.3f,-.8f,.8f);
+        lighting.fog.sun_shadows=!std::getenv("ART_FOG_SUN_SHADOWS")||EnvironmentEnabled("ART_FOG_SUN_SHADOWS");
         const auto vs=readShader("fog_vs.dxil"),ps=readShader("fog_ps.dxil");
         if(!fogBindings||!fogLayout||vs.empty()||ps.empty())return false;
         const auto vertex=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
@@ -1240,6 +1254,7 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->endComputePass();
                 frameCommandList->setState(aoTexture.Get(),qhwi::TextureState_PixelShader_Sample);
             };
+            bool fogUploadFailed=false;
             const auto renderScene=[&]() {
             if(!depthRecorded)renderDepth();
             renderAo();
@@ -1322,18 +1337,29 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                 frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
                 frameCommandList->bindGraphicsPipeline(fogPipeline.Get());
-                frameCommandList->bindGraphicsDescriptorSet(fogSet.Get());
-                std::array<float,56> constants{};
+                frameCommandList->bindGraphicsDescriptorSet(fogSets[frameSlot].Get());
+                std::array<float,20> constants{};
                 std::copy(cameraConstants.begin(),cameraConstants.end(),constants.begin());
                 constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=float(lighting.fog.count);
+                std::array<float,128> volume{};
                 for(unsigned i=0;i<lighting.fog.count;++i) {
-                    const auto& box=lighting.fog.boxes[i];const unsigned offset=20+i*12;
-                    for(unsigned a=0;a<3;++a){constants[offset+a]=box.position[a];constants[offset+4+a]=box.size[a]*.5f;constants[offset+8+a]=box.color[a];}
-                    constants[offset+3]=box.density;constants[offset+7]=box.enabled?1.f:0.f;
+                    const auto& box=lighting.fog.boxes[i];const unsigned offset=i*12;
+                    for(unsigned a=0;a<3;++a){volume[offset+a]=box.position[a];volume[offset+4+a]=box.size[a]*.5f;volume[offset+8+a]=box.color[a];}
+                    volume[offset+3]=box.density;volume[offset+7]=box.enabled?1.f:0.f;
                 }
+                std::copy_n(lightConstants.begin(),12,volume.begin()+36);
+                if(shadowPlanner)for(unsigned c=1;c<4;++c)std::copy(cascadePlan.rows[c].begin(),cascadePlan.rows[c].end(),volume.begin()+36+c*12);
+                std::copy(cascadePlan.splits.begin(),cascadePlan.splits.end(),volume.begin()+84);
+                std::copy_n(lightConstants.begin()+12,4,volume.begin()+88);
+                volume[92]=lighting.fog.sun_shadows&&lighting.shadows?1.f:0.f;volume[93]=lighting.bias;
+                volume[94]=shadowPlanner?4.f:1.f;volume[95]=lighting.cascade_blend;
+                volume[96]=lighting.fog.ambient;volume[97]=lighting.fog.sun_gain;volume[98]=lighting.fog.anisotropy;volume[99]=float(lighting.fog.steps);
+                volume[100]=cameraConstants[7];
+                // Each upload slot is written only after its own frame fence.
+                auto* mapped=fogConstants[frameSlot]->map(0,sizeof(volume));
+                if(!mapped){fogUploadFailed=true;frameCommandList->endRenderPass();return;}
+                std::memcpy(mapped,volume.data(),sizeof(volume));fogConstants[frameSlot]->unmap();
                 frameCommandList->pushGraphicsConstants(fogLayout.Get(),constants.data());
-                frameCommandList->pushGraphicsConstants(fogLayout.Get(),constants.data()+20,1);
-                frameCommandList->pushGraphicsConstants(fogLayout.Get(),constants.data()+44,2);
                 frameCommandList->draw(3);
             }
 #ifdef ART_VIEWER_UI
@@ -1363,6 +1389,7 @@ bool RunGeometry(std::span<const float> positions,
                     else if(pass==PbrFramePass::AmbientOcclusion)renderAo();
                     else if(pass==PbrFramePass::Scene)renderScene();
                     else return Result<void>::Failure(Error{ErrorCode::InvalidArgument,"Unknown frame pass"});
+                    if(fogUploadFailed)return Result<void>::Failure(Error{ErrorCode::OutOfMemory,"Fog constant upload failed"});
                     return Result<void>::Success();
                 });
                 if(!result) {
@@ -1380,6 +1407,7 @@ bool RunGeometry(std::span<const float> positions,
                     else break;
                 }
                 renderScene();
+                if(fogUploadFailed){queue->waitForIdle();DestroyWindow(window);return false;}
             }
             if(EnvironmentEnabled("ART_AO_SELF_TEST")&&(measuredFrames==5||measuredFrames==15||measuredFrames==25)) {
                 const unsigned sample=unsigned((measuredFrames-5)/10);

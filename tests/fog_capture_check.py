@@ -42,6 +42,42 @@ def main(root):
         assert abs(images['on'][center + channel] - expected) <= 2, 'Beer-Lambert mismatch'
     print('Fog captures passed: bounded region, neutral controls, opaque occlusion, '
           'inside camera, overlap and Beer-Lambert reference; changed pixels:', changed)
+    if (root / 'fog-rays-clear.ppm').exists():
+        check_rays(root)
+
+
+def check_rays(root):
+    width, height, clear = read_ppm(root, 'rays-clear')
+    captures = {}
+    for name in ('shadowed', 'unshadowed', 'reference', 'low', 'absorbing'):
+        w, h, pixels = read_ppm(root, 'rays-' + name)
+        assert (w, h) == (width, height)
+        captures[name] = pixels
+    shadowed, unshadowed = captures['shadowed'], captures['unshadowed']
+    deltas = [b - a for a, b in zip(shadowed, unshadowed)]
+    assert min(deltas) >= -1, 'Shadowing must not add energy'
+    assert max(deltas) > 10 and sum(d > 2 for d in deltas) > 300, 'No volumetric shadow contribution'
+    assert all(a <= b + 1 for a, b in zip(captures['absorbing'], clear)), 'Zero scattering adds light'
+    error = lambda pixels: sum(abs(a - b) for a, b in zip(pixels, captures['reference'])) / len(clear)
+    medium_error, low_error = error(shadowed), error(captures['low'])
+    assert medium_error <= low_error * 1.05 + .05, '64-step result does not approach 128-step reference'
+    # Independent homogeneous single-scattering reference with shadows disabled.
+    x = ((width // 2 + .5) / width * 2 - 1) * .75 * width / height
+    y = -((height // 2 + .5) / height * 2 - 1) * .75
+    length = math.sqrt(1 + x * x + y * y)
+    az, el = math.radians(35), math.radians(55)
+    cosine = (x * math.sin(az) * math.cos(el) + y * math.sin(el)
+              - math.cos(az) * math.cos(el)) / length
+    g = .1
+    phase = (1 - g * g) / (4 * math.pi * (1 + g * g - 2 * g * cosine) ** 1.5)
+    illumination = .015 + 3 * 6 * phase
+    t = math.exp(-2 * .65 * length)
+    center = ((height // 2) * width + width // 2) * 3
+    for channel, color in enumerate((.9, .85, .7)):
+        expected = min(255, clear[center + channel] * t + color * 255 * illumination * (1 - t))
+        assert abs(unshadowed[center + channel] - expected) <= 2, 'Single-scattering / phase reference mismatch'
+    print('God rays passed: real shadow attenuation, zero-source absorption, phase reference, '
+          '64/128 mean error', round(medium_error, 4), 'vs 16/128', round(low_error, 4))
 
 
 if __name__ == '__main__':

@@ -112,4 +112,8 @@ HDR environment lighting is enabled by default with a generated studio map. Set 
 
 The sun now uses four stable cascades with conservative caster culling and a reusable atlas cache. See [controls and validation](../../docs/cascaded-shadows.md).
 
+The **Fog volumes** panel adds placeable cubes with position, size, density and
+color controls. Ray-marched sun scattering samples the cascaded atlas for god
+rays. See [fog controls, limits and GPU tests](../../docs/fog-volumes.md).
+
 One app-authored rectangular emitter now demonstrates LTC lighting through QHWI/Slang and the existing clustered path. ImGui Local lighting exposes an area-light toggle; `ART_AREA_LIGHTS=0` disables it independently. See [LTC controls and validation](../../docs/ltc-area-lights.md). Area-light shadows remain separate work.

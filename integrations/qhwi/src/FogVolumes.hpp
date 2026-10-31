@@ -14,6 +14,9 @@ struct FogControls {
     unsigned count=0,selected=0;
     bool enabled=true,show_bounds=true,add_requested=false,place_requested=false;
     float placement_distance=.01f;
+    int steps=64;
+    float ambient=.08f,sun_gain=2.f,anisotropy=.3f;
+    bool sun_shadows=true;
 };
 // Unit-length world ray; clamp the segment to visible opaque depth.
 inline std::array<float,2> FogRayInterval(const FogBox& box,

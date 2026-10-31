@@ -1,4 +1,4 @@
-# FOG-001 - Placeable fog boxes
+# FOG-001 - Placeable ray-marched fog and sun shafts
 
 Run the viewer normally, turn off **AO only**, and expand **Fog volumes** in
 the performance panel. No fog is created until you add a box.
@@ -38,18 +38,37 @@ inside a box receives only the segment before the surface. Background rays can
 see fog even where there is no geometry. Depth comes from opaque/alpha-tested
 geometry; alpha-blended transparent surfaces are not separate fog boundaries.
 
-This is a bounded homogeneous colored-fog feature. It does not yet sample sun
-or local lights, volumetric shadows, phase functions, noise, or multiple
-scattering. Composition currently uses the viewer's display-space scene color;
-HDR light transport and a pre-tonemap composite remain future work. Constant
-source colors are appearance controls, not physically calibrated scattering.
-World rays and depth clipping are volumetric rather than a translucent cube
-surface. Selected outlines are drawn only by the editor overlay.
+Within occupied intervals, a midpoint ray march integrates sun single scattering
+and view transmittance. Sun visibility comes from the same four-cascade atlas,
+split positions, tile-clamped bilinear PCF, and cascade blending as the surface
+renderer. Each sample selects its cascade using its own view-space depth, not
+the final surface depth. The Henyey-Greenstein phase function controls angular
+scattering. Zero source illumination produces absorption without adding light.
+No temporal jitter is used. Empty intervals are skipped, and thin boxes receive
+at least one sample rather than disappearing between global march steps.
 
-The descriptor borrows the shared depth texture and is rebuilt after fence/queue
-drain on resize. Per-frame box data uses 224 bytes of root constants, keeping
-the descriptor and constants within the existing QHWI root budget. Scene GPU
-timing includes fog composition. No fog pass is drawn when there are no boxes.
+In **Fog volumes**, adjust **Fog march steps** (16-128, default 64), **Fog
+ambient**, **Fog sunlight**, **Fog anisotropy**, and **Volumetric sun shadows**.
+Positive anisotropy favors looking toward the sun. To see shafts, position a box
+where geometry partially blocks sunlight; wholly sunlit or wholly shadowed fog
+does not produce alternating beams. Keep the Directional lighting sun shadows
+enabled. Switching only volumetric shadows off preserves surface shadows and
+turns shadow-shaped shafts into unoccluded fog illumination.
+
+Composition currently uses the viewer's display-space scene color; a full HDR
+pre-tonemap composite remains future work. Fog color and sunlight gain are
+appearance controls. Local-light scattering, medium attenuation toward the sun,
+heterogeneous density/noise, multiple scattering and temporal filtering are not
+implemented. Low march counts can show banding. This is full-resolution marching,
+not a froxel performance implementation. Selected outlines are editor overlays.
+
+The descriptors borrow shared depth and sun-atlas textures and are rebuilt after
+fence/queue drain on resize. Two integration-owned 512-byte upload buffers hold
+the boxes and sun/cascade data; a slot is mapped only after its frame fence.
+These fixed 1 KiB of fog constants are not charged to the shared lighting-buffer
+budget; broader MEM-001 resource integration remains open. Camera/viewport data
+uses one 80-byte root update, below QHWI's 128-byte deferred packet maximum.
+Scene GPU timing includes fog composition. No fog draw occurs without boxes.
 
 ## Reproducible startup
 
@@ -61,11 +80,18 @@ $env:ART_FOG_DISTANCE="0.01"
 $env:ART_FOG_SIZE="0.01"
 $env:ART_FOG_DENSITY="150"
 $env:ART_FOG_COLOR="0.65,0.75,0.85"
+$env:ART_FOG_STEPS="64"
+$env:ART_FOG_SUN_GAIN="2"
+$env:ART_FOG_AMBIENT="0.08"
+$env:ART_FOG_ANISOTROPY="0.3"
+$env:ART_FOG_SUN_SHADOWS="1"
+$env:ART_AO_DEBUG="0"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-DowntownWest.ps1
 ```
 
 `ART_FOG=0` starts without boxes. The GUI controls still work. Density zero or
 disabled boxes are neutral. For a normal shaded scene ensure `ART_AO_DEBUG=0`.
+`ART_FOG_COUNT=1..3` seeds coincident boxes for reproducible overlap tests.
 
 ## Foundation validation
 
@@ -77,7 +103,26 @@ matched one triple-density box within one output code value, and the center pixe
 matched an independent Beer-Lambert reference within two code values. Two actual
 resize/aspect changes passed. Eight focused CTests pass, including 14 slab checks.
 
-The deferred-encoder limit is enforced by splitting the 224-byte payload into
+At the foundation checkpoint, the deferred-encoder limit was enforced by splitting the 224-byte payload into
 80/96/48-byte updates, each below QHWI's 128-byte maximum. This resolved the
 overlap discrepancy found during validation. The subsequent sun-scattering work
-is a separate checkpoint.
+is a separate checkpoint, using the two fenced upload buffers instead.
+
+## Ray-march GPU checks
+
+Run after building Release (Python standard library only):
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-FogVolumes.ps1
+```
+
+The script generates a small glTF room with roof slits, renders neutral controls,
+shadowed/unshadowed fog, 16/64/128-step quality levels and absorption-only fog.
+It restores process environment settings on exit. Image checks require actual
+volumetric shadow attenuation, agreement with independent Beer-Lambert and
+Henyey-Greenstein single-scattering references, and convergence toward the
+128-step image. On W7800/D3D12, 64-step mean error was 1.006 output code values,
+versus 4.2244 at 16 steps. The roof-slit capture was visually inspected: a
+diagonal light shaft becomes uniform haze when only volumetric shadows are off.
+Graphics validation was enabled; all fixture runs exited cleanly. Resize and
+unsupported-depth fallback are included. Output: `out/captures/fog-validation`.

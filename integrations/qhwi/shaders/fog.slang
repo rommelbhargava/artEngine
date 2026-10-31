@@ -1,14 +1,56 @@
-// Exact homogeneous box extinction; constant source color, no light marching.
+// Ray-marched single scattering in bounded homogeneous fog volumes.
 Texture2D<float> sceneDepth : register(t0);
+Texture2D<float> sunShadow : register(t5);
 cbuffer FogSettings : register(b0) {
     float4 cameraPositionAndAspect,cameraRight,cameraUp,cameraForward;
     float4 viewport; // width, height, active box count, reserved
 };
 struct FogBoxData {float4 centerDensity,halfSizeEnabled,color;};
-// QHWI's deferred encoder allows at most 128 bytes in any one update.
-cbuffer FirstBoxes : register(b1) {FogBoxData firstBoxes[2];};
-cbuffer LastBox : register(b2) {FogBoxData lastBox;};
-FogBoxData GetBox(uint i) {if(i<2)return firstBoxes[i];return lastBox;}
+// Fence-protected upload CBV: large lighting data never passes through the
+// deferred encoder's fixed 128-byte push-constant packets.
+cbuffer VolumeLighting : register(b4) {
+    FogBoxData boxes[3];
+    float4 shadowRows[12];
+    float4 cascadeSplits;
+    float4 sunDirectionIntensity;
+    float4 shadowOptions; // enable, bias, cascade count, blend fraction
+    float4 scattering; // ambient, sun gain, anisotropy, total march steps
+    float4 fogExtra; // camera near, reserved
+};
+FogBoxData GetBox(uint i) {return boxes[i];}
+float Phase(float cosine,float g) {
+    g=clamp(g,-.8,.8);
+    return (1-g*g)/(12.5663706144*pow(max(1+g*g-2*g*cosine,1e-4),1.5));
+}
+float ShadowTap(uint cascade,float3 world) {
+    float4 p=float4(world,1);
+    uint row=cascade*3;
+    float3 projected=float3(dot(shadowRows[row],p),dot(shadowRows[row+1],p),dot(shadowRows[row+2],p));
+    if(any(abs(projected.xy)>1)||projected.z<=0||projected.z>=1)return 1;
+    float2 texel=(projected.xy*float2(.5,-.5)+.5)*2048-.5;
+    int2 base=int2(floor(texel));float2 fraction=frac(texel);
+    int2 tile=shadowOptions.z>1?int2(cascade%2,cascade/2)*2048:int2(0);
+    float visibility=0;
+    for(int y=0;y<2;++y)for(int x=0;x<2;++x) {
+        int2 tap=clamp(base+int2(x,y),int2(0),int2(2047))+tile;
+        float weight=(x?fraction.x:1-fraction.x)*(y?fraction.y:1-fraction.y);
+        visibility+=(projected.z-shadowOptions.y<=sunShadow.Load(int3(tap,0))?1:0)*weight;
+    }
+    return visibility;
+}
+float SunVisibility(float3 world,float viewDepth) {
+    if(shadowOptions.x<.5)return 1;
+    if(shadowOptions.z<2)return ShadowTap(0,world);
+    if(viewDepth>cascadeSplits.w)return 1;
+    uint c=min(uint(viewDepth>cascadeSplits.x)+uint(viewDepth>cascadeSplits.y)+uint(viewDepth>cascadeSplits.z),3u);
+    float visibility=ShadowTap(c,world);
+    float lo=c==0?fogExtra.x:cascadeSplits[max(int(c)-1,0)];
+    float width=(cascadeSplits[c]-lo)*shadowOptions.w;
+    if(c<3&&width>0&&viewDepth>cascadeSplits[c]-width)
+        visibility=lerp(visibility,ShadowTap(c+1,world),smoothstep(cascadeSplits[c]-width,cascadeSplits[c],viewDepth));
+    if(c==3&&width>0)visibility=lerp(visibility,1,smoothstep(cascadeSplits.w-width,cascadeSplits.w,viewDepth));
+    return visibility;
+}
 [shader("vertex")]
 float4 vertexMain(uint id:SV_VertexID):SV_Position {
     float2 uv=float2((id<<1)&2,id&2);
@@ -45,6 +87,14 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
     for(uint i=0;i<5;++i)for(uint j=0;j<5-i;++j)if(boundaries[j]>boundaries[j+1]) {
         float temp=boundaries[j];boundaries[j]=boundaries[j+1];boundaries[j+1]=temp;
     }
+    float totalLength=0;
+    for(uint i=1;i<6;++i) {
+        float mid=(boundaries[i-1]+boundaries[i])*.5;bool occupied=false;
+        for(uint b=0;b<3;++b)occupied=occupied||(mid>spans[b].x&&mid<spans[b].y);
+        if(occupied)totalLength+=boundaries[i]-boundaries[i-1];
+    }
+    if(totalLength<=0)return 0;
+    float phase=Phase(dot(ray,sunDirectionIntensity.xyz),scattering.z);
     float transmittance=1;float3 source=0;
     for(uint segment=1;segment<6;++segment) {
         float a=boundaries[segment-1],b=boundaries[segment],mid=(a+b)*.5;
@@ -55,9 +105,19 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
             extinction+=density;weightedColor+=box.color.rgb*density;
         }
         if(extinction>0) {
-            float opacity=1-exp(-extinction*(b-a));
-            source+=transmittance*opacity*(weightedColor/extinction);
-            transmittance*=1-opacity;
+            // Allocate work only to occupied intervals, keeping thin boxes and
+            // overlapping volumes from disappearing between global ray steps.
+            uint steps=uint(clamp(ceil(scattering.w*(b-a)/totalLength),1,128));
+            float ds=(b-a)/steps;
+            float stepT=exp(-extinction*ds);
+            for(uint step=0;step<steps;++step) {
+                float distance=a+(float(step)+.5)*ds;
+                float3 world=cameraPositionAndAspect.xyz+ray*distance;
+                float visibility=SunVisibility(world,distance*viewRay.z);
+                float light=max(scattering.x,0)+sunDirectionIntensity.w*max(scattering.y,0)*phase*visibility;
+                source+=transmittance*(1-stepT)*(weightedColor/extinction)*light;
+                transmittance*=stepT;
+            }
         }
     }
     return float4(source,1-transmittance);

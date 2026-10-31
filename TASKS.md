@@ -6,9 +6,17 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
-## Current focus - FOG-002 complete; resume REN-003
+## Current focus - RT-001 complete; resume REN-003
 
-FOG-002 | M4 | P1 | Done | Volume-only foliage shadow filtering and diagnostics. A leaf-mask fixture reproduces sharp patterns; filtered fog reduces fine detail while material RGB, surface rendering and transmittance remain isolated. Softness and diagnostic view persist per scene. Nine foliage GPU checks, seventeen fog/god-ray checks, twenty-one sky checks and fifteen focused CTests pass. See docs/fog-volumes.md. Next: REN-003 upstream XeGTAO.
+### RT-001
+
+RT-001 | M4 | P1 | Done | Depends on QHWI hardware ray queries, imported PBR geometry, shared linear depth and LIGHT-003/LIGHT-004. User-requested bounded ray lighting precedes REN-003. QHWI-only BLAS/TLAS, alpha-aware sun/volume visibility and one-bounce Cook-Torrance GGX reflections are implemented. Acceptance: visible reflected geometry and sun occlusion, foliage alpha isolation, explicit capability/budget fallback, fence-safe resize/edit/shutdown, clean GPU validation and Downtown full-turn camera testing.
+
+Evidence (2026-10-31): Warning-free Release build; 14 real-device ray fixtures, 17 fog/god-ray, 21 sky, 9 foliage-shadow GPU regressions and 15 focused CTests pass. The final W7800/D3D12 Downtown run has 570 BLAS / 122947 ray instances, all three ray features plus SSAO/sky/fog enabled, 176 frames in 20.125 seconds, 24.1668 radians of yaw (3.85 turns), exit zero and no GPU warnings/errors/live resources. The 1 GiB budget correctly falls back; 2 GiB enables the hardware path. Fixed a retained descriptor-table reference and mismatched double-sided normals. Stride 2 halves fog visibility queries with 6.24/255 fixture ROI error versus per-step reference. Checkpoints: 6bd3c77 and 8cce5e2. See docs/ray-tracing.md for reproduction, performance and quality limits. LIGHT-007's stochastic/temporal/denoising evaluation and broader MEM-001/RG-002 remain open.
+
+## Completed checkpoint - FOG-002
+
+FOG-002 | M4 | P1 | Done | Volume-only foliage shadow filtering and diagnostics. A leaf-mask fixture reproduces sharp patterns; filtered fog reduces fine detail while material RGB, surface rendering and transmittance remain isolated. Softness and diagnostic view persist per scene. Nine foliage GPU checks, seventeen fog/god-ray checks, twenty-one sky checks and fifteen focused CTests pass. See docs/fog-volumes.md.
 
 ## Completed checkpoint - APP-003
 
@@ -114,6 +122,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-003](#light-003) | M4 | P1 | Done | REN-001 | renderer | HDR environment IBL |
 | [LIGHT-004](#light-004) | M4 | P1 | Done | REN-002 | renderer | Cascaded sun shadows, caster culling and cache |
 | [LIGHT-005](#light-005) | M4 | P2 | Done | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
+| [RT-001](#rt-001) | M4 | P1 | Done | QHWI-002, IMPORT-001, LIGHT-003, LIGHT-004, shared depth | qhwi/renderer | Hardware sun shadows, GGX reflections and volume visibility |
 | [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
 | [REN-003](#ren-003) | M4 | P0 | In Progress | REN-001 | renderer | Add selectable AO implementations |

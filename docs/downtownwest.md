@@ -167,3 +167,16 @@ above predates local lights; it is not a benchmark of the updated lighting path.
 The launcher enables GPU clustered local lighting by default. Use `-NoClusters`
 or the ImGui Local lights checkbox to compare the full-list baseline. See
 [clustered lighting](clustered-lighting.md) for correctness checks and timing limits.
+
+## Optional hardware rays
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-DowntownWest.ps1 -RayTracing -NoSavedSettings
+```
+
+This enables hardware sun shadows, one-bounce GGX scene reflections and ray
+visibility for fog. `-NoSavedSettings` makes the launch reproducible; omit it
+to use the scene's saved controls. The ImGui Hardware ray tracing panel reports
+capability, fallback and surface ray GPU cost. The AS build has a separate
+2048 MiB default budget; textures and raster geometry require additional memory.
+See [ray lighting](ray-tracing.md) for limitations and automated rotation tests.

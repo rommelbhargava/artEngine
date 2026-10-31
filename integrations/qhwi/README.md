@@ -51,3 +51,7 @@ REN-002 remains open for cascades, point/spot lights and environment lighting.
 The complete Downtown West directory can now be loaded with retained node
 instances and shared geometry/material resources. See
 [city launch and validation](../../docs/downtownwest.md).
+
+Optional alpha-aware hardware ray queries supply sun shadows, one-bounce
+Cook–Torrance GGX reflections and sparse volumetric visibility using QHWI-owned
+BLAS/TLAS and Slang shaders. See [ray lighting](../../docs/ray-tracing.md).

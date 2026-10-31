@@ -58,7 +58,7 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
         {lights,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
         {lists,render_graph::Access::Read,rhi::ResourceState::ShaderRead},
         {color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment},
-        {sceneDepth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}};
+        {sceneDepth,depthPrepass?render_graph::Access::Read:render_graph::Access::Write,rhi::ResourceState::DepthAttachment}};
     if(shadows) {
         const auto shadow=graph.Import("directional-shadow-depth");
         (void)graph.AddPass("Directional shadow",{{shadow,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}});
@@ -67,7 +67,8 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
     if(environment)for(const char* name:{"environment-diffuse","environment-specular","environment-brdf"})
         uses.push_back({graph.Import(name),render_graph::Access::Read,rhi::ResourceState::ShaderRead});
     if(depthPrepass)
-        (void)graph.AddPass("Depth prepass",{{sceneDepth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment}});
+        (void)graph.AddPass("Depth prepass",{{sceneDepth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment},
+            {color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment}});
     (void)graph.AddPass("PBR scene",std::move(uses));
     return graph.Compile();
 }

@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace {
-bool DepthPrepassEnabled() { const auto* value=std::getenv("ART_DEPTH_PREPASS"); return value&&std::strcmp(value,"1")==0; }
+bool DepthPrepassEnabled() { const auto* value=std::getenv("ART_DEPTH_PREPASS"); return !value||std::strcmp(value,"0")!=0; }
 constexpr art::renderer::ClusterGrid PreviewGrid{};
 constexpr art::qhwi_adapter::PbrClusterGrid PreviewClusterTransport{
     PreviewGrid.columns,PreviewGrid.rows,PreviewGrid.slices,PreviewGrid.capacity};

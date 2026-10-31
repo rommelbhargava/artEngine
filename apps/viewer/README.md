@@ -121,4 +121,8 @@ scattering and ray-marched, self-shadowed clouds with wind. Named imported sky
 spheres can be replaced reversibly. See [sky controls and tests](../../docs/volumetric-sky.md),
 or launch `scripts/Run-SkyDemo.ps1` for a generated scene.
 
+Lighting, sky, AO, fog cubes and camera preferences now autosave per scene and
+reload on the next launch. The **Scene settings** panel shows the JSON path and
+save status. See [scene settings](../../docs/scene-settings.md).
+
 One app-authored rectangular emitter now demonstrates LTC lighting through QHWI/Slang and the existing clustered path. ImGui Local lighting exposes an area-light toggle; `ART_AREA_LIGHTS=0` disables it independently. See [LTC controls and validation](../../docs/ltc-area-lights.md). Area-light shadows remain separate work.

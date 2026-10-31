@@ -7,6 +7,7 @@
 #include "BorrowedCommands.hpp"
 #include "FrameResourceDevice.hpp"
 #include "Win32CameraInput.hpp"
+#include "SceneSettings.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
 #endif
@@ -861,6 +862,14 @@ bool RunGeometry(std::span<const float> positions,
     std::array<std::vector<VisibilityRange>,4> shadowRanges;
     bool frustumCulling=true;
     if(const auto* setting=std::getenv("ART_FRUSTUM_CULLING"))frustumCulling=std::strcmp(setting,"0")!=0;
+    SceneSettingsSession sceneSettings;
+    if(pbr&&(!std::getenv("ART_SCENE_SETTINGS")||EnvironmentEnabled("ART_SCENE_SETTINGS"))) {
+        if(const auto* source=std::getenv("ART_SCENE_PATH")) {
+            const auto* overrideFile=std::getenv("ART_SETTINGS_FILE");
+            sceneSettings.Open(std::filesystem::path(source),overrideFile?std::filesystem::path(overrideFile):std::filesystem::path{},lighting,frustumCulling,camera);
+            lighting.clustered=lighting.cluster_available&&lighting.clustered;lighting.ibl=hasEnvironment&&lighting.ibl;
+        }
+    }
     std::vector<std::uint32_t> visibleIds;visibleIds.reserve(maximumVisibleIds);
     std::vector<VisibilityRange> visibleRanges;
     std::uint32_t selectedInstance=std::numeric_limits<std::uint32_t>::max();
@@ -975,7 +984,7 @@ bool RunGeometry(std::span<const float> positions,
                 cy,0,sy,instances.empty()?0.005f:0.0001f,
                 -sy*sp,cp,cy*sp,0,
                 sy*cp,sp,-cy*cp,0};
-            if(measuredFrames==0&&EnvironmentEnabled("ART_FOG")) {
+            if(measuredFrames==0&&EnvironmentEnabled("ART_FOG")&&!sceneSettings.Loaded()) {
                 auto& fog=lighting.fog;fog.count=unsigned(setting("ART_FOG_COUNT",1.f,1.f,3.f));fog.show_bounds=false;
                 fog.placement_distance=setting("ART_FOG_DISTANCE",.01f,-20.f,20.f);
                 auto& box=fog.boxes[0];box.size.fill(setting("ART_FOG_SIZE",.01f,.00001f,40.f));
@@ -1042,7 +1051,7 @@ bool RunGeometry(std::span<const float> positions,
                     }
                 }
                 if(input.delete_selected&&editing.selected!=SceneEditingState::no_selection)editing.delete_requested=true;
-                if(!hideOverlay)overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting,frustumCulling,editing,cameraConstants);
+                if(!hideOverlay)overlay.NewFrame(metrics,cameraInput.IsLooking(),lighting,frustumCulling,editing,cameraConstants,sceneSettings.Status());
             }
             bool edited=false;
             if(editing.selected!=SceneEditingState::no_selection&&editing.translation_changed) {
@@ -1056,6 +1065,7 @@ bool RunGeometry(std::span<const float> positions,
             if(edited) {++casterRevision;casterMoved=true;updateCasterBounds();}
             selectedInstance=editing.selected;
 #endif
+            sceneSettings.Tick(lighting,frustumCulling,camera,GetTickCount64());
             const auto cullingStart=std::chrono::steady_clock::now();
             {
 #ifdef ART_VIEWER_TRACY
@@ -1531,6 +1541,7 @@ bool RunGeometry(std::span<const float> positions,
             }
         }
     }
+    sceneSettings.Flush();
     auto released=memorySession.Close();
     if(!released){std::cerr<<"Lighting memory release failed: "<<released.GetError().message<<"\n";DestroyWindow(window);return false;}
     queue->waitForIdle();

@@ -70,7 +70,7 @@ bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* que
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
     return bool(vertex_shader_&&pixel_shader_&&pipeline_);
 }
-void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing,const std::array<float,16>& camera) {
+void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing,const std::array<float,16>& camera,SceneSettingsStatus& settings) {
     auto& io=ImGui::GetIO();
     if(mouseLook)io.ConfigFlags|=ImGuiConfigFlags_NoMouseCursorChange;
     else io.ConfigFlags&=~ImGuiConfigFlags_NoMouseCursorChange;
@@ -80,6 +80,14 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::SetNextWindowSize(ImVec2(520*dpi_,0),ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowBgAlpha(0.94f);
     ImGui::Begin("artEngine | Performance");
+    if(ImGui::CollapsingHeader("Scene settings",ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TextWrapped("%s",settings.path.empty()?"No scene settings file":settings.path.c_str());
+        if(settings.failed)ImGui::TextColored(ImVec4(1,.35f,.2f,1),"%s",settings.message.c_str());
+        else ImGui::TextWrapped("%s",settings.dirty?"Unsaved changes; autosave pending":settings.message.c_str());
+        ImGui::BeginDisabled(!settings.enabled||settings.blocked);
+        if(ImGui::Button("Save settings now"))settings.save_requested=true;
+        ImGui::EndDisabled();
+    }
     ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
     ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
     ImGui::Text("%.1f FPS | %.2f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
@@ -214,7 +222,7 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
             }
         }
         ImGui::Checkbox("Show fog bounds",&fog.show_bounds);
-        ImGui::TextWrapped("Ray-marched sun scattering uses the cascaded shadow atlas. Positive anisotropy strengthens shafts when looking toward the sun. Changes are session-only.");
+        ImGui::TextWrapped("Ray-marched sun scattering uses the cascaded shadow atlas. Positive anisotropy strengthens shafts when looking toward the sun. Fog boxes autosave with scene settings.");
     }
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");

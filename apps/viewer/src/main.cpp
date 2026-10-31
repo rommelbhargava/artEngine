@@ -79,6 +79,7 @@ int main() {
     std::cout.setf(std::ios::unitbuf);
     art::asset::AssetRegistry registry;
     const char* scene_path = std::getenv("ART_SCENE_PATH");
+    if(!scene_path)_putenv_s("ART_SCENE_PATH",ART_GLTF_FIXTURE_PATH);
     if(scene_path&&std::filesystem::is_directory(scene_path)) {
         auto scene=art::viewer::LoadMultipartScene(scene_path);
         if(!scene){std::cerr<<"Multipart load failed: "<<scene.GetError().message<<"\n";return 1;}

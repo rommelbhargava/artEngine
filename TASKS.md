@@ -6,11 +6,15 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog â†’ Ready â†’ In Progress â†’ Review â†’ Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6â€“M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
-## Current focus - SKY-001 complete; resume REN-003
+## Current focus - APP-003 complete; resume REN-003
+
+APP-003 | M5 | P1 | Done | Per-scene JSON viewer preferences. Lighting, AO, sky, fog boxes, camera pose/speed and culling autosave and reload after scene load. Forty-nine persistence checks, fifteen focused CTests and four real-viewer save/reload/render/failure scenarios pass. See docs/scene-settings.md. This user-requested order supersedes the historical lighting queue below; next is REN-003 upstream XeGTAO. Parent APP-001 and MVP gates remain open.
+
+## Completed checkpoint - SKY-001
 
 SKY-001 | M4 | P1 | Done | Depends on shared depth, directional sun and FOG-001 composition. Atmospheric Rayleigh/Mie scattering, sun disk, world-space ray-marched self-shadowed clouds, live controls and reversible imported-sky replacement are implemented. Twenty-one sky GPU fixtures, seventeen fog regressions and fourteen focused checks pass. Downtown with clouds, SSAO and local fog passed more than two full camera turns with graphics validation; two imported sky batches were replaced. Sun-driven sky/cloud controls, neutral outputs, world-locked wind, depth clipping, imported-sky restoration, resize and regression criteria pass. Sky-to-IBL integration, terrain cloud shadows and production optimization remain separate scope. See docs/volumetric-sky.md.
 
-## Current focus - FOG-001 complete; resume REN-003
+## Completed checkpoint - FOG-001
 
 FOG-001 | M4 | P1 | Done | Depends on shared linear depth and LIGHT-004 atlas. Placeable cubes, ray-marched sun single scattering, phase controls and cascade-shadow sampling are implemented. Seventeen real-device fixtures, physical image references, resize and Downtown camera-rotation regression pass. See docs/fog-volumes.md. Checkpoints: 116ab4a (placement), 71e4e35 (sun scattering).
 
@@ -115,6 +119,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [APP-001](#app-001) | M5 | P0 | In Progress | RUNTIME-001 | viewer | Deliver minimal viewer |
 | [MCP-001](#mcp-001) | M5 | P1 | Backlog | CMD-001, RUNTIME-001 | mcp-server | Expose commands through MCP adapter |
 | [APP-002](#app-002) | M5 | P2 | Backlog | APP-001, CMD-001 | editor | Add minimal editor shell |
+| [APP-003](#app-003) | M5 | P1 | Done | APP-001 viewer preview (bounded overlap) | viewer | Persist per-scene JSON settings |
 | [DEMO-001](#demo-001) | M5 | P0 | Backlog | CLI-001, APP-001, REN-002, REN-003 | examples | Prove command-driven MVP |
 | [PERF-001](#perf-001) | M5 | P1 | Backlog | DEMO-001, TG-004 | benchmark | Establish reproducible benchmark baseline |
 | [ANIM-001](#anim-001) | M6 | P1 | Backlog | SCENE-001, TG-003, DEMO-001 | animation | Implement CPU animation evaluation |
@@ -925,3 +930,13 @@ Milestone: M8 · Priority: P2 · Status: Backlog · Owner: renderer.
 Dependencies: LIGHT-002, LIGHT-006; prerequisite tasks must first deliver QHWI ray tracing, scene acceleration structures, motion vectors, temporal history and denoising.
 
 Acceptance criteria: ADR evaluates ReSTIR or another explicitly specified method; reset/disocclusion and moving-light tests pass; noisy and denoised reference comparisons and total frame costs are recorded; raster fallback remains selectable. This task does not assume RTXDI or MegaLights are interchangeable.
+
+### APP-003
+
+**Persist per-scene viewer presentation settings**
+
+Milestone: M5. Priority: P1. Status: Done. Owner: viewer. Dependencies: APP-001 preview; bounded overlap with remaining runtime work.
+
+Acceptance: automatic sidecar creation and post-load restoration; lighting/IBL/AO/sky/fog/camera/culling coverage; fog transforms and deletion retained; throttled atomic saves and final flush; visible path/status/errors; malformed/unsupported/mismatched JSON and write failures do not block rendering or destroy the original file. Automated render suites bypass local preferences. Source glTF object editing and parent runtime/MVP completion remain separate.
+
+Evidence: 49 persistence checks, 15 focused CTests and four D3D12 real-viewer runs pass. Restored preferences reproduce the original captured image despite conflicting startup camera/sky/fog values; edited JSON affects rendering; deleted volumes stay deleted; malformed JSON remains intact while the scene renders. See docs/scene-settings.md and scripts/Test-SceneSettings.ps1.

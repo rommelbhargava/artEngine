@@ -1,6 +1,7 @@
 #pragma once
 #include <qhwi/qhwi.h>
 #include "DirectionalLighting.hpp"
+#include "SceneSettings.hpp"
 #include <windows.h>
 #include <array>
 #include <limits>
@@ -25,7 +26,7 @@ class PerformanceOverlay {
 public:
     ~PerformanceOverlay();
     bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window);
-    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing,const std::array<float,16>& camera);
+    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing,const std::array<float,16>& camera,SceneSettingsStatus& settings);
     bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
     void Render(qhwi::CommandList* commands,std::size_t frameSlot);
     void DrawFogBounds(const FogControls& fog,const std::array<float,16>& camera);

@@ -5,3 +5,8 @@
 *.user
 /.dependency-cache/
 qreLog.txt
+# Local per-scene viewer preferences and atomic-save temporary files.
+artEngine.settings.json
+*.artEngine.settings.json
+artEngine.settings.json.tmp-*
+*.artEngine.settings.json.tmp-*

@@ -18,7 +18,7 @@ Up to three independent axis-aligned boxes are supported. Positions and sizes
 use the viewer's normalized world units. For Downtown, start with placement
 distance `0.01` and box size `0.01`. Creation chooses density inversely with the
 placement distance. Fog controls are separate from glTF object selection, and
-edits last for this viewer session. No source assets are modified.
+edits autosave with [per-scene settings](scene-settings.md). No source assets are modified.
 
 ## Rendering contract
 

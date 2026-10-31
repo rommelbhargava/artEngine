@@ -22,6 +22,8 @@ struct FlyCameraSettings {
 class FlyCamera {
 public:
     explicit FlyCamera(FlyCameraSettings settings = {}) : settings_(settings) { Reset(); }
+    float SpeedMultiplier()const noexcept{return speed_multiplier_;}
+    void SetSpeedMultiplier(float value)noexcept{speed_multiplier_=std::clamp(value,.02f,20.f);}
     void Reset() noexcept {
         position = reset_position_; yaw = reset_yaw_; pitch = reset_pitch_;
         velocity_ = {}; target_yaw_ = yaw; target_pitch_ = pitch; speed_multiplier_ = 1;

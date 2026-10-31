@@ -74,7 +74,7 @@ scene. Terrain does not shadow the distant cloud layer. The existing IBL remains
 independent, so changing the sky does not yet regenerate ambient illumination
 or reflections. Fog/sky composition remains in display space; overlapping local
 fog and clouds are layered rather than integrated in one global medium. Controls
-and edits are session-only. This work does not complete broader renderer/MVP gates.
+and edits autosave with [per-scene settings](scene-settings.md). This work does not complete broader renderer/MVP gates.
 
 ## Startup overrides
 

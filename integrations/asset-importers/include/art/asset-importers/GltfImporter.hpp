@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <vector>
+#include <string>
 
 namespace art::import {
 using asset::AssetId;
@@ -21,6 +22,7 @@ struct GltfPrimitive {
     int alpha_mode = 0; // 0 opaque, 1 mask, 2 blend
     float alpha_cutoff = 0.5f;
     bool double_sided = false, unlit = false;
+    std::string mesh_name;
 };
 struct GltfInstance {
     std::uint32_t primitive=0;

@@ -211,7 +211,7 @@ foreach(stage IN ITEMS vs ps)
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fog.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
             -o "${ART_QHWI_SHADER_DIR}/fog_${stage}.dxil"
-        DEPENDS shaders/fog.slang)
+        DEPENDS shaders/fog.slang shaders/sky.slang)
 endforeach()
 add_custom_target(art_qhwi_fog_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/fog_vs.dxil" "${ART_QHWI_SHADER_DIR}/fog_ps.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_fog_shaders)

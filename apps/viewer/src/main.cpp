@@ -126,6 +126,7 @@ int main() {
     for (const auto& primitive : imported.Value().primitives) {
         draws.push_back({primitive.first_index, primitive.index_count, primitive.images, primitive.alpha_mode == 2, primitive.double_sided});
         draws.back().material[10]=primitive.unlit?1.f:0.f;
+        draws.back().sky_geometry=art::viewer::IsSkyMesh(primitive.mesh_name);
         for (std::size_t v = primitive.first_vertex; v < primitive.first_vertex + primitive.vertex_count; ++v) {
             pbr.insert(pbr.end(), preview.begin() + v * 10, preview.begin() + v * 10 + 10);
             pbr.push_back(imported.Value().texcoords[v * 2]);

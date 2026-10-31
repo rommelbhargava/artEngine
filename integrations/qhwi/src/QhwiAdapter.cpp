@@ -531,6 +531,21 @@ bool RunGeometry(std::span<const float> positions,
         lighting.fog.sun_gain=setting("ART_FOG_SUN_GAIN",2,0,10);
         lighting.fog.anisotropy=setting("ART_FOG_ANISOTROPY",.3f,-.8f,.8f);
         lighting.fog.sun_shadows=!std::getenv("ART_FOG_SUN_SHADOWS")||EnvironmentEnabled("ART_FOG_SUN_SHADOWS");
+        auto& sky=lighting.sky;
+        sky.enabled=!std::getenv("ART_SKY")||EnvironmentEnabled("ART_SKY");
+        sky.replace_imported=!std::getenv("ART_SKY_REPLACE_IMPORTED")||EnvironmentEnabled("ART_SKY_REPLACE_IMPORTED");
+        sky.clouds=!std::getenv("ART_CLOUDS")||EnvironmentEnabled("ART_CLOUDS");
+        sky.cloud_shadows=!std::getenv("ART_CLOUD_SHADOWS")||EnvironmentEnabled("ART_CLOUD_SHADOWS");
+        sky.exposure=setting("ART_SKY_EXPOSURE",1,.1f,5);
+        sky.rayleigh=setting("ART_SKY_RAYLEIGH",1,0,3);sky.mie=setting("ART_SKY_MIE",1,0,4);
+        sky.coverage=setting("ART_CLOUD_COVERAGE",.55f,0,1);sky.density=setting("ART_CLOUD_DENSITY",3,0,10);
+        sky.base_height=setting("ART_CLOUD_BASE",2000,100,12000);sky.thickness=setting("ART_CLOUD_THICKNESS",1000,100,6000);
+        sky.scale=setting("ART_CLOUD_SCALE",.8f,.1f,3);sky.steps=int(setting("ART_CLOUD_STEPS",32,16,96));
+        sky.wind_speed=setting("ART_CLOUD_WIND_SPEED",15,0,60);sky.wind_angle=setting("ART_CLOUD_WIND_ANGLE",0,-180,180);
+        sky.observer_height=setting("ART_SKY_ALTITUDE",100,1,20000);sky.meters_per_unit=setting("ART_SKY_METERS_PER_UNIT",1000,1,100000);
+        sky.fixed_time=setting("ART_SKY_TIME",-1,-1,86400);
+        std::cout<<"Atmospheric sky: "<<(sky.enabled?"ON":"OFF")<<", tagged imported sky batches="
+            <<std::count_if(pbrDraws.begin(),pbrDraws.end(),[](const auto& draw){return draw.sky_geometry;})<<"\n";
         const auto vs=readShader("fog_vs.dxil"),ps=readShader("fog_ps.dxil");
         if(!fogBindings||!fogLayout||vs.empty()||ps.empty())return false;
         const auto vertex=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
@@ -830,9 +845,11 @@ bool RunGeometry(std::span<const float> positions,
             break;
         }
     };
+    const auto hiddenSky=[&](std::size_t b){return lighting.sky.enabled&&lighting.sky.replace_imported&&pbrDraws[b].sky_geometry;};
+    bool previousSkyReplacement=lighting.sky.enabled&&lighting.sky.replace_imported;
     auto updateCasterBounds=[&](){
         LightVector lo{1e30f,1e30f,1e30f},hi{-1e30f,-1e30f,-1e30f};bool any=false;
-        for(std::size_t b=0;b<visibilityBatches.size();++b){if(pbrDraws[b].material[10]>.5f)continue;
+        for(std::size_t b=0;b<visibilityBatches.size();++b){if(pbrDraws[b].material[10]>.5f||hiddenSky(b))continue;
             const auto& batch=visibilityBatches[b];for(std::size_t i=0;i<batch.count;++i){if(!instanceActive[batch.first_instance+i])continue;const auto& bound=instanceBounds[batch.first_bound+i];
                 for(unsigned d=0;d<3;++d){lo[d]=std::min(lo[d],bound.center[d]-bound.extent[d]);hi[d]=std::max(hi[d],bound.center[d]+bound.extent[d]);}any=true;}}
         if(any){sceneMinimum=lo;sceneMaximum=hi;}
@@ -1014,7 +1031,12 @@ bool RunGeometry(std::span<const float> positions,
                         cameraConstants[14]+cameraConstants[6]*x+cameraConstants[10]*y};
                     const float length=std::sqrt(ray[0]*ray[0]+ray[1]*ray[1]+ray[2]*ray[2]);
                     if(length>0)for(auto& value:ray)value/=length;
-                    editing.selected=SelectBoundsByRay(boundsByInstance,instanceActive,{cameraX,cameraY,cameraZ},ray);
+                    auto pickable=instanceActive;
+                    for(std::size_t b=0;b<pbrDraws.size();++b)if(hiddenSky(b)) {
+                        const auto& draw=pbrDraws[b];
+                        for(std::size_t i=draw.first_instance;i<std::min(pickable.size(),std::size_t(draw.first_instance)+draw.instance_count);++i)pickable[i]=0;
+                    }
+                    editing.selected=SelectBoundsByRay(boundsByInstance,pickable,{cameraX,cameraY,cameraZ},ray);
                     if(editing.selected!=SceneEditingState::no_selection) {
                         for(unsigned axis=0;axis<3;++axis)editing.translation[axis]=instanceData[editing.selected].values[axis*4+3];
                     }
@@ -1076,6 +1098,8 @@ bool RunGeometry(std::span<const float> positions,
                 lighting.azimuth=measuredFrames<30?35.f:110.f;
             }
             if(cascadeSelfTest&&measuredFrames==24)lighting.azimuth+=25;
+            const bool replacingSky=lighting.sky.enabled&&lighting.sky.replace_imported;
+            if(replacingSky!=previousSkyReplacement){++casterRevision;previousSkyReplacement=replacingSky;updateCasterBounds();}
             auto lightConstants=BuildDirectionalConstants(sceneMinimum,sceneMaximum,lighting);
             PbrShadowPlan cascadePlan;
             const std::array<float,3> sun{lightConstants[12],lightConstants[13],lightConstants[14]};
@@ -1143,7 +1167,7 @@ bool RunGeometry(std::span<const float> positions,
                     SelectVisibleInstances(planes,visibilityBatches,instanceBounds,lighting.caster_culling,instanceActive,ids,shadowRanges[c]);
                     const auto offset=static_cast<std::uint32_t>(shadowVisibleIds.size());
                     for(std::size_t b=0;b<shadowRanges[c].size();++b){auto& range=shadowRanges[c][b];range.first+=offset;
-                        if(!pbrDraws[b].alpha_blend&&pbrDraws[b].material[10]<.5f){lighting.shadow_casters+=range.count;lighting.shadow_batches+=range.count>0;shadowPotential+=pbrDraws[b].instance_count;}}
+                        if(!pbrDraws[b].alpha_blend&&pbrDraws[b].material[10]<.5f&&!hiddenSky(b)){lighting.shadow_casters+=range.count;lighting.shadow_batches+=range.count>0;shadowPotential+=pbrDraws[b].instance_count;}}
                     shadowVisibleIds.insert(shadowVisibleIds.end(),ids.begin(),ids.end());
                 }
                 shadowSelected+=lighting.shadow_casters;
@@ -1181,7 +1205,7 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->bindGraphicsPipeline(shadowPipeline.Get());
                     frameCommandList->pushGraphicsConstants(shadowLayout.Get(),active.data());
                     for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
-                        const auto& material=pbrDraws[draw];if(material.alpha_blend||material.material[10]>.5f)continue;
+                        const auto& material=pbrDraws[draw];if(material.alpha_blend||material.material[10]>.5f||hiddenSky(draw))continue;
                         const auto range=shadowPlanner?shadowRanges[c][draw]:VisibilityRange{material.first_instance,material.instance_count};
                         if(!range.count)continue;
                         frameCommandList->bindGraphicsPipeline(material.double_sided?shadowPipeline.Get():shadowCulledPipeline.Get());
@@ -1226,7 +1250,7 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->pushGraphicsConstants(depthLayout.Get(),lightConstants.data(),1);
                     for(std::size_t draw=first;draw<last;++draw) {
                         const auto& material=pbrDraws[draw];const auto& visible=visibleRanges[draw];
-                        if(material.alpha_blend||!visible.count)continue;
+                        if(material.alpha_blend||!visible.count||hiddenSky(draw))continue;
                         frameCommandList->bindGraphicsPipeline(material.double_sided?depthPipeline.Get():depthCulledPipeline.Get());
                         frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
                         auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);constants[10]=-1.f;
@@ -1299,7 +1323,7 @@ bool RunGeometry(std::span<const float> positions,
                 for (const auto draw : drawOrder) {
                     const auto& material=pbrDraws[draw];
                     const auto& visible=visibleRanges[draw];
-                    if(!visible.count)continue;
+                    if(!visible.count||hiddenSky(draw))continue;
                     if(recordedDraws&&recordedDraws%128==0) {
                         frameCommandList->endRenderPass();
                         frameAttachment.loadOp=qhwi::AttachmentLoadOp::eLoad;
@@ -1333,15 +1357,16 @@ bool RunGeometry(std::span<const float> positions,
             frameDepthAttachment.setDepthLoadOp(qhwi::AttachmentLoadOp::eLoad);
             if(pbr&&depthPrepassActive)frameCommandList->setState(linearDepth.Get(),qhwi::TextureState_PixelShader_Sample);
             frameCommandList->beginRenderPass(1,&frameAttachment,&frameDepthAttachment);
-            if(pbr&&depthPrepassActive&&lighting.fog.enabled&&lighting.fog.count&&!lighting.ao_debug) {
+            if(pbr&&depthPrepassActive&&((lighting.fog.enabled&&lighting.fog.count)||lighting.sky.enabled)&&!lighting.ao_debug) {
                 frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                 frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
                 frameCommandList->bindGraphicsPipeline(fogPipeline.Get());
                 frameCommandList->bindGraphicsDescriptorSet(fogSets[frameSlot].Get());
                 std::array<float,20> constants{};
                 std::copy(cameraConstants.begin(),cameraConstants.end(),constants.begin());
-                constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=float(lighting.fog.count);
+                constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=lighting.fog.enabled?float(lighting.fog.count):0.f;
                 std::array<float,128> volume{};
+                static_assert(sizeof(volume)==512);
                 for(unsigned i=0;i<lighting.fog.count;++i) {
                     const auto& box=lighting.fog.boxes[i];const unsigned offset=i*12;
                     for(unsigned a=0;a<3;++a){volume[offset+a]=box.position[a];volume[offset+4+a]=box.size[a]*.5f;volume[offset+8+a]=box.color[a];}
@@ -1355,6 +1380,14 @@ bool RunGeometry(std::span<const float> positions,
                 volume[94]=shadowPlanner?4.f:1.f;volume[95]=lighting.cascade_blend;
                 volume[96]=lighting.fog.ambient;volume[97]=lighting.fog.sun_gain;volume[98]=lighting.fog.anisotropy;volume[99]=float(lighting.fog.steps);
                 volume[100]=cameraConstants[7];
+                const auto& sky=lighting.sky;
+                volume[104]=sky.enabled?1.f:0.f;volume[105]=sky.exposure;volume[106]=sky.rayleigh;volume[107]=sky.mie;
+                volume[108]=sky.clouds?1.f:0.f;volume[109]=sky.coverage;volume[110]=sky.density;volume[111]=sky.base_height*.001f;
+                volume[112]=sky.thickness*.001f;volume[113]=sky.scale;
+                volume[114]=std::cos(sky.wind_angle*.01745329252f);volume[115]=std::sin(sky.wind_angle*.01745329252f);
+                volume[116]=float(sky.steps);volume[117]=sky.observer_height*.001f;volume[118]=sky.meters_per_unit*.001f;
+                volume[119]=sky.fixed_time>=0?sky.fixed_time:std::chrono::duration<float>(now-measurementStart).count();
+                volume[120]=sky.wind_speed*.001f;volume[121]=100;volume[122]=sky.cloud_shadows?1.f:0.f;volume[123]=.4f;
                 // Each upload slot is written only after its own frame fence.
                 auto* mapped=fogConstants[frameSlot]->map(0,sizeof(volume));
                 if(!mapped){fogUploadFailed=true;frameCommandList->endRenderPass();return;}

@@ -5,7 +5,7 @@ import struct
 import sys
 
 
-def main(folder):
+def main(folder, sky_proxy=False):
     folder.mkdir(parents=True, exist_ok=True)
     positions, normals, indices = [], [], []
 
@@ -50,11 +50,12 @@ def main(folder):
             {'bufferView': 2, 'componentType': 5125, 'count': len(indices), 'type': 'SCALAR'}],
         'materials': [{'doubleSided': True, 'pbrMetallicRoughness': {
             'baseColorFactor': [.55, .55, .55, 1], 'metallicFactor': 0, 'roughnessFactor': 1}}],
-        'meshes': [{'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1}, 'indices': 2, 'material': 0}]}]}
+        'meshes': [{'name': 'SM_SkySphere' if sky_proxy else 'FogTestRoom',
+                    'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1}, 'indices': 2, 'material': 0}]}]}
     (folder / 'room.bin').write_bytes(payload)
     (folder / 'room.gltf').write_text(json.dumps(scene), encoding='utf-8')
     print(folder / 'room.gltf')
 
 
 if __name__ == '__main__':
-    main(pathlib.Path(sys.argv[1]))
+    main(pathlib.Path(sys.argv[1]), '--sky-proxy' in sys.argv[2:])

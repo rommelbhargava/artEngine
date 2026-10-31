@@ -1,6 +1,8 @@
 #include "SceneLoader.hpp"
 #include <iostream>
 int main() {
+    if(!art::viewer::IsSkyMesh("SM_SkySphere")||!art::viewer::IsSkyMesh("Sky-Dome")||
+       !art::viewer::IsSkyMesh("sky_box")||art::viewer::IsSkyMesh("Skyscraper")||art::viewer::IsSkyMesh("NeonSign"))return 1;
     const std::filesystem::path source=ART_TEST_FIXTURE_DIR,root=ART_MULTIPART_TEST_ROOT;
     for(const auto* part:{"a","b"}) {
         std::filesystem::create_directories(root/part);

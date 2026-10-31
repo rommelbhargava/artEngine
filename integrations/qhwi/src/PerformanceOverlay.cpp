@@ -147,6 +147,28 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::SliderFloat("Environment exposure",&lighting.environment_exposure,-10,10,"%.1f EV");
         ImGui::TextWrapped("Diffuse irradiance + GGX reflections. Exposure affects IBL only. Scene sky geometry is independent; IBL is unoccluded except material AO.");
     }
+    if(ImGui::CollapsingHeader("Atmosphere and volumetric sky",ImGuiTreeNodeFlags_DefaultOpen)) {
+        auto& sky=lighting.sky;
+        ImGui::Checkbox("Atmospheric sky",&sky.enabled);
+        ImGui::Checkbox("Replace imported sky meshes",&sky.replace_imported);
+        if(!lighting.sampled_depth_available)ImGui::TextWrapped("Sky requires the shared depth prepass.");
+        ImGui::SliderFloat("Sky exposure",&sky.exposure,.1f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Rayleigh scattering",&sky.rayleigh,0,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Mie haze",&sky.mie,0,4,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Checkbox("Volumetric clouds",&sky.clouds);
+        ImGui::Checkbox("Cloud self shadows",&sky.cloud_shadows);
+        ImGui::SliderFloat("Cloud coverage",&sky.coverage,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud density",&sky.density,0,10,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Cloud base (m)",&sky.base_height,10,100,12000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Cloud thickness (m)",&sky.thickness,10,100,6000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud frequency",&sky.scale,.1f,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderInt("Cloud march steps",&sky.steps,16,96,"%d",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud wind (m/s)",&sky.wind_speed,0,60,"%.1f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud wind direction",&sky.wind_angle,-180,180,"%.0f deg",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Sky observer altitude (m)",&sky.observer_height,10,1,20000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Sky meters per scene unit",&sky.meters_per_unit,10,1,100000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextWrapped("Uses the directional sun. Named SkySphere/SkyDome/SkyBox meshes can be replaced without hiding ordinary unlit objects. IBL remains independently controlled.");
+    }
     if(ImGui::CollapsingHeader("Ambient occlusion")) {
         int mode=static_cast<int>(lighting.ambient_occlusion);
         const char* choices[]{"Off","SSAO"};

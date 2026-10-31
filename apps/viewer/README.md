@@ -116,4 +116,9 @@ The **Fog volumes** panel adds placeable cubes with position, size, density and
 color controls. Ray-marched sun scattering samples the cascaded atlas for god
 rays. See [fog controls, limits and GPU tests](../../docs/fog-volumes.md).
 
+The **Atmosphere and volumetric sky** panel controls sun-driven atmospheric
+scattering and ray-marched, self-shadowed clouds with wind. Named imported sky
+spheres can be replaced reversibly. See [sky controls and tests](../../docs/volumetric-sky.md),
+or launch `scripts/Run-SkyDemo.ps1` for a generated scene.
+
 One app-authored rectangular emitter now demonstrates LTC lighting through QHWI/Slang and the existing clustered path. ImGui Local lighting exposes an area-light toggle; `ART_AREA_LIGHTS=0` disables it independently. See [LTC controls and validation](../../docs/ltc-area-lights.md). Area-light shadows remain separate work.

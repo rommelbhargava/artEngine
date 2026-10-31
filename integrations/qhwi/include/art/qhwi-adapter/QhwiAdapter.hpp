@@ -76,6 +76,8 @@ struct PbrDraw {
     std::array<float,12> material{1,1,1,1,0,0,0,0,0.5f,0,0,0};
     std::uint32_t first_instance=0,instance_count=1;
     std::array<float,3> center{};
+    // App-authored classification from imported mesh names, not all unlit materials.
+    bool sky_geometry=false;
 };
 struct PbrInstance {
     // Three affine world rows then three inverse-transpose normal rows.

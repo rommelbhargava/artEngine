@@ -198,6 +198,7 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
                 return Result<GltfImportReport>::Failure(ImportError("Mesh primitive is missing POSITION data", path));
             const auto base_vertex = static_cast<std::uint32_t>(report.positions.size() / 3);
             GltfPrimitive draw;
+            if(mesh.name)draw.mesh_name=mesh.name;
             draw.first_index = static_cast<std::uint32_t>(report.indices.size());
             draw.first_vertex = base_vertex;
             draw.vertex_count = static_cast<std::uint32_t>(positions->count);

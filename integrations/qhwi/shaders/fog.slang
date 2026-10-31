@@ -16,12 +16,19 @@ cbuffer VolumeLighting : register(b4) {
     float4 shadowOptions; // enable, bias, cascade count, blend fraction
     float4 scattering; // ambient, sun gain, anisotropy, total march steps
     float4 fogExtra; // camera near, reserved
+    float4 skyAir; // enable, exposure, Rayleigh scale, Mie scale
+    float4 cloudShape; // enable, coverage, density / km, base altitude km
+    float4 cloudLayer; // thickness km, frequency / km, wind direction xz
+    float4 skyView; // cloud steps, observer altitude km, km/scene unit, time
+    float4 cloudQuality; // wind km/sec, max distance km, self shadows, anisotropy
+    float4 skyReserved;
 };
 FogBoxData GetBox(uint i) {return boxes[i];}
 float Phase(float cosine,float g) {
     g=clamp(g,-.8,.8);
     return (1-g*g)/(12.5663706144*pow(max(1+g*g-2*g*cosine,1e-4),1.5));
 }
+#include "sky.slang"
 float ShadowTap(uint cascade,float3 world) {
     float4 p=float4(world,1);
     uint row=cascade*3;
@@ -33,7 +40,7 @@ float ShadowTap(uint cascade,float3 world) {
     float visibility=0;
     for(int y=0;y<2;++y)for(int x=0;x<2;++x) {
         int2 tap=clamp(base+int2(x,y),int2(0),int2(2047))+tile;
-        float weight=(x?fraction.x:1-fraction.x)*(y?fraction.y:1-fraction.y);
+        float weight=(x!=0?fraction.x:1-fraction.x)*(y!=0?fraction.y:1-fraction.y);
         visibility+=(projected.z-shadowOptions.y<=sunShadow.Load(int3(tap,0))?1:0)*weight;
     }
     return visibility;
@@ -73,7 +80,9 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
     float2 ndc=pixel.xy/viewport.xy*2-1;
     float3 viewRay=normalize(float3(ndc.x*.75*cameraPositionAndAspect.w,-ndc.y*.75,1));
     float3 ray=cameraRight.xyz*viewRay.x+cameraUp.xyz*viewRay.y+cameraForward.xyz*viewRay.z;
-    float end=sceneDepth.Load(int3(int2(pixel.xy),0))/viewRay.z;
+    float sceneZ=sceneDepth.Load(int3(int2(pixel.xy),0));
+    float end=sceneZ/viewRay.z;
+    float4 sky=SkyLayer(ray,end,sceneZ>=19.999);
     float2 spans[3];float boundaries[6];
     for(uint i=0;i<3;++i) {
         spans[i]=0;
@@ -93,7 +102,7 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
         for(uint b=0;b<3;++b)occupied=occupied||(mid>spans[b].x&&mid<spans[b].y);
         if(occupied)totalLength+=boundaries[i]-boundaries[i-1];
     }
-    if(totalLength<=0)return 0;
+    if(totalLength<=0)return sky;
     float phase=Phase(dot(ray,sunDirectionIntensity.xyz),scattering.z);
     float transmittance=1;float3 source=0;
     for(uint segment=1;segment<6;++segment) {
@@ -120,5 +129,5 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
             }
         }
     }
-    return float4(source,1-transmittance);
+    return float4(source+transmittance*sky.rgb,1-transmittance*(1-sky.a));
 }

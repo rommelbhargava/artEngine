@@ -5,6 +5,7 @@
 #include <tracy/Tracy.hpp>
 #endif
 #include <fstream>
+#include <string>
 #include <cstring>
 #include <algorithm>
 #include <cstddef>
@@ -69,7 +70,7 @@ bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* que
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
     return bool(vertex_shader_&&pixel_shader_&&pipeline_);
 }
-void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing) {
+void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing,const std::array<float,16>& camera) {
     auto& io=ImGui::GetIO();
     if(mouseLook)io.ConfigFlags|=ImGuiConfigFlags_NoMouseCursorChange;
     else io.ConfigFlags&=~ImGuiConfigFlags_NoMouseCursorChange;
@@ -157,6 +158,37 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::Checkbox("AO only",&lighting.ao_debug);
         ImGui::TextWrapped("SSAO affects indirect lighting only. GTAO awaits upstream XeGTAO integration.");
     }
+    if(ImGui::CollapsingHeader("Fog volumes",ImGuiTreeNodeFlags_DefaultOpen)) {
+        auto& fog=lighting.fog;
+        ImGui::Checkbox("Fog enabled",&fog.enabled);
+        ImGui::Text("%u / %u fog boxes",fog.count,FogControls::capacity);
+        ImGui::DragFloat("Placement distance",&fog.placement_distance,.0001f,.0001f,20.f,"%.4f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::BeginDisabled(!lighting.sampled_depth_available||fog.count==FogControls::capacity);
+        if(ImGui::Button("Add fog cube ahead"))fog.add_requested=true;
+        ImGui::EndDisabled();
+        if(!lighting.sampled_depth_available)ImGui::TextWrapped("Fog requires the depth prepass. Restart with ART_DEPTH_PREPASS=1.");
+        if(fog.count) {
+            for(unsigned i=0;i<fog.count;++i) {
+                ImGui::PushID(int(i));
+                if(ImGui::Selectable(("Fog box "+std::to_string(i+1)).c_str(),fog.selected==i))fog.selected=i;
+                ImGui::PopID();
+            }
+            auto& box=fog.boxes[fog.selected];
+            ImGui::Checkbox("Box enabled",&box.enabled);
+            ImGui::DragFloat3("Fog position",box.position.data(),.0001f,0,0,"%.5f");
+            ImGui::DragFloat3("Fog size",box.size.data(),.0001f,.00001f,40.f,"%.5f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::DragFloat("Fog density",&box.density,1.f,0,100000.f,"%.1f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::ColorEdit3("Fog color",box.color.data());
+            if(ImGui::Button("Move fog ahead"))fog.place_requested=true;
+            ImGui::SameLine();
+            if(ImGui::Button("Delete fog box")) {
+                for(unsigned i=fog.selected+1;i<fog.count;++i)fog.boxes[i-1]=fog.boxes[i];
+                --fog.count;fog.selected=0;
+            }
+        }
+        ImGui::Checkbox("Show fog bounds",&fog.show_bounds);
+        ImGui::TextWrapped("World-space boxes; size/density use normalized scene units. Changes are session-only. Constant-color fog; no volumetric light shafts yet.");
+    }
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");
     }
@@ -174,7 +206,17 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::Text("Removed this session: %zu",editing.deleted);
         ImGui::TextWrapped("Edits affect the running viewer only; source glTF files are never modified.");
     }
-    ImGui::End();ImGui::Render();
+    auto& fog=lighting.fog;
+    if(fog.add_requested&&fog.count<FogControls::capacity) {
+        fog.selected=fog.count++;fog.boxes[fog.selected]=FogBox{};
+        fog.boxes[fog.selected].size.fill(fog.placement_distance);
+        fog.boxes[fog.selected].density=1.5f/fog.placement_distance;
+        fog.place_requested=true;
+    }
+    if(fog.place_requested&&fog.count)for(unsigned a=0;a<3;++a)
+        fog.boxes[fog.selected].position[a]=camera[a]+camera[12+a]*fog.placement_distance;
+    fog.add_requested=fog.place_requested=false;
+    ImGui::End();DrawFogBounds(fog,camera);ImGui::Render();
 }
 bool PerformanceOverlay::Upload(qhwi::CommandList* cmd,std::size_t slotIndex) {
     auto* data=ImGui::GetDrawData();if(!data||data->TotalVtxCount<=0)return true;
@@ -222,6 +264,24 @@ void PerformanceOverlay::Render(qhwi::CommandList* cmd,std::size_t slotIndex) {
             cmd->drawIndexed(draw.ElemCount,1,indexOffset+draw.IdxOffset,vertexOffset+draw.VtxOffset);
         }
         indexOffset+=list->IdxBuffer.Size;vertexOffset+=list->VtxBuffer.Size;
+    }
+}
+void PerformanceOverlay::DrawFogBounds(const FogControls& fog,const std::array<float,16>& camera) {
+    if(!fog.show_bounds||!fog.count)return;
+    const auto& box=fog.boxes[fog.selected];
+    std::array<ImVec2,8> projected;std::array<bool,8> visible{};
+    const auto size=ImGui::GetIO().DisplaySize;
+    for(unsigned i=0;i<8;++i) {
+        std::array<float,3> relative{};
+        for(unsigned a=0;a<3;++a)relative[a]=box.position[a]+((i&(1<<a))?.5f:-.5f)*box.size[a]-camera[a];
+        const auto dot=[&](unsigned offset){return relative[0]*camera[offset]+relative[1]*camera[offset+1]+relative[2]*camera[offset+2];};
+        const float z=dot(12);visible[i]=z>camera[7];
+        if(visible[i])projected[i]={(.5f+.5f*dot(4)/(.75f*camera[3]*z))*size.x,(.5f-.5f*dot(8)/(.75f*z))*size.y};
+    }
+    auto* draw=ImGui::GetBackgroundDrawList();
+    for(unsigned i=0;i<8;++i)for(unsigned axis=0;axis<3;++axis) {
+        const unsigned j=i^(1<<axis);
+        if(i<j&&visible[i]&&visible[j])draw->AddLine(projected[i],projected[j],IM_COL32(255,180,30,255),2);
     }
 }
 bool PerformanceOverlay::HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook) {

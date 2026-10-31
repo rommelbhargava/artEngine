@@ -6,6 +6,10 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
+## Current focus - FOG-001 (user-requested priority)
+
+Status: In Progress. Preserve placeable fog boxes, implement ray-marched sun scattering using cascaded shadows, and verify depth clipping, overlaps, camera motion and resize. Placement foundation is validated; sun scattering is next. See docs/fog-volumes.md. Resume REN-003 upstream XeGTAO after this task. Broader milestone gates remain open.
+
 ## Active delivery order (agreed 2026-10-18)
 
 This queue takes precedence over issue-index grouping. Finish each bounded item

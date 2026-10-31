@@ -25,9 +25,10 @@ class PerformanceOverlay {
 public:
     ~PerformanceOverlay();
     bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,HWND window);
-    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing);
+    void NewFrame(const ViewerMetrics& metrics,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing,const std::array<float,16>& camera);
     bool Upload(qhwi::CommandList* commands,std::size_t frameSlot);
     void Render(qhwi::CommandList* commands,std::size_t frameSlot);
+    void DrawFogBounds(const FogControls& fog,const std::array<float,16>& camera);
     static bool HandleMessage(HWND window,UINT message,WPARAM wParam,LPARAM lParam,bool mouseLook);
     static bool WantsKeyboard();
 private:

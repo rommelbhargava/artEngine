@@ -198,3 +198,27 @@ add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ssao.dxil"
     DEPENDS shaders/ssao.slang)
 add_custom_target(art_qhwi_ssao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ssao.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_ssao_shaders)
+
+foreach(stage IN ITEMS vs ps)
+    if(stage STREQUAL "vs")
+        set(entry vertexMain)
+        set(shader_stage vertex)
+    else()
+        set(entry fragmentMain)
+        set(shader_stage pixel)
+    endif()
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/fog_${stage}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fog.slang"
+            -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
+            -o "${ART_QHWI_SHADER_DIR}/fog_${stage}.dxil"
+        DEPENDS shaders/fog.slang)
+endforeach()
+add_custom_target(art_qhwi_fog_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/fog_vs.dxil" "${ART_QHWI_SHADER_DIR}/fog_ps.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_fog_shaders)
+add_executable(art_fog_check EXCLUDE_FROM_ALL ../../tests/fog_check.cpp)
+target_include_directories(art_fog_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_features(art_fog_check PRIVATE cxx_std_20)
+if(BUILD_TESTING)
+    set_target_properties(art_fog_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME art.fog_check COMMAND art_fog_check)
+endif()

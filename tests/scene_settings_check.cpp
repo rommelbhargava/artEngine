@@ -23,6 +23,8 @@ int main() {
     controls.sky.coverage=.37f;controls.intensity=7;controls.ambient_occlusion=AmbientOcclusionRequest::Ssao;
     controls.fog.count=2;controls.fog.boxes[1].position={1,2,3};controls.fog.boxes[1].enabled=false;
     controls.fog.shadow_softness=8;controls.fog.debug_view=1;
+    controls.ray.shadows=true;controls.ray.reflections=true;controls.ray.volume_shadows=true;
+    controls.ray.reflection_samples=4;controls.ray.volume_stride=8;controls.ray.bias=.00002f;
     camera.SetPose({1,2,3},.8f,-.2f);camera.SetSpeedMultiplier(2);
     {
         SceneSettingsSession session;session.Open(scene,{},controls,culling,camera);
@@ -37,6 +39,7 @@ int main() {
         check(read(file)["sky"]["coverage"]==controls.sky.coverage);
         const auto stamp=fs::last_write_time(file);
         controls.shadow_casters=987;controls.shadow_cache_hit=true;controls.sampled_depth_available=true;
+        controls.ray.ready=true;controls.ray.available=true;controls.ray.lighting_ms=2;controls.ray.status="Runtime only";
         session.Tick(controls,culling,camera,2400);check(!session.Status().dirty&&fs::last_write_time(file)==stamp);
         camera.SetPose({4,3,2},1,.2f);session.Tick(controls,culling,camera,2500);
         controls.sky.wind_speed=31;session.Tick(controls,culling,camera,2600);
@@ -50,6 +53,9 @@ int main() {
         check(restored.sky.coverage==.72f&&restored.sky.wind_speed==31&&restored.intensity==7);
         check(restored.fog.count==2&&restored.fog.boxes[1].position==std::array<float,3>{4,5,6}&&!restored.fog.boxes[1].enabled);
         check(restored.fog.shadow_softness==8&&restored.fog.debug_view==1);
+        check(restored.ray.shadows&&restored.ray.reflections&&restored.ray.volume_shadows);
+        check(restored.ray.reflection_samples==4&&restored.ray.volume_stride==8&&restored.ray.bias==.00002f);
+        check(!restored.ray.ready&&!restored.ray.available&&restored.ray.lighting_ms==0);
         check(restored.ambient_occlusion==AmbientOcclusionRequest::Ssao&&restored.ao_strength==2.5f&&!restoredCulling);
         check(restoredCamera.position==std::array<float,3>{4,3,2}&&restoredCamera.yaw==1&&restoredCamera.SpeedMultiplier()==2);
         session.Status().save_requested=true;session.Tick(restored,restoredCulling,restoredCamera,3000);

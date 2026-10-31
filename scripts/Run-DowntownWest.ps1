@@ -7,7 +7,9 @@ param(
     [switch]$NoShadows,
     [switch]$NoCulling,
     [switch]$NoLocalLights,
-    [switch]$NoClusters
+    [switch]$NoClusters,
+    [switch]$RayTracing,
+    [switch]$NoSavedSettings
 )
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
@@ -27,6 +29,10 @@ $settings = @{
     ART_LOCAL_LIGHTS = $(if ($NoLocalLights) {'0'} else {'1'})
     ART_FRUSTUM_CULLING = $(if ($NoCulling) {'0'} else {'1'})
     ART_SHADOWS = $(if ($NoShadows) {'0'} else {'1'})
+    ART_RT_SHADOWS = $(if ($RayTracing) {'1'} else {$env:ART_RT_SHADOWS})
+    ART_RT_REFLECTIONS = $(if ($RayTracing) {'1'} else {$env:ART_RT_REFLECTIONS})
+    ART_RT_VOLUME_SHADOWS = $(if ($RayTracing) {'1'} else {$env:ART_RT_VOLUME_SHADOWS})
+    ART_SCENE_SETTINGS = $(if ($NoSavedSettings) {'0'} else {$env:ART_SCENE_SETTINGS})
     # AO distances use normalized scene units; the city needs a smaller radius
     # than Sponza. Preserve explicit caller overrides.
     ART_AO_RADIUS = $(if ($env:ART_AO_RADIUS) {$env:ART_AO_RADIUS} else {'0.0015'})

@@ -11,6 +11,7 @@ if($LASTEXITCODE){throw 'Leaf fixture generation failed'}
 & $Python (Join-Path $repo 'tests\make_fog_fixture.py') $purple --leaf-canopy --alternate-tint
 if($LASTEXITCODE){throw 'Leaf tint fixture generation failed'}
 $defaults=@{
+    ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0';ART_RT_VOLUME_SHADOWS='0'
     ART_SCENE_PATH=$green; ART_SCENE_SETTINGS='0'; ART_VIEWER_CAMERA='0,0,0.4,0,0'
     ART_VIEWER_WIDTH='640'; ART_VIEWER_HEIGHT='360'; ART_VIEWER_DURATION_MS='1000'
     ART_VIEWER_HIDE_UI='1'; ART_AO='off'; ART_AO_DEBUG='0'; ART_AO_SELF_TEST='0'

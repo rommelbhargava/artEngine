@@ -383,7 +383,7 @@ bool RunGeometry(std::span<const float> positions,
     auto pipelineDescription = qhwi::GraphicsPipelineDesc()
         .setLayout(layout).setVertexShader(vertexShader).setPixelShader(pixelShader)
         .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
-        .setRasterizerState({.cullMode = qhwi::CullMode::eNone})
+        .setRasterizerState({.cullMode = qhwi::CullMode::eNone,.frontFaceCounterClockwise=pbr})
         .setDepthStencilState({.enableDepthTest = true, .enableDepthWrite = !pbr||!depthPrepassActive,.depthCompareOp=qhwi::CompareOp::eLessEqual})
         // QHWI's D3D12 swapchain currently exposes UNORM render targets.
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm})
@@ -426,7 +426,7 @@ bool RunGeometry(std::span<const float> positions,
         if(!shadowLayout)return false;
         auto desc=qhwi::GraphicsPipelineDesc().setLayout(shadowLayout).setVertexShader(shadowVS).setPixelShader(shadowPS)
             .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
-            .setRasterizerState({.cullMode=qhwi::CullMode::eNone,.depthBias=100})
+            .setRasterizerState({.cullMode=qhwi::CullMode::eNone,.frontFaceCounterClockwise=true,.depthBias=100})
             .setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true})
             .setDepthStencilFormat(qhwi::Format::eD32Float);
         shadowPipeline=device->createGraphicsPipeline(desc);
@@ -445,7 +445,7 @@ bool RunGeometry(std::span<const float> positions,
         depthBlend.colorAttachmentBlendStates.push_back({.colorWriteMask=1});
         auto desc=qhwi::GraphicsPipelineDesc().setLayout(depthLayout).setVertexShader(vertexShader).setPixelShader(pixelShader)
             .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
-            .setRasterizerState({.cullMode=qhwi::CullMode::eNone})
+            .setRasterizerState({.cullMode=qhwi::CullMode::eNone,.frontFaceCounterClockwise=true})
             .setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true})
             .setBlendState(depthBlend).setColorAttachmentFormats({qhwi::Format::eR32Float}).setDepthStencilFormat(qhwi::Format::eD32Float);
         depthPipeline=device->createGraphicsPipeline(desc);
@@ -505,7 +505,7 @@ bool RunGeometry(std::span<const float> positions,
         lighting.ray.shadows=EnvironmentEnabled("ART_RT_SHADOWS");lighting.ray.reflections=EnvironmentEnabled("ART_RT_REFLECTIONS");
         lighting.ray.volume_shadows=EnvironmentEnabled("ART_RT_VOLUME_SHADOWS");
         lighting.ray.reflection_samples=int(setting("ART_RT_REFLECTION_SAMPLES",2,1,8));
-        lighting.ray.volume_stride=int(setting("ART_RT_VOLUME_STRIDE",4,1,16));
+        lighting.ray.volume_stride=int(setting("ART_RT_VOLUME_STRIDE",2,1,16));
         lighting.ray.bias=setting("ART_RT_BIAS",.00001f,.000001f,.01f);lighting.ray.distance=setting("ART_RT_DISTANCE",2,.01f,20);
         lighting.ray.reflection_gain=setting("ART_RT_REFLECTION_GAIN",1,0,2);
         std::cout<<"Ray queries: "<<(lighting.ray.available?"available":"unavailable")<<"\n";
@@ -754,6 +754,7 @@ bool RunGeometry(std::span<const float> positions,
 
     const auto ensureRayScene=[&](std::uint64_t revision) {
         auto& rt=lighting.ray;
+        if(!depthPrepassActive){rt.status="Raster fallback: shared depth prepass disabled";return;}
         if(!rt.available||(!rt.shadows&&!rt.reflections&&!rt.volume_shadows))return;
         if(!rt.ready&&!rayAttempted) {
             rayAttempted=true;queue->waitForIdle();rayScene=std::make_unique<RayTracingScene>();

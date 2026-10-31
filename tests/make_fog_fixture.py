@@ -6,7 +6,7 @@ import sys
 import zlib
 
 
-def main(folder, sky_proxy=False, leaf_canopy=False, alternate_tint=False):
+def main(folder, sky_proxy=False, leaf_canopy=False, alternate_tint=False, canopy_alpha=None):
     folder.mkdir(parents=True, exist_ok=True)
     positions, normals, indices = [], [], []
 
@@ -82,6 +82,8 @@ def main(folder, sky_proxy=False, leaf_canopy=False, alternate_tint=False):
             for x in range(size):
                 a, b = x % 8 - 3.5, y % 8 - 3.5
                 alpha = 255 if ((a + b * .45) / 3) ** 2 + (b / 2) ** 2 < 1 else 0
+                if canopy_alpha is not None:
+                    alpha = canopy_alpha
                 rows.extend((*rgb, alpha))
         def chunk(kind, data):
             return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
@@ -95,4 +97,5 @@ def main(folder, sky_proxy=False, leaf_canopy=False, alternate_tint=False):
 
 
 if __name__ == '__main__':
-    main(pathlib.Path(sys.argv[1]), '--sky-proxy' in sys.argv[2:], '--leaf-canopy' in sys.argv[2:], '--alternate-tint' in sys.argv[2:])
+    main(pathlib.Path(sys.argv[1]), '--sky-proxy' in sys.argv[2:], '--leaf-canopy' in sys.argv[2:], '--alternate-tint' in sys.argv[2:],
+         0 if '--canopy-clear' in sys.argv else 255 if '--canopy-solid' in sys.argv else None)

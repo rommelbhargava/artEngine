@@ -47,3 +47,31 @@ Verified on W7800/D3D12:
 GPU scene timestamps currently exclude the separate AO dispatch; they should
 not be interpreted as total GPU frame cost. Overall frame throughput includes it.
 Upstream XeGTAO integration remains the next REN-003 step.
+
+## Downtown white-output correction
+
+The original normal reconstruction rejected squared cross products below
+`1e-14` in scene units. At Downtown's normalized scale and 1920x1080, valid
+pixel derivatives fall below this threshold, so most surfaces returned white.
+Derivatives are now scaled independently before taking their cross product;
+the degeneracy check measures their angle rather than their scene-space area.
+Sample rotation also uses a second hash step to remove long correlated streaks.
+
+The Downtown launcher defaults to radius `0.0015` and bias `0.00002`, preserving
+explicit environment overrides. The generic viewer defaults remain unchanged.
+These distances depend on scene scale, so the larger generic radius is not a
+suitable Downtown preset. AO still starts Off unless SSAO is selected.
+
+Same-camera 1080p captures reproduced the nearly white output before the fix.
+Excluding the UI-covered portion, only 1,241 of 1,188,000 pixels were below
+250/255. With the normal fix at the same original radius, 1,085,919 were below
+250/255. The final city preset and decorrelated sampling were visually inspected
+in an overlay-free capture: contact occlusion is visible around curbs, benches,
+planters and buildings (382,032 pixels below 250/255 across the full image).
+That run exited cleanly with D3D12 validation enabled. This remains raw,
+16-sample SSAO; filtering and upstream XeGTAO are still pending.
+
+The 1080p GPU Off/SSAO/Off regression run also passed while the camera rotated
+15.7034 radians over 117 frames: occluded pixel counts were 0 / 472231 / 0,
+with zero invalid output values, clean exit and D3D12 validation enabled.
+All seven focused lighting, shadow and frustum checks passed after the fix.

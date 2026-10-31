@@ -22,14 +22,20 @@ void computeMain(uint3 tid:SV_DispatchThreadID) {
     float3 up=Fetch(pixel-int2(0,1)),down=Fetch(pixel+int2(0,1));
     float3 dx=abs(left.z-z)<abs(right.z-z)?center-left:right-center;
     float3 dy=abs(up.z-z)<abs(down.z-z)?center-up:down-center;
-    float3 normal=cross(dx,dy);
-    if(dot(normal,normal)<1e-14){aoOutput[pixel]=1;return;}
+    // Scene normalization and resolution can make pixel derivatives tiny.
+    // Test their angle, not their world-space area: an absolute cross-product
+    // threshold incorrectly rejects valid nearby surfaces (white AO).
+    float dxScale=max(abs(dx.x),max(abs(dx.y),abs(dx.z)));
+    float dyScale=max(abs(dy.x),max(abs(dy.y),abs(dy.z)));
+    if(dxScale==0||dyScale==0){aoOutput[pixel]=1;return;}
+    float3 normal=cross(dx/dxScale,dy/dyScale);
+    if(dot(normal,normal)<1e-12){aoOutput[pixel]=1;return;}
     normal=normalize(normal);if(dot(normal,-center)<0)normal=-normal;
     float3 tangent=normalize(cross(abs(normal.z)<.99?float3(0,0,1):float3(0,1,0),normal));
     float3 bitangent=cross(normal,tangent);
     float occlusion=0,weight=0;
     // Fixed per-pixel orientation, no frame-dependent noise or world-space offset.
-    float rotation=frac(dot(float2(pixel),float2(.06711056,.00583715)))*6.2831853;
+    float rotation=frac(52.9829189*frac(dot(float2(pixel),float2(.06711056,.00583715))))*6.2831853;
     for(uint i=0;i<16;++i) {
         float u=(float(i)+.5)/16,angle=float(i)*2.3999632+rotation;
         float3 direction=tangent*(sqrt(u)*cos(angle))+bitangent*(sqrt(u)*sin(angle))+normal*sqrt(1-u);

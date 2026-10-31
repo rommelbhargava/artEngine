@@ -12,6 +12,9 @@ Implementation order:
 2. Done: shared AO output and explicit Off/SSAO routing, live radius/strength/bias
    controls, AO-only debug view, and GPU Off/SSAO/Off validation. See
    [ambient-occlusion.md](ambient-occlusion.md) for evidence and limitations.
+   Follow-up: corrected scale-dependent normal rejection that made Downtown's
+   1080p AO image nearly white, decorrelated sample rotation, and added a
+   city-scale radius/bias preset to its launcher.
 3. Integrate upstream XeGTAO, retaining its license and pinning its revision.
 4. Verify view-space reconstruction, camera motion, resizing, and mode switching.
    Close REN-003 only after visual checks pass.

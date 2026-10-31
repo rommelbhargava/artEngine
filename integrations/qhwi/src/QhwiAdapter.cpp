@@ -435,12 +435,12 @@ bool RunGeometry(std::span<const float> positions,
         // Preserve the working scene shader interface and alpha clipping.
         // Masking color writes makes this pass contribute only hardware depth.
         qhwi::BlendState depthBlend;
-        depthBlend.colorAttachmentBlendStates.push_back({.colorWriteMask=0});
+        depthBlend.colorAttachmentBlendStates.push_back({.colorWriteMask=1});
         auto desc=qhwi::GraphicsPipelineDesc().setLayout(depthLayout).setVertexShader(vertexShader).setPixelShader(pixelShader)
             .setVertexInputState(inputState).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
             .setRasterizerState({.cullMode=qhwi::CullMode::eNone})
             .setDepthStencilState({.enableDepthTest=true,.enableDepthWrite=true})
-            .setBlendState(depthBlend).setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float);
+            .setBlendState(depthBlend).setColorAttachmentFormats({qhwi::Format::eR32Float}).setDepthStencilFormat(qhwi::Format::eD32Float);
         depthPipeline=device->createGraphicsPipeline(desc);
         desc.setRasterizerState({.cullMode=qhwi::CullMode::eBack,.frontFaceCounterClockwise=true});
         depthCulledPipeline=device->createGraphicsPipeline(desc);
@@ -460,6 +460,13 @@ bool RunGeometry(std::span<const float> positions,
     };
     auto depthTexture = createDepthTexture(initialWidth, initialHeight);
     if (!depthTexture) return false;
+    const auto createLinearDepth=[&](UINT width,UINT height) {
+        return device->createTexture(qhwi::TextureDesc().setName("scene_linear_depth")
+            .setWidth(width).setHeight(height).setFormat(qhwi::Format::eR32Float)
+            .setUsage(qhwi::TextureUsage_ColorAttachment|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
+    };
+    auto linearDepth=pbr?createLinearDepth(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    if(pbr&&!linearDepth)return false;
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
     using FrameMaterialSets=std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2>;
@@ -703,6 +710,8 @@ bool RunGeometry(std::span<const float> positions,
     const char* capturePath=std::getenv("ART_VIEWER_CAPTURE");
     if(capturePath&&!capturePath[0])capturePath=nullptr;
     qre::RefCountPtr<qhwi::Buffer> captureBuffer;
+    qre::RefCountPtr<qhwi::Buffer> depthReadback;
+    unsigned depthReadbackWidth=0,depthReadbackHeight=0,depthReadbackPitch=0;
     unsigned captureWidth=0,captureHeight=0,capturePitch=0;
     // Cache exact mesh-local bounds once, then transform them per primitive instance.
     std::map<std::pair<std::uint32_t,std::uint32_t>,VisibilityBounds> localBoundsCache;
@@ -808,7 +817,8 @@ bool RunGeometry(std::span<const float> positions,
             device->setWindowSurface(surface);
             swapchain->resize(surface);
             depthTexture = createDepthTexture(pendingWidth, pendingHeight);
-            if (!depthTexture) {
+            if(pbr)linearDepth=createLinearDepth(pendingWidth,pendingHeight);
+            if (!depthTexture||(pbr&&!linearDepth)) {
                 DestroyWindow(window);
                 return false;
             }
@@ -1091,8 +1101,8 @@ bool RunGeometry(std::span<const float> positions,
                 for(std::size_t first=0;first<pbrDraws.size();first+=drawsPerPass) {
                     const auto last=std::min(pbrDraws.size(),first+drawsPerPass);
                     sharedDepth.setDepthLoadOp(firstPass?qhwi::AttachmentLoadOp::eClear:qhwi::AttachmentLoadOp::eLoad);
-                    qhwi::ColorAttachmentDescription unusedColor{.loadOp=qhwi::AttachmentLoadOp::eDontCare,.storeOp=qhwi::AttachmentStoreOp::eDontCare};
-                    unusedColor.setTexture(swapchain->getCurrentImage());
+                    qhwi::ColorAttachmentDescription unusedColor{.loadOp=firstPass?qhwi::AttachmentLoadOp::eClear:qhwi::AttachmentLoadOp::eLoad,.storeOp=qhwi::AttachmentStoreOp::eStore};
+                    unusedColor.setTexture(linearDepth.Get()).setClearValue({.rgba={20,0,0,0}});
                     frameCommandList->beginRenderPass(1,&unusedColor,&sharedDepth);
                     frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                     frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
@@ -1105,7 +1115,7 @@ bool RunGeometry(std::span<const float> positions,
                         if(material.alpha_blend||!visible.count)continue;
                         frameCommandList->bindGraphicsPipeline(material.double_sided?depthPipeline.Get():depthCulledPipeline.Get());
                         frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
-                        auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
+                        auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);constants[10]=-1.f;
                         frameCommandList->pushGraphicsConstants(depthLayout.Get(),constants.data(),2);
                         frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
                     }
@@ -1199,9 +1209,9 @@ bool RunGeometry(std::span<const float> positions,
 #endif
                 BorrowedCommands recording(*frameCommandList.Get(),
                     {localLightBuffer.Get(),localConstantBuffers[frameSlot].Get(),clusterBuffers[frameSlot].Get()},
-                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get()});
+                    {swapchain->getCurrentImage(),depthTexture.Get(),shadowTexture.Get(),environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get(),linearDepth.Get()});
                 const PbrFrameResources resources{recording.Buffer(0),recording.Buffer(1),recording.Buffer(2),
-                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)}};
+                    recording.Texture(0),recording.Texture(1),recording.Texture(2),{recording.Texture(3),recording.Texture(4),recording.Texture(5)},recording.Texture(6)};
                 const auto result=graph(recording,resources,[&](PbrFramePass pass)->Result<void> {
                     if(pass==PbrFramePass::ClusterAssignment)assignClusters();
                     else if(pass==PbrFramePass::DirectionalShadow)renderShadow();
@@ -1224,6 +1234,19 @@ bool RunGeometry(std::span<const float> positions,
                     else break;
                 }
                 renderScene();
+            }
+            if(EnvironmentEnabled("ART_DEPTH_READBACK_TEST")&&depthPrepassActive&&!depthReadback&&measuredFrames==5) {
+                depthReadbackWidth=pendingWidth;depthReadbackHeight=pendingHeight;
+                depthReadbackPitch=(pendingWidth*4+255)&~255u;
+                depthReadback=device->createBuffer(qhwi::BufferDesc().setHeapType(qhwi::HeapType::eDownload)
+                    .setUsage(qhwi::BufferUsage_ByteAddressBuffer).setSize(std::size_t(depthReadbackPitch)*pendingHeight).setAutomaticBarriers(true));
+                if(!depthReadback)return false;
+                frameCommandList->beginTransferPass();
+                frameCommandList->copyTextureToBuffer(depthReadback.Get(),linearDepth.Get());
+                frameCommandList->endTransferPass();
+                // Leave the resource in the graph's declared final state so
+                // both in-flight frame lists agree after this diagnostic copy.
+                frameCommandList->setState(linearDepth.Get(),qhwi::TextureState_PixelShader_Sample);
             }
             if(capturePath&&!captureBuffer&&measuredFrames==5) {
                 captureWidth=pendingWidth;captureHeight=pendingHeight;capturePitch=(captureWidth*4+255)&~255u;
@@ -1292,6 +1315,21 @@ bool RunGeometry(std::span<const float> positions,
     auto released=memorySession.Close();
     if(!released){std::cerr<<"Lighting memory release failed: "<<released.GetError().message<<"\n";DestroyWindow(window);return false;}
     queue->waitForIdle();
+    if(EnvironmentEnabled("ART_DEPTH_READBACK_TEST")) {
+        if(!depthReadback){std::cerr<<"Linear depth test did not record a sample\n";return false;}
+        const auto* bytes=static_cast<const std::byte*>(depthReadback->map(0,std::size_t(depthReadbackPitch)*depthReadbackHeight));
+        if(!bytes)return false;
+        std::size_t geometryPixels=0,invalidPixels=0;
+        float nearest=20;
+        for(unsigned y=0;y<depthReadbackHeight;++y)for(unsigned x=0;x<depthReadbackWidth;++x) {
+            float value;std::memcpy(&value,bytes+std::size_t(y)*depthReadbackPitch+x*4,4);
+            if(!std::isfinite(value)||value<=0||value>20.001f)++invalidPixels;
+            else if(value<19.999f){++geometryPixels;nearest=std::min(nearest,value);}
+        }
+        depthReadback->unmap();
+        std::cout<<"Linear depth readback: geometry="<<geometryPixels<<", invalid="<<invalidPixels<<", nearest="<<nearest<<"\n";
+        if(!geometryPixels||invalidPixels)return false;
+    }
     if(capturePath&&captureBuffer) {
         const auto* bytes=static_cast<const char*>(captureBuffer->map(0,std::size_t(capturePitch)*captureHeight));
         if(!bytes)return false;

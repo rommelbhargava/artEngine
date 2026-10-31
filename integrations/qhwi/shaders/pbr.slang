@@ -119,6 +119,8 @@ float EncodeSrgb(float x) { return x <= 0.0031308 ? 12.92*x : 1.055*pow(x, 1.0/2
 float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Target0 {
     float4 base = baseMap.Sample(materialSampler,input.uv) * input.baseColor;
     if (materialEmissiveAndMode.w > 0.5 && materialEmissiveAndMode.w < 1.5) clip(base.a-materialCutoff.x);
+    // Prepass uses the same shader interface and alpha clipping as the scene.
+    if(materialCutoff.z<0) return float4(input.viewPosition.z,0,0,1);
     if(materialCutoff.z>0.5)
         return float4(EncodeSrgb(base.r),EncodeSrgb(base.g),EncodeSrgb(base.b),materialEmissiveAndMode.w>1.5?base.a:1);
     float4 mr = metalRoughMap.Sample(materialSampler,input.uv);

@@ -33,6 +33,10 @@ int main() {
     check(std::find(colorPass.dependencies.begin(),colorPass.dependencies.end(),prepass.id)!=colorPass.dependencies.end());
     const auto depth=std::find_if(depthPlan.Value().resources.begin(),depthPlan.Value().resources.end(),[](const auto& r){return r.name=="viewer-depth";});
     check(depth!=depthPlan.Value().resources.end());
+    const auto linear=std::find_if(depthPlan.Value().resources.begin(),depthPlan.Value().resources.end(),[](const auto& r){return r.name=="scene-linear-depth";});
+    check(linear!=depthPlan.Value().resources.end());
+    check(std::any_of(prepass.uses.begin(),prepass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.state==art::rhi::ResourceState::ColorAttachment&&u.access==art::render_graph::Access::Write;}));
+    check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.state==art::rhi::ResourceState::ShaderRead&&u.access==art::render_graph::Access::Read;}));
     check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==depth->id&&u.access==art::render_graph::Access::Read;}));
     std::mt19937 random(7102);std::uniform_real_distribution<float> unit(0,1);
     // Points sampled inside the actual perspective cell must never lose a sphere

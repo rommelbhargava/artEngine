@@ -5,12 +5,21 @@ against a single scene pass. Startup output reports the actual mode.
 
 Opaque and masked draws populate D32 depth before scene shading. Blended draws
 are excluded. The prepass uses the scene vertex/pixel shaders and root layout,
-with color writes masked off. This preserves exactly the same instance mapping,
-projection, culling, and alpha clipping as the color pass. The color attachment
-is scratch at this point; the scene clears it afterward. The scene loads D32,
+with a prepass flag returning positive camera-space Z to an R32Float target.
+This preserves exactly the same instance mapping, projection, culling, and alpha
+clipping as the color pass. The scene loads D32,
 uses LessEqual depth testing, and does not write depth for opaque geometry.
 This is a conservative compatibility path, not a minimal dedicated depth shader.
-It does not yet expose sampled linear depth for AO.
+The render graph exposes `scene-linear-depth`: ColorAttachment write in the
+prepass followed by ShaderRead. Background clears to the far distance (20).
+Texture recreation follows the same resize fence drain as D32. No material
+descriptor samples this target while it is bound for writing. This prepares AO
+input; no AO filter is enabled by this change.
+
+Set `ART_DEPTH_READBACK_TEST=1` for a one-shot GPU readback on frame 5. After
+fence drain it checks every pixel for finite positive Z, rejects values beyond
+the far distance, and requires at least one geometry pixel. Enable the prepass
+and select a camera that sees geometry for this test.
 
 Both scene and prepass recordings use bounded render-pass chunks, preserving
 depth between chunks. This avoids depending on an unbounded deferred command

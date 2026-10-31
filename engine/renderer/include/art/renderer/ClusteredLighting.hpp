@@ -66,9 +66,12 @@ inline Result<render_graph::ExecutionPlan> BuildClusteredLightingPlan(bool shado
     }
     if(environment)for(const char* name:{"environment-diffuse","environment-specular","environment-brdf"})
         uses.push_back({graph.Import(name),render_graph::Access::Read,rhi::ResourceState::ShaderRead});
-    if(depthPrepass)
+    if(depthPrepass) {
+        const auto linearDepth=graph.Import("scene-linear-depth");
         (void)graph.AddPass("Depth prepass",{{sceneDepth,render_graph::Access::Write,rhi::ResourceState::DepthAttachment},
-            {color,render_graph::Access::Write,rhi::ResourceState::ColorAttachment}});
+            {linearDepth,render_graph::Access::Write,rhi::ResourceState::ColorAttachment}});
+        uses.push_back({linearDepth,render_graph::Access::Read,rhi::ResourceState::ShaderRead});
+    }
     (void)graph.AddPass("PBR scene",std::move(uses));
     return graph.Compile();
 }

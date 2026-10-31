@@ -532,6 +532,8 @@ bool RunGeometry(std::span<const float> positions,
         lighting.fog.sun_gain=setting("ART_FOG_SUN_GAIN",2,0,10);
         lighting.fog.anisotropy=setting("ART_FOG_ANISOTROPY",.3f,-.8f,.8f);
         lighting.fog.sun_shadows=!std::getenv("ART_FOG_SUN_SHADOWS")||EnvironmentEnabled("ART_FOG_SUN_SHADOWS");
+        lighting.fog.shadow_softness=setting("ART_FOG_SHADOW_SOFTNESS",4,0,24);
+        lighting.fog.debug_view=int(setting("ART_FOG_DEBUG",0,0,2));
         auto& sky=lighting.sky;
         sky.enabled=!std::getenv("ART_SKY")||EnvironmentEnabled("ART_SKY");
         sky.replace_imported=!std::getenv("ART_SKY_REPLACE_IMPORTED")||EnvironmentEnabled("ART_SKY_REPLACE_IMPORTED");
@@ -1367,7 +1369,7 @@ bool RunGeometry(std::span<const float> positions,
             frameDepthAttachment.setDepthLoadOp(qhwi::AttachmentLoadOp::eLoad);
             if(pbr&&depthPrepassActive)frameCommandList->setState(linearDepth.Get(),qhwi::TextureState_PixelShader_Sample);
             frameCommandList->beginRenderPass(1,&frameAttachment,&frameDepthAttachment);
-            if(pbr&&depthPrepassActive&&((lighting.fog.enabled&&lighting.fog.count)||lighting.sky.enabled)&&!lighting.ao_debug) {
+            if(pbr&&depthPrepassActive&&((lighting.fog.enabled&&lighting.fog.count)||lighting.sky.enabled||lighting.fog.debug_view>0)&&!lighting.ao_debug) {
                 frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                 frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
                 frameCommandList->bindGraphicsPipeline(fogPipeline.Get());
@@ -1390,6 +1392,7 @@ bool RunGeometry(std::span<const float> positions,
                 volume[94]=shadowPlanner?4.f:1.f;volume[95]=lighting.cascade_blend;
                 volume[96]=lighting.fog.ambient;volume[97]=lighting.fog.sun_gain;volume[98]=lighting.fog.anisotropy;volume[99]=float(lighting.fog.steps);
                 volume[100]=cameraConstants[7];
+                volume[101]=lighting.fog.shadow_softness;volume[102]=float(lighting.fog.debug_view);
                 const auto& sky=lighting.sky;
                 volume[104]=sky.enabled?1.f:0.f;volume[105]=sky.exposure;volume[106]=sky.rayleigh;volume[107]=sky.mie;
                 volume[108]=sky.clouds?1.f:0.f;volume[109]=sky.coverage;volume[110]=sky.density;volume[111]=sky.base_height*.001f;

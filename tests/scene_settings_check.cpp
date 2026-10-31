@@ -22,6 +22,7 @@ int main() {
     LightingControls controls;bool culling=false;FlyCamera camera;
     controls.sky.coverage=.37f;controls.intensity=7;controls.ambient_occlusion=AmbientOcclusionRequest::Ssao;
     controls.fog.count=2;controls.fog.boxes[1].position={1,2,3};controls.fog.boxes[1].enabled=false;
+    controls.fog.shadow_softness=8;controls.fog.debug_view=1;
     camera.SetPose({1,2,3},.8f,-.2f);camera.SetSpeedMultiplier(2);
     {
         SceneSettingsSession session;session.Open(scene,{},controls,culling,camera);
@@ -48,6 +49,7 @@ int main() {
         check(session.Loaded()&&!session.Status().failed);
         check(restored.sky.coverage==.72f&&restored.sky.wind_speed==31&&restored.intensity==7);
         check(restored.fog.count==2&&restored.fog.boxes[1].position==std::array<float,3>{4,5,6}&&!restored.fog.boxes[1].enabled);
+        check(restored.fog.shadow_softness==8&&restored.fog.debug_view==1);
         check(restored.ambient_occlusion==AmbientOcclusionRequest::Ssao&&restored.ao_strength==2.5f&&!restoredCulling);
         check(restoredCamera.position==std::array<float,3>{4,3,2}&&restoredCamera.yaw==1&&restoredCamera.SpeedMultiplier()==2);
         session.Status().save_requested=true;session.Tick(restored,restoredCulling,restoredCamera,3000);

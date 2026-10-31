@@ -146,3 +146,45 @@ lighting teardown and no reported graphics validation warnings/errors. The
 validation run averaged 9.17 FPS; this is a correctness check with expensive
 city shadow redraw and CPU validation, not a performance claim. Further fog
 optimization (froxel/half-resolution lighting and filtering) remains separate.
+
+## Fine foliage-shadow filtering (FOG-002)
+
+Alpha-cutout leaves in the sun shadow atlas can create sharp leaf-shaped
+occlusion in the fog. The fog shader never samples the leaf material's RGB map.
+Visible geometry also remains visible through translucent fog; filtering does
+not erase leaves or building textures on those surfaces.
+
+**Fog shadow softness** now widens only volumetric shadow sampling. Default is
+4 atlas texels; try 8-12 for a softer foliage pattern, or 0 for the original
+bilinear comparisons. Nine Gaussian-weighted bilinear shadow comparisons remain
+clamped within the selected cascade tile. Surface shadow sampling, scene color,
+density and extinction are unchanged. This is a volume-lighting filter, not a
+physical sun-size/penumbra solver. Nonzero softness costs more shadow reads.
+Large occluders still produce god rays; softness cannot remove every legitimate
+leaf/building silhouette while retaining all geometry-driven shafts.
+
+**Fog debug view** distinguishes three cases (turn AO-only debug off first):
+
+- **Composite**: the normal scene with fog and sky.
+- **Scattering only**: fog illumination on black, without material color or sky.
+- **Transmittance**: fog visibility/thickness in grayscale, without illumination.
+
+Both controls autosave in per-scene JSON as `fog.shadow_softness` and
+`fog.debug_view`. Startup overrides are `ART_FOG_SHADOW_SOFTNESS=0..24` and
+`ART_FOG_DEBUG=0..2`.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-FogShadows.ps1
+```
+
+Nine W7800/D3D12 GPU fixtures pass with validation enabled. A generated
+alpha-masked leaf canopy reproduces fine shadow patterns. Green and purple
+material versions yield byte-identical scattering-only images, proving RGB is
+not leaking into fog. At softness 12, interior image variation falls from
+287947 to 106841 (about 63%); the default softness 4 gives 114419 (about 60%). Fog transmittance and the fog-disabled surface
+images remain byte-identical, while shadow occlusion remains measurable. Sharp
+and filtered captures were visually inspected. All 17 prior fog/god-ray fixtures
+and 15 focused CTests also pass. Filtered 64/128-step mean error is 0.5935 output
+code values, versus 3.6006 at 16 steps, on the roof-slit fixture.
+All 21 sky GPU fixtures also pass after the shared shader change, including
+foreground clipping, fog composition, cloud motion, resize and camera rotation.

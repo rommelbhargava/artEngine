@@ -47,6 +47,7 @@ template<class L,class F> void Fields(L& l,bool& culling,F&& f) {
     V("fog","placement_distance",fog.placement_distance,.0001,20);V("fog","steps",fog.steps,16,128);
     V("fog","ambient",fog.ambient,0,1);V("fog","sun_gain",fog.sun_gain,0,10);
     V("fog","anisotropy",fog.anisotropy,-.8,.8);V("fog","sun_shadows",fog.sun_shadows,0,1);
+    V("fog","shadow_softness",fog.shadow_softness,0,24);V("fog","debug_view",fog.debug_view,0,2);
     V("viewer","frustum_culling",culling,0,1);
 #undef V
 }

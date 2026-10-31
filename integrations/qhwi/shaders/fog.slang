@@ -15,7 +15,7 @@ cbuffer VolumeLighting : register(b4) {
     float4 sunDirectionIntensity;
     float4 shadowOptions; // enable, bias, cascade count, blend fraction
     float4 scattering; // ambient, sun gain, anisotropy, total march steps
-    float4 fogExtra; // camera near, reserved
+    float4 fogExtra; // camera near, volume shadow softness in texels, debug view, reserved
     float4 skyAir; // enable, exposure, Rayleigh scale, Mie scale
     float4 cloudShape; // enable, coverage, density / km, base altitude km
     float4 cloudLayer; // thickness km, frequency / km, wind direction xz
@@ -29,19 +29,33 @@ float Phase(float cosine,float g) {
     return (1-g*g)/(12.5663706144*pow(max(1+g*g-2*g*cosine,1e-4),1.5));
 }
 #include "sky.slang"
+float BilinearShadow(float2 texel,int2 tile,float depth) {
+    int2 base=int2(floor(texel));float2 fraction=frac(texel);
+    float visibility=0;
+    for(int y=0;y<2;++y)for(int x=0;x<2;++x) {
+        int2 tap=clamp(base+int2(x,y),int2(0),int2(2047))+tile;
+        float weight=(x!=0?fraction.x:1-fraction.x)*(y!=0?fraction.y:1-fraction.y);
+        visibility+=(depth<=sunShadow.Load(int3(tap,0))?1:0)*weight;
+    }
+    return visibility;
+}
 float ShadowTap(uint cascade,float3 world) {
     float4 p=float4(world,1);
     uint row=cascade*3;
     float3 projected=float3(dot(shadowRows[row],p),dot(shadowRows[row+1],p),dot(shadowRows[row+2],p));
     if(any(abs(projected.xy)>1)||projected.z<=0||projected.z>=1)return 1;
     float2 texel=(projected.xy*float2(.5,-.5)+.5)*2048-.5;
-    int2 base=int2(floor(texel));float2 fraction=frac(texel);
     int2 tile=shadowOptions.z>1?int2(cascade%2,cascade/2)*2048:int2(0);
+    float depth=projected.z-shadowOptions.y;
+    float radius=clamp(fogExtra.y,0,24);
+    if(radius<=0)return BilinearShadow(texel,tile,depth);
+    // Volume lighting needs a wider footprint than a sharp surface shadow.
+    // Gaussian-weighted bilinear comparisons avoid leaf-mask/grid stamping
+    // without blurring density, scene color, or across atlas tile boundaries.
     float visibility=0;
-    for(int y=0;y<2;++y)for(int x=0;x<2;++x) {
-        int2 tap=clamp(base+int2(x,y),int2(0),int2(2047))+tile;
-        float weight=(x!=0?fraction.x:1-fraction.x)*(y!=0?fraction.y:1-fraction.y);
-        visibility+=(projected.z-shadowOptions.y<=sunShadow.Load(int3(tap,0))?1:0)*weight;
+    for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x) {
+        float weight=(x==0?2:1)*(y==0?2:1)/16.f;
+        visibility+=BilinearShadow(texel+float2(x,y)*radius,tile,depth)*weight;
     }
     return visibility;
 }
@@ -82,7 +96,8 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
     float3 ray=cameraRight.xyz*viewRay.x+cameraUp.xyz*viewRay.y+cameraForward.xyz*viewRay.z;
     float sceneZ=sceneDepth.Load(int3(int2(pixel.xy),0));
     float end=sceneZ/viewRay.z;
-    float4 sky=SkyLayer(ray,end,sceneZ>=19.999);
+    uint debug=uint(clamp(fogExtra.z,0,2));
+    float4 sky=debug==0?SkyLayer(ray,end,sceneZ>=19.999):float4(0);
     float2 spans[3];float boundaries[6];
     for(uint i=0;i<3;++i) {
         spans[i]=0;
@@ -102,7 +117,7 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
         for(uint b=0;b<3;++b)occupied=occupied||(mid>spans[b].x&&mid<spans[b].y);
         if(occupied)totalLength+=boundaries[i]-boundaries[i-1];
     }
-    if(totalLength<=0)return sky;
+    if(totalLength<=0)return debug==0?sky:float4(debug==2?float3(1):float3(0),1);
     float phase=Phase(dot(ray,sunDirectionIntensity.xyz),scattering.z);
     float transmittance=1;float3 source=0;
     for(uint segment=1;segment<6;++segment) {
@@ -122,12 +137,14 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
             for(uint step=0;step<steps;++step) {
                 float distance=a+(float(step)+.5)*ds;
                 float3 world=cameraPositionAndAspect.xyz+ray*distance;
-                float visibility=SunVisibility(world,distance*viewRay.z);
+                float visibility=scattering.y>0?SunVisibility(world,distance*viewRay.z):1;
                 float light=max(scattering.x,0)+sunDirectionIntensity.w*max(scattering.y,0)*phase*visibility;
                 source+=transmittance*(1-stepT)*(weightedColor/extinction)*light;
                 transmittance*=stepT;
             }
         }
     }
+    if(debug==1)return float4(source,1);
+    if(debug==2)return float4(transmittance.xxx,1);
     return float4(source+transmittance*sky.rgb,1-transmittance*(1-sky.a));
 }

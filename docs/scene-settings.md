@@ -106,3 +106,6 @@ focused CTests covering settings, importer, scene, fog, lighting and shadows.
 Four real-viewer D3D12 runs passed: initial save, exact-image restoration with
 conflicting startup values, edited JSON/deleted fog restoration, and malformed
 JSON fallback with the original file preserved. Graphics validation was enabled.
+
+FOG-002 adds persisted volumetric shadow softness and fog diagnostic view.
+The expanded persistence check passes 50 internal checks, including both fields.

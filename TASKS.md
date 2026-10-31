@@ -6,7 +6,11 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
-## Current focus - APP-003 complete; resume REN-003
+## Current focus - FOG-002 complete; resume REN-003
+
+FOG-002 | M4 | P1 | Done | Volume-only foliage shadow filtering and diagnostics. A leaf-mask fixture reproduces sharp patterns; filtered fog reduces fine detail while material RGB, surface rendering and transmittance remain isolated. Softness and diagnostic view persist per scene. Nine foliage GPU checks, seventeen fog/god-ray checks, twenty-one sky checks and fifteen focused CTests pass. See docs/fog-volumes.md. Next: REN-003 upstream XeGTAO.
+
+## Completed checkpoint - APP-003
 
 APP-003 | M5 | P1 | Done | Per-scene JSON viewer preferences. Lighting, AO, sky, fog boxes, camera pose/speed and culling autosave and reload after scene load. Forty-nine persistence checks, fifteen focused CTests and four real-viewer save/reload/render/failure scenarios pass. See docs/scene-settings.md. This user-requested order supersedes the historical lighting queue below; next is REN-003 upstream XeGTAO. Parent APP-001 and MVP gates remain open.
 
@@ -940,3 +944,11 @@ Milestone: M5. Priority: P1. Status: Done. Owner: viewer. Dependencies: APP-001 
 Acceptance: automatic sidecar creation and post-load restoration; lighting/IBL/AO/sky/fog/camera/culling coverage; fog transforms and deletion retained; throttled atomic saves and final flush; visible path/status/errors; malformed/unsupported/mismatched JSON and write failures do not block rendering or destroy the original file. Automated render suites bypass local preferences. Source glTF object editing and parent runtime/MVP completion remain separate.
 
 Evidence: 49 persistence checks, 15 focused CTests and four D3D12 real-viewer runs pass. Restored preferences reproduce the original captured image despite conflicting startup camera/sky/fog values; edited JSON affects rendering; deleted volumes stay deleted; malformed JSON remains intact while the scene renders. See docs/scene-settings.md and scripts/Test-SceneSettings.ps1.
+
+### FOG-002
+
+**Filter fine foliage shadows in fog and isolate artifacts**
+
+Milestone: M4. Priority: P1. Status: Done. Dependencies: FOG-001 and APP-003. Owner: renderer/viewer.
+
+Acceptance: volume-only configurable shadow filtering; preserve cascade tile boundaries, surface shading, fog extinction and large-scale god rays; provide scattering/transmittance diagnostic views; persist controls. Evidence: nine W7800/D3D12 foliage fixtures with clean validation; changing leaf RGB produces identical scattering, and changing softness leaves transmittance and fog-disabled surfaces identical. Fine-detail variation falls about 60 percent at the default filter setting. All 17 fog and 21 sky GPU regressions and 15 focused CTests pass. This reduces fine shadow detail, not legitimate geometry visible through translucent fog. See docs/fog-volumes.md and scripts/Test-FogShadows.ps1.

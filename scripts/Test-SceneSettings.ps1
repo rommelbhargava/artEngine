@@ -17,6 +17,7 @@ $settings=@{
     ART_SKY='1'; ART_CLOUDS='1'; ART_SKY_TIME='0'; ART_CLOUD_COVERAGE='.31'
     ART_FOG='1'; ART_FOG_SIZE='.02'; ART_FOG_DISTANCE='.01'; ART_FOG_COUNT='1'
     ART_FOG_DENSITY='50'; ART_SHADOWS='1'; ART_GRAPH_EXECUTOR='1'; ART_VSYNC='0'
+    ART_FOG_DEBUG='0'; ART_FOG_SHADOW_SOFTNESS='4'
 }
 $previous=@{}
 function Run-Viewer([string]$Name) {

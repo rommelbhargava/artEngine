@@ -196,6 +196,10 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::SliderFloat("Fog sunlight",&fog.sun_gain,0,10);
         ImGui::SliderFloat("Fog anisotropy",&fog.anisotropy,-.8f,.8f);
         ImGui::Checkbox("Volumetric sun shadows",&fog.sun_shadows);
+        ImGui::SliderFloat("Fog shadow softness",&fog.shadow_softness,0,24,"%.1f texels",ImGuiSliderFlags_AlwaysClamp);
+        const char* fogViews[]{"Composite","Scattering only","Transmittance"};
+        ImGui::Combo("Fog debug view",&fog.debug_view,fogViews,3);
+        ImGui::TextWrapped("Softness filters fine leaf shadows only in fog. Scattering only hides scene textures; transmittance shows fog thickness. AO-only debug takes priority.");
         ImGui::Text("%u / %u fog boxes",fog.count,FogControls::capacity);
         ImGui::DragFloat("Placement distance",&fog.placement_distance,.0001f,.0001f,20.f,"%.4f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::BeginDisabled(!lighting.sampled_depth_available||fog.count==FogControls::capacity);

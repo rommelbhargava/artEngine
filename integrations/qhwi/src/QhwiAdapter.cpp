@@ -8,6 +8,7 @@
 #include "FrameResourceDevice.hpp"
 #include "Win32CameraInput.hpp"
 #include "SceneSettings.hpp"
+#include "RayTracing.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
 #endif
@@ -345,20 +346,25 @@ bool RunGeometry(std::span<const float> positions,
     }
 
     if(pbr&&!instances.empty()) {sceneMinimum={-0.5f,-0.5f,-0.5f};sceneMaximum={0.5f,0.5f,0.5f};}
+    std::array<qre::RefCountPtr<qhwi::Buffer>,2> sunConstantBuffers;
+    if(pbr)for(auto& buffer:sunConstantBuffers) {
+        buffer=device->createBuffer(qhwi::BufferDesc().setHeapType(qhwi::HeapType::eUpload)
+            .setUsage(qhwi::BufferUsage_ConstantBuffer).setSize(256).setAutomaticBarriers(true));
+        if(!buffer)return false;
+    }
     qre::RefCountPtr<qhwi::DescriptorSetLayout> materialLayout;
     qhwi::PipelineLayoutDesc layoutDescription;
     if (fly) layoutDescription.addPushConstantRange({.shaderRegister=0, .registerSpace=0,
         .shaderStages=static_cast<qhwi::ShaderStageMask>(pbr ? (qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel) : qhwi::ShaderStage_Vertex), .offset=0, .size=64});
-    if(pbr) layoutDescription.addPushConstantRange({.shaderRegister=1,.registerSpace=0,
-        .shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.offset=0,.size=64});
     if(pbr)layoutDescription.addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=48});
     if (pbr) {
         qhwi::DescriptorSetLayoutDesc description;
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
         // Shadow settings live in b3, leaving root-signature space for AO t13.
-        for(unsigned slot=10;slot<14;++slot)description.addTexture(slot,qhwi::ShaderStage_Pixel);
+        for(unsigned slot=10;slot<15;++slot)description.addTexture(slot,qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
         description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex).addStructuredBuffer(8,qhwi::ShaderStage_Pixel).addStructuredBuffer(9,qhwi::ShaderStage_Pixel).addConstantBuffer(3,qhwi::ShaderStage_Pixel);
+        description.addConstantBuffer(1,qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel);
         materialLayout = device->createDescriptorSetLayout(description);
         if (!materialLayout) return false;
         layoutDescription.addDescriptorSetLayout(materialLayout.Get());
@@ -448,9 +454,9 @@ bool RunGeometry(std::span<const float> positions,
         if(!depthPipeline||!depthCulledPipeline)return false;
     }
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer|qhwi::BufferUsage_ByteAddressBuffer|qhwi::BufferUsage_AccelerationStructureBuildSource).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer).setSize(indices.size_bytes()).setAutomaticBarriers(true));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer|qhwi::BufferUsage_StructuredBuffer|qhwi::BufferUsage_AccelerationStructureBuildSource).setSize(indices.size_bytes()).setAutomaticBarriers(true));
     if (!vertexBuffer || !indexBuffer) return false;
     auto createDepthTexture = [&](UINT width, UINT height) {
         return device->createTexture(qhwi::TextureDesc()
@@ -474,6 +480,36 @@ bool RunGeometry(std::span<const float> positions,
             .setUsage(qhwi::TextureUsage_Storage|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));
     };
     auto aoTexture=pbr?createAo(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    auto createRayOutput=[&](UINT width,UINT height) {return device->createTexture(qhwi::TextureDesc().setName("ray_lighting")
+        .setWidth(width).setHeight(height).setFormat(qhwi::Format::eRgba16Float)
+        .setUsage(qhwi::TextureUsage_Storage|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));};
+    auto rayOutput=pbr?createRayOutput(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    qre::RefCountPtr<qhwi::DescriptorSetLayout> rayClearBindings;
+    qre::RefCountPtr<qhwi::PipelineLayout> rayClearLayout;
+    qre::RefCountPtr<qhwi::ComputePipeline> rayClearPipeline;
+    qre::RefCountPtr<qhwi::DescriptorSet> rayClearSet;
+    std::unique_ptr<RayTracingScene> rayScene;
+    bool rayAttempted=false;std::uint64_t rayRevision=0;
+    const auto rebuildRayClear=[&](){rayClearSet=device->createDescriptorSet(qhwi::DescriptorSetDesc(rayClearBindings.Get()).addStorageImage(0,rayOutput.Get()));return bool(rayClearSet);};
+    if(pbr) {
+        if(!rayOutput)return false;
+        rayClearBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addStorageImage(0,qhwi::ShaderStage_Compute));
+        rayClearLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(rayClearBindings.Get())
+            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Compute,.size=16}));
+        const auto bytes=readShader("clear_ray_lighting.dxil");if(bytes.empty())return false;
+        auto shader=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eCompute).setEntryPointName("computeMain"),bytes.data(),bytes.size());
+        rayClearPipeline=device->createComputePipeline(qhwi::ComputePipelineDesc().setLayout(rayClearLayout.Get()).setComputeShader(shader.Get()));
+        if(!rayClearPipeline||!rebuildRayClear())return false;
+        lighting.ray.available=device->supportsRayQuery()&&depthPrepassActive&&!EnvironmentEnabled("ART_RT_FORCE_UNAVAILABLE");
+        lighting.ray.status=lighting.ray.available?"Hardware ray queries available; enable a feature to build the scene":"Ray queries/depth unavailable; raster fallback";
+        lighting.ray.shadows=EnvironmentEnabled("ART_RT_SHADOWS");lighting.ray.reflections=EnvironmentEnabled("ART_RT_REFLECTIONS");
+        lighting.ray.volume_shadows=EnvironmentEnabled("ART_RT_VOLUME_SHADOWS");
+        lighting.ray.reflection_samples=int(setting("ART_RT_REFLECTION_SAMPLES",2,1,8));
+        lighting.ray.volume_stride=int(setting("ART_RT_VOLUME_STRIDE",4,1,16));
+        lighting.ray.bias=setting("ART_RT_BIAS",.00001f,.000001f,.01f);lighting.ray.distance=setting("ART_RT_DISTANCE",2,.01f,20);
+        lighting.ray.reflection_gain=setting("ART_RT_REFLECTION_GAIN",1,0,2);
+        std::cout<<"Ray queries: "<<(lighting.ray.available?"available":"unavailable")<<"\n";
+    }
     qre::RefCountPtr<qhwi::DescriptorSetLayout> aoBindings;
     qre::RefCountPtr<qhwi::PipelineLayout> aoLayout;
     qre::RefCountPtr<qhwi::ComputePipeline> aoPipeline;
@@ -570,6 +606,7 @@ bool RunGeometry(std::span<const float> positions,
     std::vector<FrameMaterialSets> materialSets;
     std::vector<FrameMaterialSets> shadowMaterialSets;
     std::vector<FrameMaterialSets> depthMaterialSets;
+    std::vector<std::array<qhwi::Texture*,5>> rayMaterialMaps;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
     auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
         .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
@@ -667,6 +704,8 @@ bool RunGeometry(std::span<const float> positions,
             set.addTexture(5,shadowTexture.Get());
             for(unsigned i=0;i<3;++i)set.addTexture(10+i,environmentTextures[i].Get());
             set.addTexture(13,aoTexture.Get());
+            set.addTexture(14,rayOutput.Get());
+            rayMaterialMaps.push_back(textureKey);
             set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
             set.addStructuredBuffer(8,localLightBuffer.Get(),sizeof(PbrLocalLight));
             auto existing=descriptorCache.find(textureKey);
@@ -676,6 +715,7 @@ bool RunGeometry(std::span<const float> positions,
                     auto frameSet=set;
                     frameSet.addStructuredBuffer(9,clusterBuffers[slot].Get(),sizeof(std::uint32_t));
                     frameSet.addConstantBuffer(3,localConstantBuffers[slot].Get());
+                    frameSet.addConstantBuffer(1,sunConstantBuffers[slot].Get());
                     frameSet.addStructuredBuffer(7,visibleIdBuffers[slot].Get(),sizeof(std::uint32_t));
                     descriptors[slot]=device->createDescriptorSet(frameSet);
                     if(!descriptors[slot])return false;
@@ -711,6 +751,26 @@ bool RunGeometry(std::span<const float> positions,
     qhwi::CommandList* uploads[] = {upload.Get()}; queue->executeCommandLists(1, uploads); queue->waitForIdle();
     upload=nullptr;
     queue->reclaimResources();
+
+    const auto ensureRayScene=[&](std::uint64_t revision) {
+        auto& rt=lighting.ray;
+        if(!rt.available||(!rt.shadows&&!rt.reflections&&!rt.volume_shadows))return;
+        if(!rt.ready&&!rayAttempted) {
+            rayAttempted=true;queue->waitForIdle();rayScene=std::make_unique<RayTracingScene>();
+            const auto budget=std::uint64_t(setting("ART_RT_MEMORY_MB",2048,16,8192))*1024*1024;
+            rt.ready=rayScene->Initialize(device.Get(),queue.Get(),vertexBuffer.Get(),indexBuffer.Get(),instanceBuffer.Get(),gpuStride,
+                unsigned(positions.size()/floatsPerVertex),indices,pbrDraws,instanceData,instanceActive,rayMaterialMaps,budget)&&
+                rayScene->InitializeLighting(sampler.Get(),{environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get()},
+                    {fogConstants[0].Get(),fogConstants[1].Get()},linearDepth.Get(),rayOutput.Get(),shadowTexture.Get());
+            rt.status=rt.ready?"Hardware rays active (alpha-aware, one-bounce GGX)":"Raster fallback: "+rayScene->Error();
+            std::cout<<"Ray tracing: "<<rt.status<<"\n";
+            if(!rt.ready){queue->waitForIdle();rayScene.reset();}
+            rayRevision=revision;
+        } else if(rt.ready&&revision!=rayRevision) {
+            rt.ready=rayScene->Rebuild(instanceData,instanceActive);rayRevision=revision;
+            if(!rt.ready)rt.status="Raster fallback after TLAS update failure: "+rayScene->Error();
+        }
+    };
 
     const auto* vsyncText=std::getenv("ART_VSYNC");
     const bool vsync=vsyncText && vsyncText[0] && std::strcmp(vsyncText,"0")!=0;
@@ -756,7 +816,6 @@ bool RunGeometry(std::span<const float> positions,
 
     const char* durationText = std::getenv("ART_VIEWER_DURATION_MS");
     const auto duration = durationText && durationText[0] ? std::strtoul(durationText, nullptr, 10) : 3000UL;
-    const ULONGLONG deadline = duration ? GetTickCount64()+duration : std::numeric_limits<ULONGLONG>::max();
     bool running = true;
     UINT pendingWidth = initialWidth;
     UINT pendingHeight = initialHeight;
@@ -784,6 +843,9 @@ bool RunGeometry(std::span<const float> positions,
     std::array<bool,2> querySubmitted{},shadowSubmitted{};
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> clusterQueries;
     std::array<bool,2> clusterSubmitted{};
+    std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> rayQueries;
+    std::array<bool,2> raySubmitted{};
+    for(auto& query:rayQueries)query=device->createTimerQuery();
     for(auto& query:clusterQueries)query=device->createTimerQuery();
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> shadowQueries;
     for(auto& query:shadowQueries)query=device->createTimerQuery();
@@ -879,6 +941,8 @@ bool RunGeometry(std::span<const float> positions,
     SceneEditingState editing;
 #endif
     const bool lockCamera=EnvironmentEnabled("ART_VIEWER_LOCK_CAMERA");
+    ensureRayScene(casterRevision);
+    const ULONGLONG deadline = duration ? GetTickCount64()+duration : std::numeric_limits<ULONGLONG>::max();
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0,graphFrames=0,titleFrames=0;
     const bool shadowSelfTest=EnvironmentEnabled("ART_VIEWER_SHADOW_TEST");
@@ -927,21 +991,23 @@ bool RunGeometry(std::span<const float> positions,
             device->setWindowSurface(surface);
             swapchain->resize(surface);
             depthTexture = createDepthTexture(pendingWidth, pendingHeight);
-            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);}
+            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);rayOutput=createRayOutput(pendingWidth,pendingHeight);}
             if (!depthTexture||(pbr&&!linearDepth)) {
                 DestroyWindow(window);
                 return false;
             }
             if(pbr) {
-                if(!aoTexture||!rebuildAoSet()||!rebuildFogSet())return false;
+                if(!aoTexture||!rayOutput||!rebuildAoSet()||!rebuildFogSet()||!rebuildRayClear())return false;
+                if(rayScene&&lighting.ray.ready&&!rayScene->SetTargets(linearDepth.Get(),rayOutput.Get(),shadowTexture.Get()))return false;
                 std::map<qhwi::DescriptorSet*,qre::RefCountPtr<qhwi::DescriptorSet>> resizedSets;
                 std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> retainedSets;
                 for(auto& pair:materialSets)for(auto& set:pair) {
                     if(const auto found=resizedSets.find(set.Get());found!=resizedSets.end()){set=found->second;continue;}
                     auto* old=set.Get();retainedSets.push_back(set);
                     auto description=*set->desc();
-                    description.bindings.erase(std::remove_if(description.bindings.begin(),description.bindings.end(),[](const auto& b){return b->shaderRegister()==13;}),description.bindings.end());
+                    description.bindings.erase(std::remove_if(description.bindings.begin(),description.bindings.end(),[](const auto& b){return b->shaderRegister()==13||b->shaderRegister()==14;}),description.bindings.end());
                     description.addTexture(13,aoTexture.Get());
+                    description.addTexture(14,rayOutput.Get());
                     set=device->createDescriptorSet(description);
                     if(!set)return false;
                     resizedSets.emplace(old,set);
@@ -1023,7 +1089,11 @@ bool RunGeometry(std::span<const float> positions,
                 float seconds=0;
                 if(device->getTimerQueryTimeInSec(clusterQueries[frameSlot].Get(),queue.Get(),false,seconds))metrics.cluster_ms=seconds*1000;
             } else metrics.cluster_ms=0;
-            metrics.gpu_ms=metrics.scene_ms+metrics.shadow_ms+metrics.cluster_ms;
+            if(rayQueries[frameSlot]&&raySubmitted[frameSlot]) {
+                float seconds=0;
+                if(device->getTimerQueryTimeInSec(rayQueries[frameSlot].Get(),queue.Get(),false,seconds))lighting.ray.lighting_ms=seconds*1000;
+            } else lighting.ray.lighting_ms=0;
+            metrics.gpu_ms=metrics.scene_ms+metrics.shadow_ms+metrics.cluster_ms+lighting.ray.lighting_ms;
             // Retire completed queue references every frame. Reuse this slot's
             // allocator only after its fence and timestamp reads have completed.
             queue->reclaimResources();
@@ -1138,7 +1208,13 @@ bool RunGeometry(std::span<const float> positions,
                 std::copy(cascadePlan.splits.begin(),cascadePlan.splits.end(),localConstants.begin()+52);
                 localConstants[56]=4;localConstants[57]=lighting.cascade_blend;localConstants[58]=lighting.cascade_debug?1.f:0.f;localConstants[59]=cameraConstants[7];}
             std::copy_n(lightConstants.begin()+16,4,localConstants.begin()+60);
+            ensureRayScene(casterRevision);
             if(pbr) {
+                std::array<float,64> sunData{};std::copy_n(lightConstants.begin(),16,sunData.begin());
+                sunData[16]=lighting.ray.ready&&lighting.ray.shadows&&lighting.shadows?1.f:0.f;
+                sunData[17]=lighting.ray.ready&&lighting.ray.reflections?1.f:0.f;sunData[18]=lighting.ray.reflection_gain;
+                auto* sunMapped=sunConstantBuffers[frameSlot]->map(0,sizeof(sunData));if(!sunMapped)return false;
+                std::memcpy(sunMapped,sunData.data(),sizeof(sunData));sunConstantBuffers[frameSlot]->unmap();
                 // Upload memory is mapped only after this frame slot's fence.
                 void* mapped=localConstantBuffers[frameSlot]->map(0,sizeof(localConstants));
                 if(!mapped)return false;
@@ -1259,14 +1335,13 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->bindVertexBuffer(vertexBuffer.Get(),0,0,gpuStride);frameCommandList->bindIndexBuffer(indexBuffer.Get());
                     frameCommandList->bindGraphicsPipeline(depthPipeline.Get());
                     frameCommandList->pushGraphicsConstants(depthLayout.Get(),cameraConstants.data());
-                    frameCommandList->pushGraphicsConstants(depthLayout.Get(),lightConstants.data(),1);
                     for(std::size_t draw=first;draw<last;++draw) {
                         const auto& material=pbrDraws[draw];const auto& visible=visibleRanges[draw];
                         if(material.alpha_blend||!visible.count||hiddenSky(draw))continue;
                         frameCommandList->bindGraphicsPipeline(material.double_sided?depthPipeline.Get():depthCulledPipeline.Get());
                         frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
                         auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);constants[10]=-1.f;
-                        frameCommandList->pushGraphicsConstants(depthLayout.Get(),constants.data(),2);
+                        frameCommandList->pushGraphicsConstants(depthLayout.Get(),constants.data(),1);
                         frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
                     }
                     frameCommandList->endRenderPass();
@@ -1291,9 +1366,39 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->setState(aoTexture.Get(),qhwi::TextureState_PixelShader_Sample);
             };
             bool fogUploadFailed=false;
+            const auto renderRayLighting=[&]() {
+                if(!pbr)return;
+                const auto& rt=lighting.ray;
+                if(rt.ready&&(rt.reflections||(rt.shadows&&lighting.shadows))) {
+                    if(rayQueries[frameSlot]) {
+                        frameCommandList->resetTimerQueryPool(rayQueries[frameSlot].Get());
+                        frameCommandList->beginTimerQuery(rayQueries[frameSlot].Get());
+                    }
+                    std::array<float,64> data{};std::copy(cameraConstants.begin(),cameraConstants.end(),data.begin());
+                    std::copy_n(lightConstants.begin()+12,4,data.begin()+16);
+                    data[20]=float(pendingWidth);data[21]=float(pendingHeight);data[22]=rt.bias;data[23]=rt.distance;
+                    data[24]=rt.shadows&&lighting.shadows?1.f:0.f;data[25]=rt.reflections?1.f:0.f;data[26]=float(rt.reflection_samples);data[27]=float(gpuStride);
+                    data[28]=localConstants[12];data[29]=localConstants[13];data[30]=localConstants[14];data[31]=lighting.ambient;data[32]=lighting.shadows?1.f:0.f;
+                    if(!rayScene->RecordLighting(frameCommandList.Get(),unsigned(frameSlot),data,pendingWidth,pendingHeight))fogUploadFailed=true;
+                    if(rayQueries[frameSlot]) {
+                        frameCommandList->endTimerQuery(rayQueries[frameSlot].Get());
+                        frameCommandList->resolveTimerQueryData(rayQueries[frameSlot].Get());
+                        raySubmitted[frameSlot]=true;
+                    }
+                } else {
+                    raySubmitted[frameSlot]=false;
+                    frameCommandList->setState(rayOutput.Get(),qhwi::TextureState_ComputeShader_StorageWrite);
+                    frameCommandList->beginComputePass();frameCommandList->bindComputePipeline(rayClearPipeline.Get());
+                    frameCommandList->bindComputeDescriptorSet(rayClearSet.Get());
+                    const std::array<float,4> data{float(pendingWidth),float(pendingHeight),0,0};
+                    frameCommandList->pushComputeConstants(rayClearLayout.Get(),data.data());frameCommandList->dispatch((pendingWidth+7)/8,(pendingHeight+7)/8,1,8,8,1);
+                    frameCommandList->endComputePass();frameCommandList->setState(rayOutput.Get(),qhwi::TextureState_PixelShader_Sample);
+                }
+            };
             const auto renderScene=[&]() {
             if(!depthRecorded)renderDepth();
             renderAo();
+            renderRayLighting();if(fogUploadFailed)return;
             if(gpuQueries[frameSlot]) {
                 frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
                 frameCommandList->beginTimerQuery(gpuQueries[frameSlot].Get());
@@ -1319,9 +1424,6 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->bindIndexBuffer(indexBuffer.Get());
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
             if (fly) frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
-            if(pbr) {
-                frameCommandList->pushGraphicsConstants(layout.Get(),lightConstants.data(),1);
-            }
             if (pbr) {
                 for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                     const auto& center=drawCenters[draw];
@@ -1347,7 +1449,6 @@ bool RunGeometry(std::span<const float> positions,
                         frameCommandList->bindIndexBuffer(indexBuffer.Get());
                         frameCommandList->bindGraphicsPipeline(pipeline.Get());
                         frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
-                        frameCommandList->pushGraphicsConstants(layout.Get(),lightConstants.data(),1);
                     }
                     ++recordedDraws;
                     auto* selected=material.double_sided
@@ -1358,7 +1459,7 @@ bool RunGeometry(std::span<const float> positions,
                     auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
                     constants[11]=std::bit_cast<float>(selectedInstance);
                     if(lighting.ao_debug)constants[10]=2.f;
-                    frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),2);
+                    frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),1);
                     frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
@@ -1372,8 +1473,9 @@ bool RunGeometry(std::span<const float> positions,
             if(pbr&&depthPrepassActive&&((lighting.fog.enabled&&lighting.fog.count)||lighting.sky.enabled||lighting.fog.debug_view>0)&&!lighting.ao_debug) {
                 frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                 frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
-                frameCommandList->bindGraphicsPipeline(fogPipeline.Get());
-                frameCommandList->bindGraphicsDescriptorSet(fogSets[frameSlot].Get());
+                const bool rayVolume=lighting.ray.ready&&lighting.ray.volume_shadows&&lighting.shadows&&lighting.fog.sun_shadows;
+                if(rayVolume)rayScene->BindFog(frameCommandList.Get(),unsigned(frameSlot));
+                else {frameCommandList->bindGraphicsPipeline(fogPipeline.Get());frameCommandList->bindGraphicsDescriptorSet(fogSets[frameSlot].Get());}
                 std::array<float,20> constants{};
                 std::copy(cameraConstants.begin(),cameraConstants.end(),constants.begin());
                 constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=lighting.fog.enabled?float(lighting.fog.count):0.f;
@@ -1393,6 +1495,7 @@ bool RunGeometry(std::span<const float> positions,
                 volume[96]=lighting.fog.ambient;volume[97]=lighting.fog.sun_gain;volume[98]=lighting.fog.anisotropy;volume[99]=float(lighting.fog.steps);
                 volume[100]=cameraConstants[7];
                 volume[101]=lighting.fog.shadow_softness;volume[102]=float(lighting.fog.debug_view);
+                volume[103]=float(gpuStride);
                 const auto& sky=lighting.sky;
                 volume[104]=sky.enabled?1.f:0.f;volume[105]=sky.exposure;volume[106]=sky.rayleigh;volume[107]=sky.mie;
                 volume[108]=sky.clouds?1.f:0.f;volume[109]=sky.coverage;volume[110]=sky.density;volume[111]=sky.base_height*.001f;
@@ -1401,11 +1504,12 @@ bool RunGeometry(std::span<const float> positions,
                 volume[116]=float(sky.steps);volume[117]=sky.observer_height*.001f;volume[118]=sky.meters_per_unit*.001f;
                 volume[119]=sky.fixed_time>=0?sky.fixed_time:std::chrono::duration<float>(now-measurementStart).count();
                 volume[120]=sky.wind_speed*.001f;volume[121]=100;volume[122]=sky.cloud_shadows?1.f:0.f;volume[123]=.4f;
+                volume[124]=rayVolume?1.f:0.f;volume[125]=lighting.ray.bias;volume[126]=lighting.ray.distance;volume[127]=float(lighting.ray.volume_stride);
                 // Each upload slot is written only after its own frame fence.
                 auto* mapped=fogConstants[frameSlot]->map(0,sizeof(volume));
                 if(!mapped){fogUploadFailed=true;frameCommandList->endRenderPass();return;}
                 std::memcpy(mapped,volume.data(),sizeof(volume));fogConstants[frameSlot]->unmap();
-                frameCommandList->pushGraphicsConstants(fogLayout.Get(),constants.data());
+                frameCommandList->pushGraphicsConstants(rayVolume?rayScene->FogLayout():fogLayout.Get(),constants.data());
                 frameCommandList->draw(3);
             }
 #ifdef ART_VIEWER_UI
@@ -1615,6 +1719,8 @@ bool RunGeometry(std::span<const float> positions,
     std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
     std::cout<<"Shared graph executor: "<<graphFrames<<" recorded frames\n";
     std::cout<<"Clusters: "<<lighting.clustered<<", assignment="<<metrics.cluster_ms<<"ms, scene="<<metrics.scene_ms<<"ms, list bytes per slot="<<clusterBytes<<"\n";
+    std::cout<<"Ray lighting: ready="<<lighting.ray.ready<<", shadows="<<lighting.ray.shadows<<", reflections="<<lighting.ray.reflections
+        <<", volume="<<lighting.ray.volume_shadows<<", surface GPU="<<lighting.ray.lighting_ms<<"ms, volume stride="<<lighting.ray.volume_stride<<"\n";
     std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<", rectangles="<<lighting.area_count<<", areas="<<lighting.local_areas<<"\n";
     std::cout<<"Visibility: "<<metrics.visible_instances<<"/"<<maximumVisibleIds<<" instances, "
         <<metrics.visible_batches<<"/"<<pbrDraws.size()<<" batches, "<<metrics.submitted_triangles

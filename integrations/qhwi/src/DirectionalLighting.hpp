@@ -4,6 +4,7 @@
 #include <cmath>
 #include "FogVolumes.hpp"
 #include "SkyControls.hpp"
+#include "RayTracingControls.hpp"
 namespace art::qhwi_adapter {
 enum class AmbientOcclusionRequest : unsigned char { Off, Ssao, Gtao };
 inline const char* AmbientOcclusionName(AmbientOcclusionRequest value) {
@@ -16,6 +17,7 @@ inline const char* AmbientOcclusionName(AmbientOcclusionRequest value) {
 struct LightingControls {
     FogControls fog;
     SkyControls sky;
+    RayTracingControls ray;
     bool shadows=true,local_points=true,local_spots=true,clustered=false;
     bool cluster_available=false;
     bool ibl=false,cascades=false,shadow_cache=true,caster_culling=true,cascade_debug=false;

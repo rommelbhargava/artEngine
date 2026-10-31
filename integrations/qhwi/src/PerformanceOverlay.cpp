@@ -188,6 +188,22 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::Checkbox("AO only",&lighting.ao_debug);
         ImGui::TextWrapped("SSAO affects indirect lighting only. GTAO awaits upstream XeGTAO integration.");
     }
+    if(ImGui::CollapsingHeader("Hardware ray tracing",ImGuiTreeNodeFlags_DefaultOpen)) {
+        auto& rt=lighting.ray;
+        ImGui::TextWrapped("%s",rt.status.c_str());
+        ImGui::Text("Surface ray lighting GPU: %.3f ms",rt.lighting_ms);
+        ImGui::BeginDisabled(!rt.available);
+        ImGui::Checkbox("Ray traced sun shadows",&rt.shadows);
+        ImGui::Checkbox("Ray traced GGX reflections",&rt.reflections);
+        ImGui::Checkbox("Ray traced volume shadows",&rt.volume_shadows);
+        ImGui::SliderInt("Reflection ray samples",&rt.reflection_samples,1,8,"%d",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("RT reflection gain",&rt.reflection_gain,0,2,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("RT ray distance",&rt.distance,.01f,20,"%.3f",ImGuiSliderFlags_Logarithmic|ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("RT ray bias",&rt.bias,.000001f,.01f,"%.6f",ImGuiSliderFlags_Logarithmic|ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderInt("Volume ray stride",&rt.volume_stride,1,16,"%d",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::EndDisabled();
+        ImGui::TextWrapped("Shared BLAS/TLAS, alpha-tested foliage and one-bounce Cook-Torrance GGX. Volume stride interpolates sparse visibility samples; 1 is the reference. Editing geometry rebuilds the TLAS after GPU drain. Raster/IBL fallback remains available.");
+    }
     if(ImGui::CollapsingHeader("Fog volumes",ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& fog=lighting.fog;
         ImGui::Checkbox("Fog enabled",&fog.enabled);

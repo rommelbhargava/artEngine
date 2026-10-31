@@ -49,6 +49,11 @@ template<class L,class F> void Fields(L& l,bool& culling,F&& f) {
     V("fog","anisotropy",fog.anisotropy,-.8,.8);V("fog","sun_shadows",fog.sun_shadows,0,1);
     V("fog","shadow_softness",fog.shadow_softness,0,24);V("fog","debug_view",fog.debug_view,0,2);
     V("viewer","frustum_culling",culling,0,1);
+    auto& rt=l.ray;
+    V("ray_tracing","shadows",rt.shadows,0,1);V("ray_tracing","reflections",rt.reflections,0,1);
+    V("ray_tracing","volume_shadows",rt.volume_shadows,0,1);V("ray_tracing","reflection_samples",rt.reflection_samples,1,8);
+    V("ray_tracing","volume_stride",rt.volume_stride,1,16);V("ray_tracing","distance",rt.distance,.01,20);
+    V("ray_tracing","bias",rt.bias,.000001,.01);V("ray_tracing","reflection_gain",rt.reflection_gain,0,2);
 #undef V
 }
 template<class T> void Read(const Json& value,T& out,double lo,double hi) {

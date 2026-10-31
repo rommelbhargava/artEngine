@@ -24,6 +24,9 @@ cbuffer VolumeLighting : register(b4) {
     float4 skyReserved;
 };
 FogBoxData GetBox(uint i) {return boxes[i];}
+#ifdef ART_RAY_QUERY
+#include "ray_query.slang"
+#endif
 float Phase(float cosine,float g) {
     g=clamp(g,-.8,.8);
     return (1-g*g)/(12.5663706144*pow(max(1+g*g-2*g*cosine,1e-4),1.5));
@@ -134,10 +137,27 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
             uint steps=uint(clamp(ceil(scattering.w*(b-a)/totalLength),1,128));
             float ds=(b-a)/steps;
             float stepT=exp(-extinction*ds);
+#ifdef ART_RAY_QUERY
+            bool useRayShadow=skyReserved.x>.5;
+            uint stride=uint(clamp(skyReserved.w,1,16)),blockStart=0,blockEnd=0;
+            float startVisibility=1,endVisibility=1;
+            if(useRayShadow&&debug!=2&&scattering.y>0)
+                endVisibility=RayVisibility(cameraPositionAndAspect.xyz+ray*(a+.5*ds),sunDirectionIntensity.xyz,skyReserved.y,skyReserved.z,uint(fogExtra.w));
+#endif
             for(uint step=0;step<steps;++step) {
                 float distance=a+(float(step)+.5)*ds;
                 float3 world=cameraPositionAndAspect.xyz+ray*distance;
-                float visibility=scattering.y>0?SunVisibility(world,distance*viewRay.z):1;
+                float visibility=1;
+#ifdef ART_RAY_QUERY
+                if(useRayShadow&&debug!=2&&scattering.y>0) {
+                    if(step%stride==0) {
+                        startVisibility=endVisibility;blockStart=step;blockEnd=min(step+stride,steps-1);
+                        endVisibility=blockEnd>step?RayVisibility(cameraPositionAndAspect.xyz+ray*(a+(float(blockEnd)+.5)*ds),sunDirectionIntensity.xyz,skyReserved.y,skyReserved.z,uint(fogExtra.w)):startVisibility;
+                    }
+                    visibility=lerp(startVisibility,endVisibility,float(step-blockStart)/max(1.f,float(blockEnd-blockStart)));
+                } else
+#endif
+                visibility=scattering.y>0&&debug!=2?SunVisibility(world,distance*viewRay.z):1;
                 float light=max(scattering.x,0)+sunDirectionIntensity.w*max(scattering.y,0)*phase*visibility;
                 source+=transmittance*(1-stepT)*(weightedColor/extinction)*light;
                 transmittance*=stepT;

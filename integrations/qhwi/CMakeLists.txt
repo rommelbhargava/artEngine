@@ -101,7 +101,7 @@ foreach(sdk_library IN ITEMS windowscodecs ole32)
     add_library(art_windows_${sdk_library} UNKNOWN IMPORTED GLOBAL)
     set_target_properties(art_windows_${sdk_library} PROPERTIES IMPORTED_LOCATION "${sdk_library}.lib")
 endforeach()
-add_library(art_qhwi_adapter STATIC src/QhwiAdapter.cpp src/ImageDecode.cpp src/SceneSettings.cpp)
+add_library(art_qhwi_adapter STATIC src/QhwiAdapter.cpp src/ImageDecode.cpp src/SceneSettings.cpp src/RayTracing.cpp)
 target_include_directories(art_qhwi_adapter PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(art_qhwi_adapter PUBLIC cxx_std_20)
 target_link_libraries(art_qhwi_adapter PUBLIC art_core art_rhi PRIVATE qhwi art_windows_windowscodecs art_windows_ole32)
@@ -215,6 +215,20 @@ foreach(stage IN ITEMS vs ps)
 endforeach()
 add_custom_target(art_qhwi_fog_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/fog_vs.dxil" "${ART_QHWI_SHADER_DIR}/fog_ps.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_fog_shaders)
+foreach(shader IN ITEMS ray_lighting clear_ray_lighting)
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/${shader}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${shader}.slang"
+            -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/${shader}.dxil"
+        DEPENDS shaders/${shader}.slang shaders/ray_query.slang)
+endforeach()
+add_custom_target(art_qhwi_ray_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ray_lighting.dxil" "${ART_QHWI_SHADER_DIR}/clear_ray_lighting.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_ray_shaders)
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fog.slang"
+        -DART_RAY_QUERY=1 -target dxil -profile sm_6_6 -entry fragmentMain -stage pixel -o "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil"
+    DEPENDS shaders/fog.slang shaders/sky.slang shaders/ray_query.slang)
+add_custom_target(art_qhwi_ray_fog_shader DEPENDS "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_ray_fog_shader)
 add_executable(art_scene_settings_check EXCLUDE_FROM_ALL ../../tests/scene_settings_check.cpp)
 target_include_directories(art_scene_settings_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(art_scene_settings_check PRIVATE art_qhwi_adapter qhwi)

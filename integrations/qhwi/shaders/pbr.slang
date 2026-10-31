@@ -14,6 +14,7 @@ Texture2D<float4> environmentDiffuse : register(t10);
 Texture2D<float4> environmentSpecular : register(t11);
 Texture2D<float4> environmentBrdf : register(t12);
 Texture2D<float> screenOcclusion : register(t13);
+Texture2D<float4> rayLightingResult : register(t14);
 float3 ToWorld(float3 v) {return cameraRight.xyz*v.x+cameraUp.xyz*v.y+cameraForward.xyz*v.z;}
 float2 EnvironmentUv(float3 d) {
     const float c=cos(environmentSettings.y),s=sin(environmentSettings.y);
@@ -37,7 +38,7 @@ float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughn
     const float2 halfTexel=0.5/float2(bw,bh);
     const float2 uv=clamp(float2(nv,roughness),halfTexel,1-halfTexel);
     const float2 ab=environmentBrdf.SampleLevel(materialSampler,uv,0).rg;
-    return (diffuse+prefiltered*(f0*ab.x+ab.y))*ao*environmentSettings.x;
+    return (diffuse+(raySettings.y>.5&&materialEmissiveAndMode.w<1.5?float3(0):prefiltered*(f0*ab.x+ab.y)))*ao*environmentSettings.x;
 }
 float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness) {
     const float3 sum=v+l;
@@ -100,6 +101,11 @@ float CascadeSample(uint cascade,float3 world,float nl) {
 }
 float ShadowVisibility(float3 viewPosition,float nl) {
     if(shadowSettings.x<.5)return 1;
+    if(raySettings.x>.5&&materialEmissiveAndMode.w<1.5) {
+        float2 xy=float2(viewPosition.x/(.75*cameraPositionAndAspect.w*viewPosition.z),-viewPosition.y/(.75*viewPosition.z))*.5+.5;
+        int2 pixel=clamp(int2(xy*clusterViewport.xy),int2(0),int2(clusterViewport.xy)-1);
+        return rayLightingResult.Load(int3(pixel,0)).a;
+    }
     const float3 world=ToWorld(viewPosition)+cameraPositionAndAspect.xyz;
     if(cascadeSettings.x<.5)return CascadeSample(0,world,nl);
     const float depth=viewPosition.z;
@@ -186,6 +192,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
         radiance+=DirectBrdf(n,v,direction,base.rgb,metallic,roughness)*light.colorIntensity.rgb*
             (light.colorIntensity.w*attenuation*localSettings.w);
     }
+    if(raySettings.y>.5&&materialEmissiveAndMode.w<1.5)radiance+=rayLightingResult.Load(int3(int2(input.position.xy),0)).rgb*ao*raySettings.z;
     radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*materialEmissiveAndMode.xyz;
     if(input.selected!=0) {
         const float rim=pow(1-saturate(dot(n,v)),3);

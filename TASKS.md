@@ -6,9 +6,13 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
-## Current focus - FOG-001 (user-requested priority)
+## Current focus - FOG-001 complete; resume REN-003
 
-Status: In Progress. Preserve placeable fog boxes, implement ray-marched sun scattering using cascaded shadows, and verify depth clipping, overlaps, camera motion and resize. Placement foundation is validated; sun scattering is next. See docs/fog-volumes.md. Resume REN-003 upstream XeGTAO after this task. Broader milestone gates remain open.
+FOG-001 | M4 | P1 | Done | Depends on shared linear depth and LIGHT-004 atlas. Placeable cubes, ray-marched sun single scattering, phase controls and cascade-shadow sampling are implemented. Seventeen real-device fixtures, physical image references, resize and Downtown camera-rotation regression pass. See docs/fog-volumes.md. Checkpoints: 116ab4a (placement), 71e4e35 (sun scattering).
+
+Acceptance: add/move/resize/delete up to three boxes; depth-clipped fog and camera-inside behavior; sun-occluded shafts; neutral disabled/zero-density output; fenced per-frame data; focused checks and validation evidence. Session persistence, full HDR composition, local-light scattering and froxel optimization are separate scope. Broader milestone gates remain open.
+
+Next: REN-003 upstream XeGTAO, retaining the verified SSAO path.
 
 ## Active delivery order (agreed 2026-10-18)
 
@@ -100,7 +104,7 @@ Implementation builds in the supported configuration; focused behavioral and arc
 | [LIGHT-005](#light-005) | M4 | P2 | Done | LIGHT-001, LIGHT-002 | renderer | LTC area lights |
 | [LIGHT-006](#light-006) | M7 | P2 | Backlog | LIGHT-003, LIGHT-004, STREAM-001 | renderer | Dynamic diffuse GI evaluation |
 | [LIGHT-007](#light-007) | M8 | P2 | Backlog | LIGHT-002, LIGHT-006 | renderer | Optional stochastic ray-traced lighting evaluation |
-| [REN-003](#ren-003) | M4 | P0 | Backlog | REN-001 | renderer | Add selectable AO implementations |
+| [REN-003](#ren-003) | M4 | P0 | In Progress | REN-001 | renderer | Add selectable AO implementations |
 | [CMD-001](#cmd-001) | M5 | P0 | Done | SCENE-001 | engine-command | Implement validated command layer |
 | [RUNTIME-001](#runtime-001) | M5 | P0 | Backlog | TG-003, REN-002, REN-003, CMD-001 | engine-runtime | Compose runtime and command safe points |
 | [CLI-001](#cli-001) | M5 | P0 | Backlog | RUNTIME-001, IMPORT-001 | cli | Expose CLI commands and inspection |
@@ -569,7 +573,7 @@ Evidence: World-space directional sun, a scene-fit 2048 D32 shadow pass with alp
 
 **Add selectable AO implementations**
 
-Milestone: M4 · Priority: P0 · Status: Backlog · Owner: renderer · Assignee: Unassigned.
+Milestone: M4 · Priority: P0 · Status: In Progress · Owner: renderer · Assignee: Unassigned.
 
 Dependencies: REN-001.
 

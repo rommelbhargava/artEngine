@@ -93,6 +93,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-DowntownWe
 disabled boxes are neutral. For a normal shaded scene ensure `ART_AO_DEBUG=0`.
 `ART_FOG_COUNT=1..3` seeds coincident boxes for reproducible overlap tests.
 
+For a self-contained roof-slit demonstration, with one editable fog box already
+placed, run from the repository root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-FogDemo.ps1
+```
+
+It generates the small glTF fixture locally and runs indefinitely. Toggle
+**Volumetric sun shadows** to compare shafts with uniform haze. Use RMB/WASD
+to inspect the box from different positions; edits use the same placement UI.
+This fixture is a visibility test, not a production art scene.
+
 ## Foundation validation
 
 W7800 / QHWI D3D12 Release: all nine real-device fixtures exited cleanly with
@@ -126,3 +138,11 @@ versus 4.2244 at 16 steps. The roof-slit capture was visually inspected: a
 diagonal light shaft becomes uniform haze when only volumetric shadows are off.
 Graphics validation was enabled; all fixture runs exited cleanly. Resize and
 unsupported-depth fallback are included. Output: `out/captures/fog-validation`.
+
+Downtown regression with graphics validation enabled: 1280x720, 138 frames over
+15.044 seconds, final yaw 18.8174 radians, SSAO and three seeded boxes enabled,
+64 march steps and cascaded sun shadows. It exited zero with complete shared
+lighting teardown and no reported graphics validation warnings/errors. The
+validation run averaged 9.17 FPS; this is a correctness check with expensive
+city shadow redraw and CPU validation, not a performance claim. Further fog
+optimization (froxel/half-resolution lighting and filtering) remains separate.

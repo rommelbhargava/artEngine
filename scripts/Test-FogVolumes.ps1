@@ -59,6 +59,9 @@ try {
     Run-Fixture 'rays-reference' $rays
     $rays.ART_FOG_STEPS='16'
     Run-Fixture 'rays-low' $rays
+    $rays.ART_FOG_STEPS='64'; $rays.ART_VIEWER_RESIZE_TEST='1'
+    Run-Fixture 'rays-resize' $rays
+    $rays.Remove('ART_VIEWER_RESIZE_TEST')
     $rays.ART_FOG_STEPS='64'; $rays.ART_FOG_SUN_GAIN='0'; $rays.ART_FOG_AMBIENT='0'
     Run-Fixture 'rays-absorbing' $rays
     & $Python (Join-Path $repo 'tests\fog_capture_check.py') $captures

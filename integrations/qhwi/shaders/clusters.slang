@@ -10,6 +10,7 @@ cbuffer ClusterSettings : register(b3) {
     float4 cascadeRows[9]; // cascades 1..3; cascade 0 uses b1
     float4 cascadeSplits;
     float4 cascadeSettings; // count (0 legacy), blend fraction, debug, camera near
+    float4 shadowSettings; // enable, bias, ambient, texel size
 };
 uint ClusterIndex(uint3 cell) {
     return (cell.z*uint(clusterShape.y)+cell.y)*uint(clusterShape.x)+cell.x;

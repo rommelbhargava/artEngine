@@ -27,7 +27,8 @@ int main() {
     check(!BuildClusteredLightingPlan(true,{0,1,1,1}));
     // The scene loads the hardware depth produced by the prepass.
     const auto depthPlan=BuildClusteredLightingPlan(true,{},true,true);check(bool(depthPlan));
-    check(depthPlan.Value().passes.size()==4);
+    check(depthPlan.Value().passes.size()==5);
+    const auto& aoPass=depthPlan.Value().passes[3];check(aoPass.name=="Ambient occlusion");
     const auto& prepass=depthPlan.Value().passes[2];const auto& colorPass=depthPlan.Value().passes.back();
     check(prepass.name=="Depth prepass");
     check(std::find(colorPass.dependencies.begin(),colorPass.dependencies.end(),prepass.id)!=colorPass.dependencies.end());
@@ -35,6 +36,11 @@ int main() {
     check(depth!=depthPlan.Value().resources.end());
     const auto linear=std::find_if(depthPlan.Value().resources.begin(),depthPlan.Value().resources.end(),[](const auto& r){return r.name=="scene-linear-depth";});
     check(linear!=depthPlan.Value().resources.end());
+    check(std::find(aoPass.dependencies.begin(),aoPass.dependencies.end(),prepass.id)!=aoPass.dependencies.end());
+    const auto ao=std::find_if(depthPlan.Value().resources.begin(),depthPlan.Value().resources.end(),[](const auto& r){return r.name=="ambient-occlusion";});
+    check(ao!=depthPlan.Value().resources.end());
+    check(std::any_of(aoPass.uses.begin(),aoPass.uses.end(),[&](const auto& u){return u.resource==ao->id&&u.access==art::render_graph::Access::Write&&u.state==art::rhi::ResourceState::ShaderWrite;}));
+    check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==ao->id&&u.access==art::render_graph::Access::Read&&u.state==art::rhi::ResourceState::ShaderRead;}));
     check(std::any_of(prepass.uses.begin(),prepass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.state==art::rhi::ResourceState::ColorAttachment&&u.access==art::render_graph::Access::Write;}));
     check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==linear->id&&u.state==art::rhi::ResourceState::ShaderRead&&u.access==art::render_graph::Access::Read;}));
     check(std::any_of(colorPass.uses.begin(),colorPass.uses.end(),[&](const auto& u){return u.resource==depth->id&&u.access==art::render_graph::Access::Read;}));

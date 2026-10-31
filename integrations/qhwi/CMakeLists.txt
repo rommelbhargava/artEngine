@@ -192,3 +192,9 @@ add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/cluster_assignment.dxil"
     DEPENDS shaders/cluster_assignment.slang shaders/clusters.slang shaders/camera.slang)
 add_custom_target(art_qhwi_cluster_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/cluster_assignment.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_cluster_shaders)
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/ssao.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ssao.slang"
+        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/ssao.dxil"
+    DEPENDS shaders/ssao.slang)
+add_custom_target(art_qhwi_ssao_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ssao.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_ssao_shaders)

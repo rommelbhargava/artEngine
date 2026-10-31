@@ -148,10 +148,14 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     }
     if(ImGui::CollapsingHeader("Ambient occlusion")) {
         int mode=static_cast<int>(lighting.ambient_occlusion);
-        const char* choices[]{"Off","SSAO","GTAO"};
-        if(ImGui::Combo("Requested method",&mode,choices,3))lighting.ambient_occlusion=static_cast<AmbientOcclusionRequest>(mode);
+        const char* choices[]{"Off","SSAO"};
+        if(ImGui::Combo("AO method",&mode,choices,2))lighting.ambient_occlusion=static_cast<AmbientOcclusionRequest>(mode);
         ImGui::Text("Sampled scene depth: %s",lighting.sampled_depth_available?"available":"unsupported");
-        ImGui::TextWrapped("The viewer now retains compatible depth. The upcoming depth prepass and Slang screen-space pass will make SSAO/GTAO affect indirect lighting.");
+        ImGui::SliderFloat("AO radius",&lighting.ao_radius,.0001f,.5f,"%.4f",ImGuiSliderFlags_Logarithmic);
+        ImGui::SliderFloat("AO strength",&lighting.ao_strength,0,4);
+        ImGui::SliderFloat("AO bias",&lighting.ao_bias,.00001f,.01f,"%.5f",ImGuiSliderFlags_Logarithmic);
+        ImGui::Checkbox("AO only",&lighting.ao_debug);
+        ImGui::TextWrapped("SSAO affects indirect lighting only. GTAO awaits upstream XeGTAO integration.");
     }
     if(ImGui::CollapsingHeader("Camera controls")) {
         ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");

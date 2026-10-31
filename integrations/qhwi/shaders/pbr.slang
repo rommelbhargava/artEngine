@@ -13,6 +13,7 @@ StructuredBuffer<uint> clusterLists : register(t9);
 Texture2D<float4> environmentDiffuse : register(t10);
 Texture2D<float4> environmentSpecular : register(t11);
 Texture2D<float4> environmentBrdf : register(t12);
+Texture2D<float> screenOcclusion : register(t13);
 float3 ToWorld(float3 v) {return cameraRight.xyz*v.x+cameraUp.xyz*v.y+cameraForward.xyz*v.z;}
 float2 EnvironmentUv(float3 d) {
     const float c=cos(environmentSettings.y),s=sin(environmentSettings.y);
@@ -121,6 +122,8 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     if (materialEmissiveAndMode.w > 0.5 && materialEmissiveAndMode.w < 1.5) clip(base.a-materialCutoff.x);
     // Prepass uses the same shader interface and alpha clipping as the scene.
     if(materialCutoff.z<0) return float4(input.viewPosition.z,0,0,1);
+    float screenAo=screenOcclusion.Load(int3(int2(input.position.xy),0));
+    if(materialCutoff.z>1.5)return float4(screenAo.xxx,1);
     if(materialCutoff.z>0.5)
         return float4(EncodeSrgb(base.r),EncodeSrgb(base.g),EncodeSrgb(base.b),materialEmissiveAndMode.w>1.5?base.a:1);
     float4 mr = metalRoughMap.Sample(materialSampler,input.uv);
@@ -144,6 +147,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float3 l=normalize(ToView(sunDirectionAndIntensity.xyz));
     float nl=saturate(dot(n,l));
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
+    ao*=screenAo;
     // Material AO affects indirect light only; no screen-space/GI occlusion yet.
     float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
         +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao)

@@ -24,10 +24,11 @@ struct LightingControls {
     std::size_t area_count=0;
     float local_gain=1;
     float azimuth=35, elevation=55, intensity=3, ambient=0.08f, bias=0.001f;
-    // The adapter retains a sampled depth target whenever the device supports
-    // it. The screen-space pass will consume this request in a later slice.
+    // Shared AO output is neutral white when Off or when depth is unavailable.
     AmbientOcclusionRequest ambient_occlusion=AmbientOcclusionRequest::Off;
     bool sampled_depth_available=false;
+    float ao_radius=.03f,ao_strength=1.f,ao_bias=.0002f;
+    bool ao_debug=false;
 };
 using LightVector=std::array<float,3>;
 inline float LightDot(LightVector a,LightVector b) {return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}

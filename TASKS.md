@@ -6,9 +6,9 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
-## Current focus - SKY-001 (user-requested priority)
+## Current focus - SKY-001 complete; resume REN-003
 
-SKY-001 | M4 | P1 | In Progress | Depends on shared depth, directional sun and FOG-001 composition. Atmospheric Rayleigh/Mie scattering, sun disk, world-space ray-marched self-shadowed clouds, live controls and reversible imported-sky replacement are implemented. Twenty-one sky GPU fixtures, seventeen fog regressions and fourteen focused checks pass. Downtown validation is pending. See docs/volumetric-sky.md.
+SKY-001 | M4 | P1 | Done | Depends on shared depth, directional sun and FOG-001 composition. Atmospheric Rayleigh/Mie scattering, sun disk, world-space ray-marched self-shadowed clouds, live controls and reversible imported-sky replacement are implemented. Twenty-one sky GPU fixtures, seventeen fog regressions and fourteen focused checks pass. Downtown with clouds, SSAO and local fog passed more than two full camera turns with graphics validation; two imported sky batches were replaced. Sun-driven sky/cloud controls, neutral outputs, world-locked wind, depth clipping, imported-sky restoration, resize and regression criteria pass. Sky-to-IBL integration, terrain cloud shadows and production optimization remain separate scope. See docs/volumetric-sky.md.
 
 ## Current focus - FOG-001 complete; resume REN-003
 

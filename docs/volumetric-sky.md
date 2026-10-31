@@ -107,3 +107,11 @@ fixtures and their physical/image references still pass with sky disabled.
 The demo launcher was smoke-tested at 960x540; clear, cloudy and sun-facing
 captures were visually inspected. These checks establish the bounded feature,
 not visual parity with a production weather renderer or a general FPS target.
+
+Downtown with sky replacement, clouds, SSAO, local fog and graphics validation:
+two imported sky batches were recognized; 100 frames completed over 12.18
+seconds at 1280x720, final yaw 13.8391 radians (more than two full turns), clean
+exit, complete shared-lighting teardown, and no reported graphics validation
+warnings/errors. The combined city capture was visually inspected. The 8.21 FPS
+validation run includes expensive city shadow redraw and CPU validation; it is
+not a performance target or an isolated sky cost measurement.

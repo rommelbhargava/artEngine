@@ -14,7 +14,7 @@ The render graph exposes `scene-linear-depth`: ColorAttachment write in the
 prepass followed by ShaderRead. Background clears to the far distance (20).
 Texture recreation follows the same resize fence drain as D32. No material
 descriptor samples this target while it is bound for writing. This prepares AO
-input; no AO filter is enabled by this change.
+input. The shared SSAO consumer is described in [ambient-occlusion.md](ambient-occlusion.md).
 
 Set `ART_DEPTH_READBACK_TEST=1` for a one-shot GPU readback on frame 5. After
 fence drain it checks every pixel for finite positive Z, rejects values beyond

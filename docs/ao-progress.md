@@ -9,7 +9,9 @@ Implementation order:
    yaw 16.6997 radians, shadows enabled, zero invalid depth pixels. Sponza GPU
    validation: two resizes, zero invalid depth pixels and no D3D12 errors after
    restoring the readback copy's ShaderRead state. Seven focused checks pass.
-2. Add one shared AO output and explicit Off/SSAO routing with a debug view.
+2. Done: shared AO output and explicit Off/SSAO routing, live radius/strength/bias
+   controls, AO-only debug view, and GPU Off/SSAO/Off validation. See
+   [ambient-occlusion.md](ambient-occlusion.md) for evidence and limitations.
 3. Integrate upstream XeGTAO, retaining its license and pinning its revision.
 4. Verify view-space reconstruction, camera motion, resizing, and mode switching.
    Close REN-003 only after visual checks pass.

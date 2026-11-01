@@ -97,11 +97,13 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     ImGui::Text("CPU record:       %7.3f ms",m.record_ms);
     ImGui::Text("CPU fence wait:   %7.3f ms",m.fence_ms);
     ImGui::Text("CPU present call: %7.3f ms",m.present_ms);
-    if(m.gpu_ready)ImGui::Text("GPU render:       %7.3f ms",m.gpu_ms);
-    else ImGui::TextUnformatted("GPU render: waiting for timestamp sample");
+    if(m.gpu_ready)ImGui::Text("GPU whole frame:       %7.3f ms",m.gpu_ms);
+    else ImGui::TextUnformatted("GPU whole frame: waiting for timestamp sample");
     ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
     ImGui::Text("GPU cluster assignment: %.3f ms",m.cluster_ms);
     ImGui::Text("GPU scene + overlay: %.3f ms",m.scene_ms);
+    ImGui::Text("GPU depth / AO: %.3f / %.3f ms",m.depth_ms,m.ao_ms);
+    ImGui::Text("GPU fog + sky + UI: %.3f ms",m.composition_ms);
     ImGui::TextWrapped("GPU timestamps: clusters + shadows + scene + overlay, up to two frames delayed.");
     ImGui::Separator();
     ImGui::Checkbox("Frustum culling",&frustumCulling);

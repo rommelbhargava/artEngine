@@ -1,9 +1,19 @@
 """Image assertions on real GPU results; no renderer-generated reference images."""
 from pathlib import Path
+import re
 import sys
 
 
 def main(root):
+    for log in root.glob('*.log'):
+        raw = log.read_bytes()
+        text = raw.decode('utf-16' if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+        times = {name: float(ms) for name, ms in re.findall(r'GPU task average: (\w+)=([\d.eE+-]+)ms', text)}
+        if not times:
+            continue  # Old captures from another build are not timer evidence.
+        assert times['whole_frame'] > 0, ('Invalid frame timer', log)
+        children = sum(times.get(name, 0) for name in ('depth', 'ao', 'fog_sky_ui', 'cluster', 'shadow', 'ray', 'pbr'))
+        assert children <= times['whole_frame'] * 1.02 + .02, ('GPU scopes overlap or omit frame work', log, times)
     def read(name):
         with (root/(name+'.ppm')).open('rb') as stream:
             assert stream.readline().strip() == b'P6'

@@ -3667,7 +3667,9 @@ void qhwi::D3dCommandList::beginTimerQuery(TimerQuery* timerQuery)
     QHWI_ASSERT_MSG(m_inTransferPass == false, "Cannot set a barrier inside a compute pass");
     QHWI_ASSERT_MSG(m_inAccelerationStructurePass == false, "Cannot set a barrier inside an acceleration structure pass");
 
-    m_scheduledTimerQuery = timerQuery;
+    // artEngine: explicit scopes may span several native passes and nest.
+    auto* heap = m_device->getTimerQueryHeap();
+    m_commandList->EndQuery(heap->get(), D3D12_QUERY_TYPE_TIMESTAMP, timerQuery->beginQueryIndex);
 
     timerQuery->timerState = TimerState::eStarted;
     markResourceAsUsed(timerQuery);
@@ -3682,7 +3684,8 @@ void qhwi::D3dCommandList::endTimerQuery(TimerQuery* timerQuery)
     QHWI_ASSERT_MSG(m_inTransferPass == false, "Cannot end a timer inside a transfer pass");
     QHWI_ASSERT_MSG(m_inAccelerationStructurePass == false, "Cannot end a timer inside an acceleration structure pass");
 
-    m_scheduledTimerQuery = nullptr;
+    auto* heap = m_device->getTimerQueryHeap();
+    m_commandList->EndQuery(heap->get(), D3D12_QUERY_TYPE_TIMESTAMP, timerQuery->endQueryIndex);
 
     timerQuery->timerState = TimerState::eStopped;
     markResourceAsUsed(timerQuery);

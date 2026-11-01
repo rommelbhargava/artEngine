@@ -846,6 +846,13 @@ bool RunGeometry(std::span<const float> positions,
         ~CpuTaskTimer(){total+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();}
     };
     auto previousTick = std::chrono::steady_clock::now();
+    // Fence-protected, nested explicit GPU scopes: frame, depth, AO, composition.
+    std::array<std::array<qre::RefCountPtr<qhwi::TimerQuery>,4>,2> taskQueries;
+    std::array<std::array<bool,4>,2> taskSubmitted{};
+    std::array<double,8> taskGpuSum{};
+    std::array<unsigned,8> taskGpuCount{};
+    std::array<float,4> taskGpuLast{};
+    for(auto& slot:taskQueries)for(auto& q:slot)q=device->createTimerQuery();
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> gpuQueries;
     std::array<bool,2> querySubmitted{},shadowSubmitted{};
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> clusterQueries;
@@ -1082,6 +1089,15 @@ bool RunGeometry(std::span<const float> positions,
                 memorySession.backend.SlotWaitSucceeded(frameSlot);
             }
             metrics.fence_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-fenceStart).count();
+            for(unsigned i=0;i<4;++i) {
+                float seconds=0;
+                taskGpuLast[i]=0;
+                if(taskQueries[frameSlot][i]&&taskSubmitted[frameSlot][i]&&
+                    device->getTimerQueryTimeInSec(taskQueries[frameSlot][i].Get(),queue.Get(),false,seconds)) {
+                    taskGpuLast[i]=seconds*1000;taskGpuSum[i]+=seconds*1000;++taskGpuCount[i];
+                }
+                taskSubmitted[frameSlot][i]=false;
+            }
             if(gpuQueries[frameSlot] && querySubmitted[frameSlot]) {
                 float seconds=0;
                 if(device->getTimerQueryTimeInSec(gpuQueries[frameSlot].Get(),queue.Get(),false,seconds)) {
@@ -1100,7 +1116,14 @@ bool RunGeometry(std::span<const float> positions,
                 float seconds=0;
                 if(device->getTimerQueryTimeInSec(rayQueries[frameSlot].Get(),queue.Get(),false,seconds))lighting.ray.lighting_ms=seconds*1000;
             } else lighting.ray.lighting_ms=0;
-            metrics.gpu_ms=metrics.scene_ms+metrics.shadow_ms+metrics.cluster_ms+lighting.ray.lighting_ms;
+            metrics.gpu_ms=taskGpuLast[0];
+            if(taskGpuLast[0]>0) {
+                const float other[]{metrics.cluster_ms,metrics.shadow_ms,lighting.ray.lighting_ms,std::max(0.f,metrics.scene_ms-taskGpuLast[3])};
+                for(unsigned i=0;i<4;++i){taskGpuSum[4+i]+=other[i];++taskGpuCount[4+i];}
+            }
+#ifdef ART_VIEWER_UI
+            metrics.depth_ms=taskGpuLast[1];metrics.ao_ms=taskGpuLast[2];metrics.composition_ms=taskGpuLast[3];
+#endif
             // Retire completed queue references every frame. Reuse this slot's
             // allocator only after its fence and timestamp reads have completed.
             queue->reclaimResources();
@@ -1167,11 +1190,15 @@ bool RunGeometry(std::span<const float> positions,
                 frameLists[frameSlot] = device->createCommandList(queue.Get(),
                     {.name = "viewer_frame", .supportsAutomaticBarriers = true});
             auto& frameCommandList=frameLists[frameSlot];
+            const auto beginGpuTask=[&](unsigned i){auto& q=taskQueries[frameSlot][i];if(q){frameCommandList->resetTimerQueryPool(q.Get());frameCommandList->beginTimerQuery(q.Get());}};
+            const auto endGpuTask=[&](unsigned i){auto& q=taskQueries[frameSlot][i];if(q){frameCommandList->endTimerQuery(q.Get());frameCommandList->resolveTimerQueryData(q.Get());taskSubmitted[frameSlot][i]=true;}};
+
             if (!frameCommandList) {
                 DestroyWindow(window);
                 return false;
             }
             frameCommandList->begin();
+            beginGpuTask(0);
             if(casterMoved){frameCommandList->beginTransferPass();frameCommandList->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());frameCommandList->endTransferPass();frameCommandList->setState(instanceBuffer.Get(),qhwi::BufferState_VertexShader_StorageRead);}
             if(pbr&&!visibleIds.empty()) {
                 frameCommandList->beginTransferPass();
@@ -1327,6 +1354,7 @@ bool RunGeometry(std::span<const float> positions,
                 CpuTaskTimer taskTimer{cpuTaskMs[3]};
             if(depthRecorded||!depthPrepassActive)return;
             depthRecorded=true;
+            beginGpuTask(1);
             if(pbr) {
                 // Keep each deferred render pass below QHWI's 4 MiB encoder budget.
                 // Downtown West has thousands of material draws, so a single
@@ -1359,12 +1387,14 @@ bool RunGeometry(std::span<const float> positions,
                     firstPass=false;
                 }
             }
+            endGpuTask(1);
             };
             bool aoRecorded=false;
             const auto renderAo=[&]() {
                 CpuTaskTimer taskTimer{cpuTaskMs[4]};
                 if(!pbr||aoRecorded)return;
                 aoRecorded=true;
+                beginGpuTask(2);
                 frameCommandList->setState(linearDepth.Get(),qhwi::TextureState_ComputeShader_Sample);
                 frameCommandList->setState(aoTexture.Get(),qhwi::TextureState_ComputeShader_StorageWrite);
                 const std::array<float,8> settings{float(pendingWidth),float(pendingHeight),lighting.ao_radius,lighting.ao_strength,
@@ -1376,6 +1406,7 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->dispatch((pendingWidth+7)/8,(pendingHeight+7)/8,1,8,8,1);
                 frameCommandList->endComputePass();
                 frameCommandList->setState(aoTexture.Get(),qhwi::TextureState_PixelShader_Sample);
+                endGpuTask(2);
             };
             bool fogUploadFailed=false;
             const auto renderRayLighting=[&]() {
@@ -1478,6 +1509,7 @@ bool RunGeometry(std::span<const float> positions,
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
             frameCommandList->endRenderPass();
+            beginGpuTask(3);
             // Native composition subpass of the renderer's scene pass. Linear
             // depth is a declared scene read; UI is drawn after the fog.
             frameAttachment.loadOp=qhwi::AttachmentLoadOp::eLoad;
@@ -1531,6 +1563,7 @@ bool RunGeometry(std::span<const float> positions,
 #endif
             frameCommandList->endRenderPass();
             }
+            endGpuTask(3);
             if(gpuQueries[frameSlot]) {
                 frameCommandList->endTimerQuery(gpuQueries[frameSlot].Get());
                 frameCommandList->resolveTimerQueryData(gpuQueries[frameSlot].Get());
@@ -1608,6 +1641,7 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->endTransferPass();
             }
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
+            endGpuTask(0);
             frameCommandList->end();
             metrics.record_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-recordStart).count();
             cpuTaskMs[7]+=metrics.record_ms;
@@ -1743,6 +1777,8 @@ bool RunGeometry(std::span<const float> positions,
     std::cout << "Performance metrics: record=" << metrics.record_ms << "ms, fence=" << metrics.fence_ms
         << "ms, present=" << metrics.present_ms << "ms, GPU=" << metrics.gpu_ms << "ms, shadow=" << metrics.shadow_ms << "ms, GPU timestamp valid=" << metrics.gpu_ready << "\n";
     const float measuredSeconds=std::chrono::duration<float>(std::chrono::steady_clock::now()-measurementStart).count();
+    const char* gpuTaskNames[]{"whole_frame", "depth", "ao", "fog_sky_ui", "cluster", "shadow", "ray", "pbr"};
+    for(unsigned i=0;i<8;++i)std::cout<<"GPU task average: "<<gpuTaskNames[i]<<"="<<taskGpuSum[i]/std::max(1u,taskGpuCount[i])<<"ms samples="<<taskGpuCount[i]<<"\n";
     const char* taskNames[]{"cluster", "caster_selection", "shadow_record", "depth_record", "ao_record", "ray_record", "pbr_fog_ui_record", "total_record"};
     for(unsigned i=0;i<cpuTaskMs.size();++i)
         std::cout<<"CPU task average: "<<taskNames[i]<<"="<<cpuTaskMs[i]/std::max<std::uint64_t>(1,measuredFrames)<<"ms\n";

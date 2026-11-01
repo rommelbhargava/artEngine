@@ -30,8 +30,24 @@ bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* que
     io.BackendRendererName="artEngine QHWI";
     io.BackendFlags|=ImGuiBackendFlags_RendererHasVtxOffset;
     dpi_=ImGui_ImplWin32_GetDpiScaleForHwnd(window);
-    ImGui::StyleColorsDark();ImGui::GetStyle().ScaleAllSizes(dpi_);
-    ImFontConfig config; config.SizePixels=18*dpi_;io.Fonts->AddFontDefault(&config);
+    ImGui::StyleColorsDark();
+    auto& style=ImGui::GetStyle();
+    style.WindowRounding=10;style.FrameRounding=5;style.GrabRounding=5;style.TabRounding=5;
+    style.WindowPadding=ImVec2(16,14);style.FramePadding=ImVec2(8,5);style.ItemSpacing=ImVec2(8,10);
+    style.Colors[ImGuiCol_WindowBg]=ImVec4(.07f,.085f,.11f,1);
+    style.Colors[ImGuiCol_Header]=ImVec4(.12f,.22f,.26f,1);
+    style.Colors[ImGuiCol_HeaderHovered]=ImVec4(.16f,.34f,.36f,1);
+    style.Colors[ImGuiCol_Button]=ImVec4(.12f,.29f,.31f,1);
+    style.Colors[ImGuiCol_ButtonHovered]=ImVec4(.17f,.42f,.43f,1);
+    style.Colors[ImGuiCol_CheckMark]=ImVec4(.3f,.85f,.8f,1);
+    style.Colors[ImGuiCol_SliderGrab]=ImVec4(.3f,.7f,.67f,1);
+    style.ScaleAllSizes(dpi_);
+    ImFontConfig config;config.SizePixels=16*dpi_;
+    char windowsPath[MAX_PATH]{};
+    GetWindowsDirectoryA(windowsPath,MAX_PATH);
+    const std::string fontPath=std::string(windowsPath)+"\\Fonts\\segoeui.ttf";
+    if(!std::ifstream(fontPath).good()||!io.Fonts->AddFontFromFileTTF(fontPath.c_str(),config.SizePixels,&config))
+        io.Fonts->AddFontDefault(&config);
     if(!ImGui_ImplWin32_Init(window))return false;
     initialized_=true;
     unsigned char* pixels=nullptr;int width=0,height=0;
@@ -76,11 +92,39 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     else io.ConfigFlags&=~ImGuiConfigFlags_NoMouseCursorChange;
     ImGui_ImplWin32_NewFrame();ImGui::NewFrame();
     if(!freeze_) {history_[cursor_]=m.frame_ms;cursor_=(cursor_+1)%history_.size();}
-    ImGui::SetNextWindowPos(ImVec2(18*dpi_,18*dpi_),ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(520*dpi_,0),ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowBgAlpha(0.94f);
-    ImGui::Begin("artEngine | Performance");
-    if(ImGui::CollapsingHeader("Scene settings",ImGuiTreeNodeFlags_DefaultOpen)) {
+    if(ImGui::IsKeyPressed(ImGuiKey_F1,false)&&!io.WantTextInput)panel_visible_=!panel_visible_;
+    if(panel_visible_) {
+        const float width=std::min(440*dpi_,std::max(280.f,io.DisplaySize.x-24*dpi_));
+        ImGui::SetNextWindowPos(ImVec2(std::max(12*dpi_,io.DisplaySize.x-width-12*dpi_),16*dpi_),ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(width,std::min(820*dpi_,io.DisplaySize.y-32*dpi_)),ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowBgAlpha(.97f);
+        const bool expanded=ImGui::Begin("artEngine | Scene studio",&panel_visible_);
+        if(expanded) {
+            ImGui::TextColored(ImVec4(.3f,.85f,.8f,1),"SCENE STUDIO");
+            ImGui::Text("%.0f FPS   |   %.1f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
+            ImGui::SameLine();ImGui::TextDisabled("%u x %u",m.width,m.height);
+            ImGui::Separator();
+            if(ImGui::BeginTabBar("Workspaces",ImGuiTabBarFlags_FittingPolicyScroll)) {
+                if(ImGui::BeginTabItem("Scene")) {
+                    ImGui::BeginChild("SceneContent",ImVec2(0,-72*dpi_));
+                    ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x*.52f);
+    if(ImGui::CollapsingHeader("Selected object",ImGuiTreeNodeFlags_DefaultOpen)) {
+        if(editing.selected==SceneEditingState::no_selection) {
+            ImGui::TextWrapped("Left-click an object in the viewport to move or remove it.");
+        } else {
+            ImGui::Text("Instance: %u",editing.selected);
+            if(ImGui::DragFloat3("Position",editing.translation.data(),.01f))editing.translation_changed=true;
+            if(ImGui::Button("Delete selected")||(!io.WantTextInput&&ImGui::IsKeyPressed(ImGuiKey_Delete,false)))editing.delete_requested=true;
+            ImGui::SameLine();
+            if(ImGui::Button("Clear selection"))editing.selected=SceneEditingState::no_selection;
+        }
+        ImGui::Text("Removed this session: %zu",editing.deleted);
+        ImGui::TextWrapped("Object edits apply to this session only.");
+    }
+    if(ImGui::CollapsingHeader("Camera controls")) {
+        ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");
+    }
+    if(ImGui::CollapsingHeader("Saved preferences")) {
         ImGui::TextWrapped("%s",settings.path.empty()?"No scene settings file":settings.path.c_str());
         if(settings.failed)ImGui::TextColored(ImVec4(1,.35f,.2f,1),"%s",settings.message.c_str());
         else ImGui::TextWrapped("%s",settings.dirty?"Unsaved changes; autosave pending":settings.message.c_str());
@@ -88,54 +132,14 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         if(ImGui::Button("Save settings now"))settings.save_requested=true;
         ImGui::EndDisabled();
     }
-    ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
-    ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
-    ImGui::Text("%.1f FPS | %.2f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
-    ImGui::PlotLines("Frame ms",history_.data(),int(history_.size()),int(cursor_),nullptr,0,50,ImVec2(0,80*dpi_));
-    ImGui::Checkbox("Freeze chart",&freeze_);
-    ImGui::Separator();
-    ImGui::Text("CPU record:       %7.3f ms",m.record_ms);
-    ImGui::Text("CPU fence wait:   %7.3f ms",m.fence_ms);
-    ImGui::Text("CPU present call: %7.3f ms",m.present_ms);
-    if(m.gpu_ready)ImGui::Text("GPU whole frame:       %7.3f ms",m.gpu_ms);
-    else ImGui::TextUnformatted("GPU whole frame: waiting for timestamp sample");
-    ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
-    ImGui::Text("GPU cluster assignment: %.3f ms",m.cluster_ms);
-    ImGui::Text("GPU scene + overlay: %.3f ms",m.scene_ms);
-    ImGui::Text("GPU depth / AO: %.3f / %.3f ms",m.depth_ms,m.ao_ms);
-    ImGui::Text("GPU fog + sky + UI: %.3f ms",m.composition_ms);
-    ImGui::TextWrapped("GPU timestamps: clusters + shadows + scene + overlay, up to two frames delayed.");
-    ImGui::Separator();
-    ImGui::Checkbox("Frustum culling",&frustumCulling);
-    ImGui::Text("Visible instances: %zu / %zu",m.visible_instances,m.instances);
-    ImGui::Text("Visible batches: %zu / %zu",m.visible_batches,m.draws);
-    ImGui::Text("CPU culling: %.3f ms",m.cull_ms);
-    ImGui::TextWrapped("Camera culling only. Offscreen shadow casters are retained.");
-    ImGui::Text("Unique triangles: %zu",m.triangles);
-    ImGui::Text("Submitted triangles: %zu",m.submitted_triangles);
-    ImGui::Text("Vertices: %zu | material textures: %zu",m.vertices,m.textures);
-    ImGui::Text("Geometry: %.1f MiB | textures: %.1f MiB",m.geometry_bytes/1048576.,m.texture_bytes/1048576.);
-    ImGui::TextWrapped("Memory values estimate resource payloads, not driver VRAM usage.");
-    ImGui::Separator();
-#ifdef ART_VIEWER_TRACY
-    ImGui::Text("Tracy: %s",TracyIsConnected ? "connected" : "ready (localhost:8086)");
-    ImGui::TextWrapped("Connect Tracy 0.11.1 for CPU/GPU timelines and plots.");
-#else
-    ImGui::TextUnformatted("Tracy: disabled in this build");
-#endif
-    if(ImGui::CollapsingHeader("Local lights",ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Text("Demo point/spot lights: %zu / 64",lighting.local_count);
-        ImGui::Text("Rectangle emitters: %zu",lighting.area_count);
-        ImGui::Checkbox("LTC area lights",&lighting.local_areas);
-        ImGui::Checkbox("Point lights",&lighting.local_points);
-        ImGui::Checkbox("Spot lights",&lighting.local_spots);
-        if(lighting.cluster_available)ImGui::Checkbox("GPU clustered lighting",&lighting.clustered);
-        ImGui::SliderFloat("Local light gain",&lighting.local_gain,0,10);
-        ImGui::TextWrapped("Inverse-square falloff with smooth range and cone boundaries. Conservative depth clusters; overflowing cells use all lights. Local shadows remain pending.");
-    }
-    if(ImGui::CollapsingHeader("Directional lighting",ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox(lighting.cascades?"Sun shadows (4 cascades, 2048 each)":"Sun shadows (2048)",&lighting.shadows);
-        if(lighting.cascades){
+                    ImGui::PopItemWidth();ImGui::EndChild();ImGui::EndTabItem();
+                }
+                if(ImGui::BeginTabItem("Lighting")) {
+                    ImGui::BeginChild("LightingContent",ImVec2(0,-72*dpi_));
+                    ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x*.52f);
+    if(ImGui::CollapsingHeader("Sunlight",ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Checkbox("Sun shadows",&lighting.shadows);
+        if(lighting.cascades&&ImGui::TreeNode("Advanced raster shadows")){
             ImGui::Checkbox("Cache stable shadow atlas",&lighting.shadow_cache);
             ImGui::Checkbox("Cull shadow casters",&lighting.caster_culling);
             ImGui::Checkbox("Show cascade regions",&lighting.cascade_debug);
@@ -143,41 +147,39 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
             ImGui::SliderFloat("Cascade split lambda",&lighting.split_lambda,0,1);
             ImGui::SliderFloat("Cascade blend",&lighting.cascade_blend,0,.3f);
             ImGui::Text("Shadow casters: %zu in %zu batches; cache %s",lighting.shadow_casters,lighting.shadow_batches,lighting.shadow_cache_hit?"hit":"miss");
+            ImGui::TreePop();
         }
         ImGui::SliderFloat("Sun azimuth",&lighting.azimuth,-180,180,"%.1f deg");
         ImGui::SliderFloat("Sun elevation",&lighting.elevation,5,90,"%.1f deg");
         ImGui::SliderFloat("Sun intensity",&lighting.intensity,0,10);
         if(!lighting.ibl)ImGui::SliderFloat("Ambient preview",&lighting.ambient,0,0.4f);
         ImGui::SliderFloat("Shadow bias",&lighting.bias,0.00005f,0.005f,"%.5f");
-        ImGui::TextWrapped("Texel-snapped cascades, blended splits, conservative light-space caster culling. Local light shadows remain pending.");
+        ImGui::TextWrapped("Sun direction changes surface shadows and rays in the fog.");
     }
-    if(ImGui::CollapsingHeader("HDR environment IBL",ImGuiTreeNodeFlags_DefaultOpen)) {
+    if(ImGui::CollapsingHeader("Environment light")) {
         ImGui::Checkbox("Environment lighting",&lighting.ibl);
         ImGui::SliderFloat("Environment rotation",&lighting.environment_rotation,-180,180,"%.1f deg");
         ImGui::SliderFloat("Environment exposure",&lighting.environment_exposure,-10,10,"%.1f EV");
-        ImGui::TextWrapped("Diffuse irradiance + GGX reflections. Exposure affects IBL only. Scene sky geometry is independent; IBL is unoccluded except material AO.");
+        ImGui::TextWrapped("Changes ambient illumination and environment reflections. Sky appearance is controlled in Atmosphere.");
     }
-    if(ImGui::CollapsingHeader("Atmosphere and volumetric sky",ImGuiTreeNodeFlags_DefaultOpen)) {
-        auto& sky=lighting.sky;
-        ImGui::Checkbox("Atmospheric sky",&sky.enabled);
-        ImGui::Checkbox("Replace imported sky meshes",&sky.replace_imported);
-        if(!lighting.sampled_depth_available)ImGui::TextWrapped("Sky requires the shared depth prepass.");
-        ImGui::SliderFloat("Sky exposure",&sky.exposure,.1f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Rayleigh scattering",&sky.rayleigh,0,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Mie haze",&sky.mie,0,4,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::Checkbox("Volumetric clouds",&sky.clouds);
-        ImGui::Checkbox("Cloud self shadows",&sky.cloud_shadows);
-        ImGui::SliderFloat("Cloud coverage",&sky.coverage,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Cloud density",&sky.density,0,10,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::DragFloat("Cloud base (m)",&sky.base_height,10,100,12000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::DragFloat("Cloud thickness (m)",&sky.thickness,10,100,6000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Cloud frequency",&sky.scale,.1f,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderInt("Cloud march steps",&sky.steps,16,96,"%d",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Cloud wind (m/s)",&sky.wind_speed,0,60,"%.1f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("Cloud wind direction",&sky.wind_angle,-180,180,"%.0f deg",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::DragFloat("Sky observer altitude (m)",&sky.observer_height,10,1,20000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::DragFloat("Sky meters per scene unit",&sky.meters_per_unit,10,1,100000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::TextWrapped("Uses the directional sun. Named SkySphere/SkyDome/SkyBox meshes can be replaced without hiding ordinary unlit objects. IBL remains independently controlled.");
+    if(ImGui::CollapsingHeader("Ray-traced shadows and reflections")) {
+        auto& rt=lighting.ray;
+        ImGui::TextWrapped("%s",rt.status.c_str());
+        ImGui::Text("Surface ray lighting GPU: %.3f ms",rt.lighting_ms);
+        ImGui::BeginDisabled(!rt.available);
+        ImGui::Checkbox("Ray traced sun shadows",&rt.shadows);
+        ImGui::Checkbox("Ray traced GGX reflections",&rt.reflections);
+        ImGui::Checkbox("Ray traced volume shadows",&rt.volume_shadows);
+        ImGui::SliderInt("Reflection ray samples",&rt.reflection_samples,1,8,"%d",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("RT reflection gain",&rt.reflection_gain,0,2,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        if(ImGui::TreeNode("Advanced ray settings")) {
+        ImGui::SliderFloat("RT ray distance",&rt.distance,.01f,20,"%.3f",ImGuiSliderFlags_Logarithmic|ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("RT ray bias",&rt.bias,.000001f,.01f,"%.6f",ImGuiSliderFlags_Logarithmic|ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderInt("Volume ray stride",&rt.volume_stride,1,16,"%d",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::TreePop();
+        }
+        ImGui::EndDisabled();
+        ImGui::TextWrapped("More reflection samples improve rough surfaces at a higher GPU cost. Rough reflections are not denoised yet.");
     }
     if(ImGui::CollapsingHeader("Ambient occlusion")) {
         int mode=static_cast<int>(lighting.ambient_occlusion);
@@ -188,36 +190,26 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::SliderFloat("AO strength",&lighting.ao_strength,0,4);
         ImGui::SliderFloat("AO bias",&lighting.ao_bias,.00001f,.01f,"%.5f",ImGuiSliderFlags_Logarithmic);
         ImGui::Checkbox("AO only",&lighting.ao_debug);
-        ImGui::TextWrapped("SSAO affects indirect lighting only. GTAO awaits upstream XeGTAO integration.");
+        ImGui::TextWrapped("Adds contact shading to indirect light. Use AO only to inspect the effect.");
     }
-    if(ImGui::CollapsingHeader("Hardware ray tracing",ImGuiTreeNodeFlags_DefaultOpen)) {
-        auto& rt=lighting.ray;
-        ImGui::TextWrapped("%s",rt.status.c_str());
-        ImGui::Text("Surface ray lighting GPU: %.3f ms",rt.lighting_ms);
-        ImGui::BeginDisabled(!rt.available);
-        ImGui::Checkbox("Ray traced sun shadows",&rt.shadows);
-        ImGui::Checkbox("Ray traced GGX reflections",&rt.reflections);
-        ImGui::Checkbox("Ray traced volume shadows",&rt.volume_shadows);
-        ImGui::SliderInt("Reflection ray samples",&rt.reflection_samples,1,8,"%d",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("RT reflection gain",&rt.reflection_gain,0,2,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("RT ray distance",&rt.distance,.01f,20,"%.3f",ImGuiSliderFlags_Logarithmic|ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderFloat("RT ray bias",&rt.bias,.000001f,.01f,"%.6f",ImGuiSliderFlags_Logarithmic|ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderInt("Volume ray stride",&rt.volume_stride,1,16,"%d",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::EndDisabled();
-        ImGui::TextWrapped("Shared BLAS/TLAS, alpha-tested foliage and one-bounce Cook-Torrance GGX. Volume stride interpolates sparse visibility samples; 1 is the reference. Editing geometry rebuilds the TLAS after GPU drain. Raster/IBL fallback remains available.");
+    if(ImGui::CollapsingHeader("Local lights")) {
+        ImGui::Text("Demo point/spot lights: %zu / 64",lighting.local_count);
+        ImGui::Text("Rectangle emitters: %zu",lighting.area_count);
+        ImGui::Checkbox("LTC area lights",&lighting.local_areas);
+        ImGui::Checkbox("Point lights",&lighting.local_points);
+        ImGui::Checkbox("Spot lights",&lighting.local_spots);
+        if(lighting.cluster_available)ImGui::Checkbox("GPU clustered lighting",&lighting.clustered);
+        ImGui::SliderFloat("Local light gain",&lighting.local_gain,0,10);
+        ImGui::TextWrapped("Adjust the brightness and types of local lights. Local lights do not cast shadows yet.");
     }
+                    ImGui::PopItemWidth();ImGui::EndChild();ImGui::EndTabItem();
+                }
+                if(ImGui::BeginTabItem("Atmosphere")) {
+                    ImGui::BeginChild("AtmosphereContent",ImVec2(0,-72*dpi_));
+                    ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x*.52f);
     if(ImGui::CollapsingHeader("Fog volumes",ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& fog=lighting.fog;
         ImGui::Checkbox("Fog enabled",&fog.enabled);
-        ImGui::SliderInt("Fog march steps",&fog.steps,16,128);
-        ImGui::SliderFloat("Fog ambient",&fog.ambient,0,1);
-        ImGui::SliderFloat("Fog sunlight",&fog.sun_gain,0,10);
-        ImGui::SliderFloat("Fog anisotropy",&fog.anisotropy,-.8f,.8f);
-        ImGui::Checkbox("Volumetric sun shadows",&fog.sun_shadows);
-        ImGui::SliderFloat("Fog shadow softness",&fog.shadow_softness,0,24,"%.1f texels",ImGuiSliderFlags_AlwaysClamp);
-        const char* fogViews[]{"Composite","Scattering only","Transmittance"};
-        ImGui::Combo("Fog debug view",&fog.debug_view,fogViews,3);
-        ImGui::TextWrapped("Softness filters fine leaf shadows only in fog. Scattering only hides scene textures; transmittance shows fog thickness. AO-only debug takes priority.");
         ImGui::Text("%u / %u fog boxes",fog.count,FogControls::capacity);
         ImGui::DragFloat("Placement distance",&fog.placement_distance,.0001f,.0001f,20.f,"%.4f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::BeginDisabled(!lighting.sampled_depth_available||fog.count==FogControls::capacity);
@@ -244,24 +236,101 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
             }
         }
         ImGui::Checkbox("Show fog bounds",&fog.show_bounds);
-        ImGui::TextWrapped("Ray-marched sun scattering uses the cascaded shadow atlas. Positive anisotropy strengthens shafts when looking toward the sun. Fog boxes autosave with scene settings.");
-    }
-    if(ImGui::CollapsingHeader("Camera controls")) {
-        ImGui::TextUnformatted("RMB look | WASD fly | Q/E height\nShift boost | Ctrl slow | Wheel speed | R reset");
-    }
-    if(ImGui::CollapsingHeader("Scene editing",ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextUnformatted("Left-click an object to select it.");
-        if(editing.selected==SceneEditingState::no_selection) {
-            ImGui::TextUnformatted("No object selected.");
-        } else {
-            ImGui::Text("Instance: %u",editing.selected);
-            if(ImGui::DragFloat3("Position",editing.translation.data(),.01f))editing.translation_changed=true;
-            if(ImGui::Button("Delete selected")||ImGui::IsKeyPressed(ImGuiKey_Delete,false))editing.delete_requested=true;
-            ImGui::SameLine();
-            if(ImGui::Button("Clear selection"))editing.selected=SceneEditingState::no_selection;
+        if(ImGui::TreeNode("Scattering, quality and debug")) {
+        ImGui::SliderInt("Fog march steps",&fog.steps,16,128);
+        ImGui::SliderFloat("Fog ambient",&fog.ambient,0,1);
+        ImGui::SliderFloat("Fog sunlight",&fog.sun_gain,0,10);
+        ImGui::SliderFloat("Fog anisotropy",&fog.anisotropy,-.8f,.8f);
+        ImGui::Checkbox("Volumetric sun shadows",&fog.sun_shadows);
+        ImGui::BeginDisabled(lighting.ray.ready&&lighting.ray.volume_shadows);
+        ImGui::SliderFloat("Fog shadow softness",&fog.shadow_softness,0,24,"%.1f texels",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::EndDisabled();
+        const char* fogViews[]{"Composite","Scattering only","Transmittance"};
+        ImGui::Combo("Fog debug view",&fog.debug_view,fogViews,3);
+        ImGui::TextWrapped("Softness filters fine leaf shadows only in fog. Scattering only hides scene textures; transmittance shows fog thickness. AO-only debug takes priority.");
+            ImGui::TreePop();
         }
-        ImGui::Text("Removed this session: %zu",editing.deleted);
-        ImGui::TextWrapped("Edits affect the running viewer only; source glTF files are never modified.");
+        ImGui::TextWrapped("Fog uses ray-traced shadows when enabled, otherwise raster shadows. Increase anisotropy to strengthen shafts toward the sun. Fog boxes save with scene preferences.");
+    }
+    if(ImGui::CollapsingHeader("Sky and clouds")) {
+        auto& sky=lighting.sky;
+        ImGui::Checkbox("Atmospheric sky",&sky.enabled);
+        ImGui::Checkbox("Replace imported sky meshes",&sky.replace_imported);
+        if(!lighting.sampled_depth_available)ImGui::TextWrapped("Sky requires the shared depth prepass.");
+        ImGui::SliderFloat("Sky exposure",&sky.exposure,.1f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Rayleigh scattering",&sky.rayleigh,0,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Mie haze",&sky.mie,0,4,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Checkbox("Volumetric clouds",&sky.clouds);
+        ImGui::Checkbox("Cloud self shadows",&sky.cloud_shadows);
+        ImGui::SliderFloat("Cloud coverage",&sky.coverage,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud density",&sky.density,0,10,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Cloud base (m)",&sky.base_height,10,100,12000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Cloud thickness (m)",&sky.thickness,10,100,6000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud frequency",&sky.scale,.1f,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderInt("Cloud march steps",&sky.steps,16,96,"%d",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud wind (m/s)",&sky.wind_speed,0,60,"%.1f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderFloat("Cloud wind direction",&sky.wind_angle,-180,180,"%.0f deg",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Sky observer altitude (m)",&sky.observer_height,10,1,20000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Sky meters per scene unit",&sky.meters_per_unit,10,1,100000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextWrapped("Sun direction comes from Lighting. Environment illumination is adjusted separately.");
+    }
+                    ImGui::PopItemWidth();ImGui::EndChild();ImGui::EndTabItem();
+                }
+                if(ImGui::BeginTabItem("Performance")) {
+                    ImGui::BeginChild("PerformanceContent",ImVec2(0,-72*dpi_));
+                    ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x*.52f);
+    ImGui::Text("%u x %u | QHWI / Slang",m.width,m.height);
+    ImGui::Text("VSync: %s",m.vsync?"ON (refresh capped)":"OFF (uncapped)");
+    ImGui::Text("%.1f FPS | %.2f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
+    ImGui::PlotLines("Frame ms",history_.data(),int(history_.size()),int(cursor_),nullptr,0,50,ImVec2(0,80*dpi_));
+    ImGui::Checkbox("Freeze chart",&freeze_);
+    ImGui::Separator();
+    ImGui::Text("CPU record:       %7.3f ms",m.record_ms);
+    ImGui::Text("CPU fence wait:   %7.3f ms",m.fence_ms);
+    ImGui::Text("CPU present call: %7.3f ms",m.present_ms);
+    if(m.gpu_ready)ImGui::Text("GPU whole frame:       %7.3f ms",m.gpu_ms);
+    else ImGui::TextUnformatted("GPU whole frame: waiting for timestamp sample");
+    ImGui::Text("GPU directional shadow: %7.3f ms",m.shadow_ms);
+    ImGui::Text("GPU cluster assignment: %.3f ms",m.cluster_ms);
+    ImGui::Text("GPU scene + overlay: %.3f ms",m.scene_ms);
+    ImGui::Text("GPU depth / AO: %.3f / %.3f ms",m.depth_ms,m.ao_ms);
+    ImGui::Text("GPU fog + sky + UI: %.3f ms",m.composition_ms);
+    ImGui::TextWrapped("Timings are up to two frames delayed. Scene includes composition; do not add nested timings to the whole-frame total.");
+    ImGui::Separator();
+    ImGui::Checkbox("Frustum culling",&frustumCulling);
+    ImGui::Text("Visible instances: %zu / %zu",m.visible_instances,m.instances);
+    ImGui::Text("Visible batches: %zu / %zu",m.visible_batches,m.draws);
+    ImGui::Text("CPU culling: %.3f ms",m.cull_ms);
+    ImGui::TextWrapped("Camera culling only. Offscreen shadow casters are retained.");
+    ImGui::Text("Unique triangles: %zu",m.triangles);
+    ImGui::Text("Submitted triangles: %zu",m.submitted_triangles);
+    ImGui::Text("Vertices: %zu | material textures: %zu",m.vertices,m.textures);
+    ImGui::Text("Geometry: %.1f MiB | textures: %.1f MiB",m.geometry_bytes/1048576.,m.texture_bytes/1048576.);
+    ImGui::TextWrapped("Memory values estimate resource payloads, not driver VRAM usage.");
+    ImGui::Separator();
+#ifdef ART_VIEWER_TRACY
+    ImGui::Text("Tracy: %s",TracyIsConnected ? "connected" : "ready (localhost:8086)");
+    ImGui::TextWrapped("Open the Tracy profiler application to connect. This address is not a web page.");
+#else
+    ImGui::TextUnformatted("Tracy: disabled in this build");
+#endif
+                    ImGui::PopItemWidth();ImGui::EndChild();ImGui::EndTabItem();
+                }
+                ImGui::EndTabBar();
+            }
+            ImGui::Separator();
+            ImGui::TextColored(settings.failed?ImVec4(1,.45f,.3f,1):ImVec4(.55f,.75f,.7f,1),"%s",
+                settings.failed||settings.blocked?"Settings need attention":!settings.enabled?"Autosave off":settings.dirty?"Saving changes...":"Autosave ready");
+            ImGui::TextDisabled("RMB + WASD: fly   |   F1: hide controls");
+        }
+        ImGui::End();
+    } else {
+        ImGui::SetNextWindowPos(ImVec2(12*dpi_,12*dpi_),ImGuiCond_Always);
+        ImGui::SetNextWindowBgAlpha(.8f);
+        ImGui::Begin("Viewer HUD",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings);
+        ImGui::Text("%.0f FPS",io.Framerate);ImGui::SameLine();
+        if(ImGui::Button("Show controls (F1)"))panel_visible_=true;
+        ImGui::End();
     }
     auto& fog=lighting.fog;
     if(fog.add_requested&&fog.count<FogControls::capacity) {
@@ -273,7 +342,7 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
     if(fog.place_requested&&fog.count)for(unsigned a=0;a<3;++a)
         fog.boxes[fog.selected].position[a]=camera[a]+camera[12+a]*fog.placement_distance;
     fog.add_requested=fog.place_requested=false;
-    ImGui::End();DrawFogBounds(fog,camera);ImGui::Render();
+    DrawFogBounds(fog,camera);ImGui::Render();
 }
 bool PerformanceOverlay::Upload(qhwi::CommandList* cmd,std::size_t slotIndex) {
     auto* data=ImGui::GetDrawData();if(!data||data->TotalVtxCount<=0)return true;

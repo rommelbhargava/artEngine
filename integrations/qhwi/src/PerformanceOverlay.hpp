@@ -34,7 +34,7 @@ public:
     static bool WantsKeyboard();
 private:
     qhwi::Device* device_=nullptr;
-    bool initialized_=false,freeze_=false;
+    bool initialized_=false,freeze_=false,panel_visible_=true;
     float dpi_=1;
     std::array<float,240> history_{};
     std::size_t cursor_=0;

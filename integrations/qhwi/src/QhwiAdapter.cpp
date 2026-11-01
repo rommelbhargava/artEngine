@@ -4,6 +4,8 @@
 #include "DirectionalLighting.hpp"
 #include "ShadowAtlasCache.hpp"
 #include "FrustumCulling.hpp"
+#include "MeshLod.hpp"
+#include "GpuVisibility.hpp"
 #include "BorrowedCommands.hpp"
 #include "FrameResourceDevice.hpp"
 #include "Win32CameraInput.hpp"
@@ -335,7 +337,7 @@ bool RunGeometry(std::span<const float> positions,
     if(pbr) {
         for(auto& buffer:visibleIdBuffers) {
             buffer=device->createBuffer(qhwi::BufferDesc().setName("visible_instance_ids")
-                .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer)
+                .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_StructuredBuffer|qhwi::BufferUsage_RWStructuredBuffer)
                 .setSize(maximumVisibleIds*sizeof(std::uint32_t)).setAutomaticBarriers(true));
             if(!buffer)return false;
         }
@@ -455,8 +457,15 @@ bool RunGeometry(std::span<const float> positions,
     }
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
         .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer|qhwi::BufferUsage_ByteAddressBuffer|qhwi::BufferUsage_AccelerationStructureBuildSource).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
+    const bool lodEnabled=pbr&&setting("ART_MESH_LOD",1,0,1)>0;
+    const float lodPixels=setting("ART_LOD_PIXELS",1.f,.1f,8.f);
+    std::vector<unsigned> lodIndices;
+    const auto lodChains=BuildMeshLods(positions,unsigned(floatsPerVertex),indices,pbrDraws,lodIndices,lodEnabled);
+    std::vector<MeshLodRange> selectedLods(pbrDraws.size());
+    std::uint64_t lodSavedTriangles=0,lodFrames=0;
+    std::cout<<"Mesh LOD: enabled="<<lodEnabled<<", original indices="<<indices.size()<<", appended="<<lodIndices.size()-indices.size()<<"\n";
     auto indexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_indices")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer|qhwi::BufferUsage_StructuredBuffer|qhwi::BufferUsage_AccelerationStructureBuildSource).setSize(indices.size_bytes()).setAutomaticBarriers(true));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_IndexBuffer|qhwi::BufferUsage_StructuredBuffer|qhwi::BufferUsage_AccelerationStructureBuildSource).setSize(lodIndices.size()*sizeof(unsigned)).setAutomaticBarriers(true));
     if (!vertexBuffer || !indexBuffer) return false;
     auto createDepthTexture = [&](UINT width, UINT height) {
         return device->createTexture(qhwi::TextureDesc()
@@ -614,7 +623,7 @@ bool RunGeometry(std::span<const float> positions,
     if (!upload) return false;
     upload->begin(); upload->beginTransferPass();
     upload->updateBuffer(vertexBuffer.Get(), 0, positions.data(), positions.size_bytes());
-    upload->updateBuffer(indexBuffer.Get(), 0, indices.data(), indices.size_bytes());
+    upload->updateBuffer(indexBuffer.Get(), 0, lodIndices.data(), lodIndices.size()*sizeof(unsigned));
     if(pbr) {
         upload->updateBuffer(instanceBuffer.Get(),0,instanceData.data(),instanceData.size_bytes());
         upload->updateBuffer(localLightBuffer.Get(),0,uploadLights.data(),uploadLights.size_bytes());
@@ -835,7 +844,7 @@ bool RunGeometry(std::span<const float> positions,
         metrics.instances+=draw.instance_count;
         metrics.submitted_triangles+=std::size_t(draw.index_count/3)*draw.instance_count;
     }
-    metrics.geometry_bytes=positions.size_bytes()+indices.size_bytes()+(pbr?instanceData.size_bytes():0);metrics.texture_bytes=materialTextureBytes;
+    metrics.geometry_bytes=positions.size_bytes()+lodIndices.size()*sizeof(unsigned)+(pbr?instanceData.size_bytes():0);metrics.texture_bytes=materialTextureBytes;
 #else
     struct { std::size_t visible_instances=0,visible_batches=0,submitted_triangles=0;float cluster_ms=0,scene_ms=0,cull_ms=0,shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
 #endif
@@ -926,6 +935,11 @@ bool RunGeometry(std::span<const float> positions,
         }
     };
     const auto hiddenSky=[&](std::size_t b){return lighting.sky.enabled&&lighting.sky.replace_imported&&pbrDraws[b].sky_geometry;};
+    const bool occlusionEnabled=pbr&&depthPrepassActive&&setting("ART_OCCLUSION_CULL",1,0,1)>0;
+    GpuVisibility gpuVisibility;
+    std::vector<std::array<unsigned,4>> gpuDraws(pbrDraws.size());
+    if(occlusionEnabled&&(!gpuVisibility.Initialize(device.Get(),unsigned(pbrDraws.size()),unsigned(instanceData.size()),readShader)||
+        !gpuVisibility.Resize(initialWidth,initialHeight,linearDepth.Get(),visibleIdBuffers)))return false;
     bool previousSkyReplacement=lighting.sky.enabled&&lighting.sky.replace_imported;
     auto updateCasterBounds=[&](){
         LightVector lo{1e30f,1e30f,1e30f},hi{-1e30f,-1e30f,-1e30f};bool any=false;
@@ -959,6 +973,8 @@ bool RunGeometry(std::span<const float> positions,
     const bool lockCamera=EnvironmentEnabled("ART_VIEWER_LOCK_CAMERA");
     ensureRayScene(casterRevision);
     const ULONGLONG deadline = duration ? GetTickCount64()+duration : std::numeric_limits<ULONGLONG>::max();
+    const unsigned benchmarkFrames=unsigned(setting("ART_BENCHMARK_FRAMES",0,0,10000));
+    const float benchmarkYaw=camera.yaw;
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0,graphFrames=0,titleFrames=0;
     const bool shadowSelfTest=EnvironmentEnabled("ART_VIEWER_SHADOW_TEST");
@@ -1014,6 +1030,7 @@ bool RunGeometry(std::span<const float> positions,
                 return false;
             }
             if(pbr) {
+                if(occlusionEnabled&&!gpuVisibility.Resize(pendingWidth,pendingHeight,linearDepth.Get(),visibleIdBuffers))return false;
                 if(!aoTexture||!rayOutput||!rebuildAoSet()||!rebuildFogSet()||!rebuildRayClear())return false;
                 if(rayScene&&lighting.ray.ready&&!rayScene->SetTargets(linearDepth.Get(),rayOutput.Get(),shadowTexture.Get()))return false;
                 std::map<qhwi::DescriptorSet*,qre::RefCountPtr<qhwi::DescriptorSet>> resizedSets;
@@ -1048,7 +1065,8 @@ bool RunGeometry(std::span<const float> positions,
                     input.forward=input.right=input.up=input.look_right=input.look_up=0;input.reset=input.select=input.delete_selected=false;
                 }
 #endif
-                if(EnvironmentEnabled("ART_VIEWER_SPIN_TEST")) {
+                if(benchmarkFrames>1){input={};camera.yaw=benchmarkYaw+6.28318530718f*float(measuredFrames)/float(benchmarkFrames-1);}
+                else if(EnvironmentEnabled("ART_VIEWER_SPIN_TEST")) {
                     input={};input.focused=true;input.look_right=1;
                     camera.Update(input,step);
                 } else if(!lockCamera)camera.Update(input,step);
@@ -1179,11 +1197,24 @@ bool RunGeometry(std::span<const float> positions,
                 SelectVisibleInstances(CameraFrustum(cameraConstants),visibilityBatches,instanceBounds,
                     frustumCulling,instanceActive,visibleIds,visibleRanges);
             }
+            for(std::size_t b=0;b<pbrDraws.size();++b){
+                const auto range=visibleRanges[b];float nearest=20,scale=0;
+                for(unsigned j=0;j<range.count;++j){unsigned id=visibleIds[range.first+j];const auto& bound=boundsByInstance[id];
+                    float z=0,r=0,norm=0;
+                    for(unsigned d=0;d<3;++d){z+=(bound.center[d]-cameraConstants[d])*cameraConstants[12+d];r+=std::abs(cameraConstants[12+d])*bound.extent[d];
+                        for(unsigned a=0;a<3;++a){float v=instanceData[id].values[d*4+a];norm+=v*v;}}
+                    nearest=std::min(nearest,z-r);scale=std::max(scale,std::sqrt(norm));}
+                selectedLods[b]=lodChains[b].levels[ChooseMeshLod(lodChains[b],scale,nearest,pendingHeight,lodPixels)];
+                lodSavedTriangles+=std::uint64_t((pbrDraws[b].index_count-selectedLods[b].count)/3)*range.count;
+                gpuDraws[b]={selectedLods[b].count,selectedLods[b].first,range.first,hiddenSky(b)?0:range.count};
+            }
+            ++lodFrames;
+            if(occlusionEnabled&&!gpuVisibility.Upload(queue.Get(),unsigned(frameSlot),casterRevision,boundsByInstance,gpuDraws))return false;
             metrics.cull_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-cullingStart).count();
             metrics.visible_instances=visibleIds.size();metrics.visible_batches=0;metrics.submitted_triangles=0;
             for(std::size_t draw=0;draw<visibleRanges.size();++draw) {
                 if(visibleRanges[draw].count)++metrics.visible_batches;
-                metrics.submitted_triangles+=std::size_t(pbrDraws[draw].index_count/3)*visibleRanges[draw].count;
+                metrics.submitted_triangles+=std::size_t(selectedLods[draw].count/3)*visibleRanges[draw].count;
             }
 #ifdef ART_VIEWER_TRACY
             QHWI_GPU_NEWFRAME(queue.Get());
@@ -1404,7 +1435,7 @@ bool RunGeometry(std::span<const float> positions,
                         frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
                         auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);constants[10]=-1.f;
                         frameCommandList->pushGraphicsConstants(depthLayout.Get(),constants.data(),1);
-                        frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
+                        frameCommandList->drawIndexed(int(selectedLods[draw].count),int(visible.count),int(selectedLods[draw].first),0,0);
                     }
                     frameCommandList->endRenderPass();
                     firstPass=false;
@@ -1463,9 +1494,11 @@ bool RunGeometry(std::span<const float> positions,
                 }
             };
             const auto renderScene=[&]() {
+
             if(!depthRecorded)renderDepth();
             renderAo();
             renderRayLighting();if(fogUploadFailed)return;
+            if(occlusionEnabled)gpuVisibility.Record(frameCommandList.Get(),unsigned(frameSlot),cameraConstants,linearDepth.Get(),visibleIdBuffers[frameSlot].Get());
             CpuTaskTimer taskTimer{cpuTaskMs[6]};
             if(gpuQueries[frameSlot]) {
                 frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
@@ -1528,7 +1561,8 @@ bool RunGeometry(std::span<const float> positions,
                     constants[11]=std::bit_cast<float>(selectedInstance);
                     if(lighting.ao_debug)constants[10]=2.f;
                     frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),1);
-                    frameCommandList->drawIndexed(int(material.index_count),int(visible.count),int(material.first_index),0,0);
+                    if(occlusionEnabled)frameCommandList->drawIndexedIndirect(gpuVisibility.Arguments(unsigned(frameSlot)),draw*20);
+                    else frameCommandList->drawIndexed(int(selectedLods[draw].count),int(visible.count),int(selectedLods[draw].first),0,0);
                 }
             } else frameCommandList->drawIndexed(static_cast<int>(indices.size()));
             frameCommandList->endRenderPass();
@@ -1701,6 +1735,7 @@ bool RunGeometry(std::span<const float> positions,
 #endif
             frameSlot=(frameSlot+1)%frameFences.size();
             ++measuredFrames; ++titleFrames;
+            if(benchmarkFrames&&measuredFrames>=benchmarkFrames)running=false;
             if(resizeSelfTest && (measuredFrames==15 || measuredFrames==30)) {
                 const auto target=resizeTargets[measuredFrames==15?0:1];
                 const LONG testWidth=target[0],testHeight=target[1];
@@ -1799,6 +1834,8 @@ bool RunGeometry(std::span<const float> positions,
     std::cout<<"Ray lighting: ready="<<lighting.ray.ready<<", shadows="<<lighting.ray.shadows<<", reflections="<<lighting.ray.reflections
         <<", volume="<<lighting.ray.volume_shadows<<", surface GPU="<<lighting.ray.lighting_ms<<"ms, volume stride="<<lighting.ray.volume_stride<<"\n";
     std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<", rectangles="<<lighting.area_count<<", areas="<<lighting.local_areas<<"\n";
+    if(occlusionEnabled)gpuVisibility.Report();
+    std::cout<<"Mesh LOD average saved triangles: "<<(lodFrames?lodSavedTriangles/lodFrames:0)<<"; occlusion="<<occlusionEnabled<<"\n";
     std::cout<<"Visibility: "<<metrics.visible_instances<<"/"<<maximumVisibleIds<<" instances, "
         <<metrics.visible_batches<<"/"<<pbrDraws.size()<<" batches, "<<metrics.submitted_triangles
         <<" scene triangles, culling="<<frustumCulling<<", CPU="<<metrics.cull_ms<<"ms\n";

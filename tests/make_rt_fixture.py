@@ -5,7 +5,7 @@ import struct
 import sys
 
 
-def main(folder, matte=False, single_sided=False, blend=False):
+def main(folder, matte=False, single_sided=False, blend=False, occlusion=False):
     folder.mkdir(parents=True, exist_ok=True)
     payload = bytearray()
     views, accessors, primitives = [], [], []
@@ -40,6 +40,8 @@ def main(folder, matte=False, single_sided=False, blend=False):
 
     box((-.5, -.22, -.5), (.5, -.2, .5), 0)
     box((-.16, -.2, -.16), (.02, .08, .02), 1)
+    if occlusion:
+        box((-.12, -.15, -.38), (-.03, -.08, -.28), 1)
     scene = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0)],
                  meshes=[dict(primitives=primitives)], buffers=[dict(uri='mirror.bin', byteLength=len(payload))],
                  bufferViews=views, accessors=accessors, materials=[
@@ -56,4 +58,4 @@ def main(folder, matte=False, single_sided=False, blend=False):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]), '--matte' in sys.argv, '--single-sided' in sys.argv, '--blend' in sys.argv)
+    main(Path(sys.argv[1]), '--matte' in sys.argv, '--single-sided' in sys.argv, '--blend' in sys.argv, '--occlusion' in sys.argv)

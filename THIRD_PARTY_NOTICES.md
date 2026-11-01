@@ -48,3 +48,8 @@ Required reference: **Real-Time Polygonal-Light Shading with Linearly Transforme
 Cosines**. Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt. ACM
 Transactions on Graphics (Proceedings of ACM SIGGRAPH 2016) 35(4), 2016.
 https://eheitzresearch.wordpress.com/415-2/
+
+## meshoptimizer
+
+meshoptimizer 1.3, MIT, copyright (c) 2016-2026 Arseny Kapoulkine.
+Pinned revision `9e1f07b159d3cb777f1c67ed31fc11fd117986f4`; a minimal unmodified source subset is private to the QHWI adapter. Archive provenance is in dependencies/manifest.json; configure verifies vendored file hashes. Include dependencies/licenses/meshoptimizer.txt with binary distributions. No transitive libraries are required.

@@ -245,3 +245,25 @@ if(BUILD_TESTING)
     set_target_properties(art_fog_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
     add_test(NAME art.fog_check COMMAND art_fog_check)
 endif()
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/MeshoptimizerIntegrity.cmake")
+add_library(art_meshoptimizer STATIC ../../third_party/meshoptimizer/allocator.cpp ../../third_party/meshoptimizer/indexgenerator.cpp ../../third_party/meshoptimizer/simplifier.cpp)
+target_compile_options(art_qhwi_adapter PRIVATE "/I${PROJECT_SOURCE_DIR}/third_party/meshoptimizer")
+target_link_libraries(art_qhwi_adapter PRIVATE art_meshoptimizer)
+foreach(shader IN ITEMS visibility_tiles visibility_cull)
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/${shader}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${shader}.slang"
+            -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/${shader}.dxil"
+        DEPENDS shaders/${shader}.slang shaders/camera.slang)
+endforeach()
+add_custom_target(art_qhwi_visibility_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/visibility_tiles.dxil" "${ART_QHWI_SHADER_DIR}/visibility_cull.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_visibility_shaders)
+
+add_executable(art_mesh_lod_check EXCLUDE_FROM_ALL ../../tests/mesh_lod_check.cpp)
+target_link_libraries(art_mesh_lod_check PRIVATE art_meshoptimizer art_rhi)
+target_compile_features(art_mesh_lod_check PRIVATE cxx_std_20)
+target_compile_options(art_mesh_lod_check PRIVATE "/I${PROJECT_SOURCE_DIR}/third_party/meshoptimizer" "/I${CMAKE_CURRENT_SOURCE_DIR}/src" "/I${CMAKE_CURRENT_SOURCE_DIR}/include")
+if(BUILD_TESTING)
+    set_target_properties(art_mesh_lod_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME art.mesh_lod_check COMMAND art_mesh_lod_check)
+endif()

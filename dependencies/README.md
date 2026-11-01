@@ -65,3 +65,7 @@ TEST-001 uses the first real pinned archive. See [test instructions](../tests/RE
 ## LTC fit data
 
 LIGHT-005 privately adopts the authors' GGX LTC data at commit `31e5e96b54f98f33098f8503003119ba2231a1c6`. The snapshot package, exact archive hash, custom redistribution license and required paper citation are retained in the manifest/notices. No fitter or transitive source library is compiled. See [area lighting](../docs/ltc-area-lights.md).
+
+## Vendored meshoptimizer LOD subset
+
+The QHWI adapter privately compiles meshoptimizer 1.3 from `third_party/meshoptimizer`. The immutable archive, hash, MIT notice, owner and update policy are recorded in the manifest. The subset was verified against that archive; `MeshoptimizerIntegrity.cmake` verifies each compiled/header/license file at configure time. This vendored path requires no acquisition during build and is absent when the QHWI integration is disabled. No transitive dependencies or upstream build scripts are used.

@@ -10,9 +10,9 @@ Backlog → Ready → In Progress → Review → Done; Blocked records a concret
 
 PERF-003 | M4 | P1 | Done | Depends on PERF-002. Conservative receiver-aware cascade caster selection and matching cache invalidation; focused and GPU reference tests, Downtown full-turn validation pass. See docs/gpu-profiling.md.
 
-PERF-004 | M4 | P1 | In progress | Depends on PERF-003. Geometric LOD and conservative current-frame depth occlusion; retain alpha coverage, edits and safe rotation.
+PERF-004 | M4 | P1 | Done | Depends on PERF-003. Geometric LOD and conservative current-frame depth occlusion; alpha coverage, edits, resize and full camera rotation validated. Four exact occlusion/reference views, 19 ray GPU cases, 16 focused tests. Fixed Downtown path: 32.4% instances rejected, 1.327 ms visibility, 289574 LOD triangles saved/frame; see docs/visibility-performance.md.
 
-PERF-005 | M4 | P1 | Backlog | Depends on PERF-004. Reduce CPU draw preparation; preserve transparent order, native pass limits and image output; measure Downtown rotation.
+PERF-005 | M4 | P1 | In progress | Depends on PERF-004. Reduce CPU draw preparation; preserve transparent order, native pass limits and image output; measure Downtown rotation.
 
 ## Completed checkpoint - PERF-001 / PERF-002
 

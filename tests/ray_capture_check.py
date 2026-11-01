@@ -29,6 +29,7 @@ def main(root):
         text = raw.decode('utf-16' if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
         match = re.search(r'Cascade atlas: .*updates=(\d+)', text)
         assert match and (int(match[1]) > 0) == required, ('Wrong atlas scheduling', name)
+    assert read('transparent-atlas') == read('transparent-reference'), 'Receiver culling changed transparent shading'
     off = read('mirror-off')[2]
     # Lower half of the floor contains a reflected red box, below the real box.
     red_pixels = sum(on[i] > on[i+1]+25 and on[i] > off[i]+20

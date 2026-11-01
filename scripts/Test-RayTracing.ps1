@@ -27,7 +27,7 @@ foreach($kind in @('mask','clear','solid','tint')) {
     if($LASTEXITCODE){throw 'Alpha fixture generation failed'}
 }
 $defaults=@{
-    ART_FORCE_SHADOW_ATLAS='0';ART_CASCADE_DEMAND_TEST='0'
+    ART_FORCE_SHADOW_ATLAS='0';ART_CASCADE_DEMAND_TEST='0';ART_SHADOW_RECEIVER_CULL='1'
     ART_SCENE_PATH=$mirror; ART_SCENE_SETTINGS='0'; ART_VIEWER_CAMERA='0,0.04,0.4,0,-12'
     ART_VIEWER_WIDTH='640'; ART_VIEWER_HEIGHT='360'; ART_VIEWER_DURATION_MS='1000'
     ART_VIEWER_HIDE_UI='1'; ART_VIEWER_LOCK_CAMERA='0'; ART_VIEWER_LOCK_VIEWPORT='1'
@@ -62,6 +62,7 @@ try {
     Run-Fixture 'demand-toggle' @{ART_CASCADE_DEMAND_TEST='1'}
     Run-Fixture 'forced-atlas' @{ART_FORCE_SHADOW_ATLAS='1'}
     Run-Fixture 'transparent-atlas' @{ART_SCENE_PATH=$transparent}
+    Run-Fixture 'transparent-reference' @{ART_SCENE_PATH=$transparent;ART_SHADOW_RECEIVER_CULL='0'}
     Run-Fixture 'fog-atlas' @{ART_FOG='1';ART_RT_VOLUME_SHADOWS='0'}
     Run-Fixture 'mirror-off' @{ART_RT_REFLECTIONS='0'}
     Run-Fixture 'sun-on' @{ART_SCENE_PATH=$matte;ART_RT_REFLECTIONS='0'}

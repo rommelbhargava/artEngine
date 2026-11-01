@@ -936,6 +936,7 @@ bool RunGeometry(std::span<const float> positions,
     };
     if(shadowPlanner)updateCasterBounds();
     ShadowAtlasCache shadowCache;
+    std::array<FrustumPlanes,4> cachedReceiverPlanes{};
     std::uint64_t casterRevision=1,shadowUpdates=0,shadowHits=0,shadowSelected=0,shadowPotential=0,casterOnlyInvalidations=0;
     std::vector<std::uint32_t> shadowVisibleIds;
     std::array<std::vector<VisibilityRange>,4> shadowRanges;
@@ -1222,10 +1223,13 @@ bool RunGeometry(std::span<const float> positions,
             ensureRayScene(casterRevision);
             const bool raySun=lighting.ray.ready&&lighting.ray.shadows;
             bool rasterReceiver=false;
+            std::vector<VisibilityBounds> rasterReceiverBounds;
             if(!lighting.ao_debug)for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                 const auto& material=pbrDraws[draw];
                 if(visibleRanges[draw].count&&!hiddenSky(draw)&&material.material[10]<.5f&&(!raySun||material.alpha_blend)) {
-                    rasterReceiver=true;break;
+                    rasterReceiver=true;
+                    const auto range=visibleRanges[draw];
+                    if(raySun)for(unsigned i=0;i<range.count;++i)rasterReceiverBounds.push_back(boundsByInstance[visibleIds[range.first+i]]);
                 }
             }
             const bool rasterFog=!lighting.ao_debug&&depthPrepassActive&&lighting.fog.enabled&&lighting.fog.count&&
@@ -1243,7 +1247,12 @@ bool RunGeometry(std::span<const float> positions,
                 for(const auto& rows:cascadePlan.rows)for(float f:rows)if(!std::isfinite(f))return false;
                 std::copy(cascadePlan.rows[0].begin(),cascadePlan.rows[0].end(),lightConstants.begin());
             }
-            const bool reuseShadow=atlasRequired&&shadowPlanner&&lighting.shadow_cache&&shadowCache.Reusable(cascadePlan,sun,casterRevision);
+            const bool restrictReceivers=raySun&&!rasterFog&&!lighting.cascade_debug&&!shadowSelfTest&&!cascadeSelfTest&&
+                setting("ART_SHADOW_RECEIVER_CULL",1,0,1)>0;
+            std::array<FrustumPlanes,4> receiverPlanes{};
+            if(atlasRequired&&shadowPlanner)for(unsigned c=0;c<4;++c)
+                receiverPlanes[c]=ReceiverCasterPlanes(cascadePlan.rows[c],restrictReceivers?std::span<const VisibilityBounds>(rasterReceiverBounds):std::span<const VisibilityBounds>{});
+            const bool reuseShadow=receiverPlanes==cachedReceiverPlanes&&atlasRequired&&shadowPlanner&&lighting.shadow_cache&&shadowCache.Reusable(cascadePlan,sun,casterRevision);
             if(casterMoved&&!reuseShadow&&shadowCache.Reusable(cascadePlan,sun,casterRevision-1))++casterOnlyInvalidations;
             bool atlasRendered=false;
             lighting.shadow_cache_hit=lighting.shadows&&reuseShadow;
@@ -1300,9 +1309,7 @@ bool RunGeometry(std::span<const float> positions,
                 CpuTaskTimer taskTimer{cpuTaskMs[1]};
                 shadowVisibleIds.clear();lighting.shadow_casters=lighting.shadow_batches=0;
                 for(unsigned c=0;c<4;++c) {
-                    const auto& r=cascadePlan.rows[c];FrustumPlanes planes{};
-                    for(unsigned d=0;d<4;++d){planes[0][d]=r[d];planes[1][d]=-r[d];planes[2][d]=r[4+d];planes[3][d]=-r[4+d];planes[4][d]=r[8+d];planes[5][d]=-r[8+d];}
-                    for(unsigned j=0;j<4;++j)planes[j][3]+=1;planes[5][3]+=1;
+                    const auto& planes=receiverPlanes[c];
                     std::vector<std::uint32_t> ids;
                     SelectVisibleInstances(planes,visibilityBatches,instanceBounds,lighting.caster_culling,instanceActive,ids,shadowRanges[c]);
                     const auto offset=static_cast<std::uint32_t>(shadowVisibleIds.size());
@@ -1663,7 +1670,7 @@ bool RunGeometry(std::span<const float> positions,
             cpuTaskMs[7]+=metrics.record_ms;
             qhwi::CommandList* frameCommands[] = {frameCommandList.Get()};
             queue->executeCommandLists(1, frameCommands, frameFences[frameSlot].Get(), swapchain.get());
-            if(atlasRendered&&shadowPlanner)shadowCache.Submitted(cascadePlan,sun,casterRevision);
+            if(atlasRendered&&shadowPlanner){shadowCache.Submitted(cascadePlan,sun,casterRevision);cachedReceiverPlanes=receiverPlanes;}
             auto tracked=memorySession.backend.Submitted(frameSlot,frameFences[frameSlot].Get());
             if(!tracked){queue->waitForIdle();DestroyWindow(window);return false;}
             const auto presentStart=std::chrono::steady_clock::now();

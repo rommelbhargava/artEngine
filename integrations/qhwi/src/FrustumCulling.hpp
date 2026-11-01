@@ -52,6 +52,29 @@ inline bool FrustumVisible(const FrustumPlanes& planes,const VisibilityBounds& b
     }
     return true;
 }
+// Conservative light-space XY restriction: keep all upstream Z casters.
+// Receiver bounds include the full visible instance, with a four-texel PCF guard.
+inline FrustumPlanes ReceiverCasterPlanes(const std::array<float,12>& rows,
+    std::span<const VisibilityBounds> receivers) {
+    FrustumPlanes p{};
+    std::array<float,2> lo{1e30f,1e30f},hi{-1e30f,-1e30f};
+    bool valid=!receivers.empty();
+    for(const auto& b:receivers)for(unsigned axis=0;axis<2;++axis) {
+        float center=rows[axis*4+3],radius=0;
+        for(unsigned d=0;d<3;++d) {
+            valid=valid&&std::isfinite(b.center[d])&&std::isfinite(b.extent[d])&&b.extent[d]>=0;
+            center+=rows[axis*4+d]*b.center[d];radius+=std::abs(rows[axis*4+d])*b.extent[d];
+        }
+        lo[axis]=std::min(lo[axis],center-radius);hi[axis]=std::max(hi[axis],center+radius);
+    }
+    for(unsigned axis=0;axis<3;++axis) {
+        for(unsigned d=0;d<4;++d){p[axis*2][d]=rows[axis*4+d];p[axis*2+1][d]=-rows[axis*4+d];}
+        const float lower=axis==2?0:valid?std::max(-1.f,lo[axis]-8.f/2048):-1.f;
+        const float upper=axis==2?1:valid?std::min(1.f,hi[axis]+8.f/2048):1.f;
+        p[axis*2][3]-=lower;p[axis*2+1][3]+=upper;
+    }
+    return p;
+}
 inline bool RayIntersectsBounds(const std::array<float,3>& origin,const std::array<float,3>& direction,
     const VisibilityBounds& bounds,float& distance) {
     if(bounds.extent[0]<0||bounds.extent[1]<0||bounds.extent[2]<0)return false;

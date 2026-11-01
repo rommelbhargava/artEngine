@@ -30,3 +30,10 @@ Both runs exit zero without GPU warnings/errors/live resources. The optimized ru
 The optimized per-task GPU averages are: depth 3.062 ms, AO 0.043 ms, cluster 0.007 ms, rays 4.664 ms, PBR 3.656 ms and fog/sky/UI 0.937 ms, plus cascades above. Non-overlapping task averages fit inside the independently measured frame scope. Transparent directions still incur substantial cascade cost; eliminating that requires a supported shadow path for those receivers, not dropping their shadows.
 
 Validation also covers exact image equality with forced/skipped unused atlases, visible transparent and fog fallback consumers, unavailable RT, live RT/raster switching, resize, moving casters, CPU regressions and the existing fog suite. See scripts/Test-RayTracing.ps1 and scripts/Test-FogVolumes.ps1. The local timer patch does not claim Vulkan validation.
+
+
+## Receiver-aware cascade casters (PERF-003)
+
+When hardware sun rays cover opaque surfaces, restrict raster casters to the light-space XY bounds of visible transparent receivers, with a four-texel PCF guard. Preserve the original projection, whole-scene light Z, and offscreen upstream casters. Raster fog, debug modes and raster fallback retain full cascade bounds. Receiver planes participate in the atlas cache key. `ART_SHADOW_RECEIVER_CULL=0` restores the reference selection.
+
+Validation: focused frustum tests and 19 GPU ray cases pass, including exact transparent culling/reference image equality. Downtown GPU-debug rotation completed 472 frames, yaw 20.7781 radians, without validation warnings/errors. Shadow selections fell to 13,879,407 / 108,193,360 candidates; average shadow GPU cost was 4.326 ms and CPU shadow recording 5.750 ms. Throughput was 31.38 FPS at 640x360, versus the previous demand-only diagnostic 18.79 FPS / 17.893 ms shadow GPU. These timed spins sample different orientations and are diagnostics, not a deterministic benchmark. Logs: `out/captures/receiver-cull-city.log` and `receiver-cull-tests.log`.

@@ -6,6 +6,14 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
+## Current performance work
+
+PERF-003 | M4 | P1 | Done | Depends on PERF-002. Conservative receiver-aware cascade caster selection and matching cache invalidation; focused and GPU reference tests, Downtown full-turn validation pass. See docs/gpu-profiling.md.
+
+PERF-004 | M4 | P1 | In progress | Depends on PERF-003. Geometric LOD and conservative current-frame depth occlusion; retain alpha coverage, edits and safe rotation.
+
+PERF-005 | M4 | P1 | Backlog | Depends on PERF-004. Reduce CPU draw preparation; preserve transparent order, native pass limits and image output; measure Downtown rotation.
+
 ## Completed checkpoint - PERF-001 / PERF-002
 
 PERF-001 | M4 | P1 | Done | Depends on RT-001. Correct explicit QHWI D3D12 GPU timing scopes across all native passes; fence-protected full-frame, depth, AO and composition scopes, complete shadow/PBR timings and per-task averages. Checkpoint: f1ad77e.

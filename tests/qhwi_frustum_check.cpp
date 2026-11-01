@@ -7,6 +7,13 @@ using namespace art::qhwi_adapter;
 int main() {
     int checks=0;
     auto check=[&](bool ok,const char* name) {++checks;if(!ok){std::cerr<<name<<" failed\n";std::exit(1);}};
+    const std::array<float,12> light{1,0,0,0,0,1,0,0,0,0,1,0};
+    const std::array<VisibilityBounds,1> receivers{{{{0,0,.8f},{.1f,.1f,.05f}}}};
+    const auto casterPlanes=ReceiverCasterPlanes(light,receivers);
+    check(FrustumVisible(casterPlanes,{{0,0,.1f},{.01f,.01f,.01f}}),"offscreen upstream caster retained");
+    check(!FrustumVisible(casterPlanes,{{.5f,0,.1f},{.01f,.01f,.01f}}),"disjoint light-space caster rejected");
+    check(FrustumVisible(casterPlanes,{{.103f,0,.1f},{0,0,0}}),"PCF guard retained");
+    check(FrustumVisible(ReceiverCasterPlanes(light,{}),{{.9f,0,.1f},{0,0,0}}),"empty receiver conservative fallback");
     const std::array<float,16> camera{0,0,0,2, 1,0,0,.1f, 0,1,0,0, 0,0,-1,0};
     const auto planes=CameraFrustum(camera);
     auto point=[](float x,float y,float z){return VisibilityBounds{{x,y,z},{0,0,0}};};

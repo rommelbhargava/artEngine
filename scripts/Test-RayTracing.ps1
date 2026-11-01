@@ -13,6 +13,9 @@ if($LASTEXITCODE){throw 'Matte fixture generation failed'}
 $single=Join-Path $repo 'out\tests\rt-single-sided'
 & $Python (Join-Path $repo 'tests\make_rt_fixture.py') $single --single-sided
 if($LASTEXITCODE){throw 'Single-sided fixture generation failed'}
+$transparent=Join-Path $repo 'out\tests\rt-transparent'
+& $Python (Join-Path $repo 'tests\make_rt_fixture.py') $transparent --blend
+if($LASTEXITCODE){throw 'Transparent fixture generation failed'}
 $leaves=@{}
 foreach($kind in @('mask','clear','solid','tint')) {
     $leaves[$kind]=Join-Path $repo "out\tests\rt-leaves-$kind"
@@ -24,6 +27,7 @@ foreach($kind in @('mask','clear','solid','tint')) {
     if($LASTEXITCODE){throw 'Alpha fixture generation failed'}
 }
 $defaults=@{
+    ART_FORCE_SHADOW_ATLAS='0';ART_CASCADE_DEMAND_TEST='0'
     ART_SCENE_PATH=$mirror; ART_SCENE_SETTINGS='0'; ART_VIEWER_CAMERA='0,0.04,0.4,0,-12'
     ART_VIEWER_WIDTH='640'; ART_VIEWER_HEIGHT='360'; ART_VIEWER_DURATION_MS='1000'
     ART_VIEWER_HIDE_UI='1'; ART_VIEWER_LOCK_CAMERA='0'; ART_VIEWER_LOCK_VIEWPORT='1'
@@ -55,6 +59,10 @@ function Run-Fixture([string]$Name,[hashtable]$Overrides,[bool]$RequireHardware=
 }
 try {
     Run-Fixture 'mirror-on' @{}
+    Run-Fixture 'demand-toggle' @{ART_CASCADE_DEMAND_TEST='1'}
+    Run-Fixture 'forced-atlas' @{ART_FORCE_SHADOW_ATLAS='1'}
+    Run-Fixture 'transparent-atlas' @{ART_SCENE_PATH=$transparent}
+    Run-Fixture 'fog-atlas' @{ART_FOG='1';ART_RT_VOLUME_SHADOWS='0'}
     Run-Fixture 'mirror-off' @{ART_RT_REFLECTIONS='0'}
     Run-Fixture 'sun-on' @{ART_SCENE_PATH=$matte;ART_RT_REFLECTIONS='0'}
     Run-Fixture 'sun-off' @{ART_SCENE_PATH=$matte;ART_RT_REFLECTIONS='0';ART_SHADOWS='0'}

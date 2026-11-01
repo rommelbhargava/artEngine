@@ -23,6 +23,12 @@ def main(root):
             assert len(data) == w*h*3
             return w, h, data
     w, h, on = read('mirror-on')
+    assert read('mirror-on') == read('forced-atlas'), 'Skipping unused cascades changed RT shading'
+    for name, required in (('mirror-on', False), ('forced-atlas', True), ('transparent-atlas', True), ('fog-atlas', True), ('unavailable', True)):
+        raw = (root/(name+'.log')).read_bytes()
+        text = raw.decode('utf-16' if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+        match = re.search(r'Cascade atlas: .*updates=(\d+)', text)
+        assert match and (int(match[1]) > 0) == required, ('Wrong atlas scheduling', name)
     off = read('mirror-off')[2]
     # Lower half of the floor contains a reflected red box, below the real box.
     red_pixels = sum(on[i] > on[i+1]+25 and on[i] > off[i]+20

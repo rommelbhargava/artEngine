@@ -5,7 +5,7 @@ import struct
 import sys
 
 
-def main(folder, matte=False, single_sided=False):
+def main(folder, matte=False, single_sided=False, blend=False):
     folder.mkdir(parents=True, exist_ok=True)
     payload = bytearray()
     views, accessors, primitives = [], [], []
@@ -49,8 +49,11 @@ def main(folder, matte=False, single_sided=False):
     if single_sided:
         for material in scene['materials']:
             material['doubleSided'] = False
+    if blend:
+        scene['materials'][1]['alphaMode'] = 'BLEND'
+        scene['materials'][1]['pbrMetallicRoughness']['baseColorFactor'][3] = .5
     (folder/'mirror.gltf').write_text(json.dumps(scene), encoding='utf-8')
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]), '--matte' in sys.argv, '--single-sided' in sys.argv)
+    main(Path(sys.argv[1]), '--matte' in sys.argv, '--single-sided' in sys.argv, '--blend' in sys.argv)

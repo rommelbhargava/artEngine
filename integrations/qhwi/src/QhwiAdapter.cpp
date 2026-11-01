@@ -839,6 +839,7 @@ bool RunGeometry(std::span<const float> positions,
 #else
     struct { std::size_t visible_instances=0,visible_batches=0,submitted_triangles=0;float cluster_ms=0,scene_ms=0,cull_ms=0,shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
 #endif
+    std::uint64_t atlasSkippedFrames=0,atlasRequiredFrames=0;
     std::array<double,8> cpuTaskMs{};
     struct CpuTaskTimer {
         double& total;
@@ -960,6 +961,7 @@ bool RunGeometry(std::span<const float> positions,
     const auto measurementStart=std::chrono::steady_clock::now();
     std::uint64_t measuredFrames=0,graphFrames=0,titleFrames=0;
     const bool shadowSelfTest=EnvironmentEnabled("ART_VIEWER_SHADOW_TEST");
+    const bool demandSelfTest=EnvironmentEnabled("ART_CASCADE_DEMAND_TEST");
     const std::size_t shadowReadbackBytes=std::size_t(shadowSize)*shadowSize*4;
     std::array<qre::RefCountPtr<qhwi::Buffer>,2> shadowReadbacks;
     std::array<bool,2> shadowCopied{};
@@ -1214,19 +1216,34 @@ bool RunGeometry(std::span<const float> positions,
                 lighting.azimuth=measuredFrames<30?35.f:110.f;
             }
             if(cascadeSelfTest&&measuredFrames==24)lighting.azimuth+=25;
+            if(demandSelfTest)lighting.ray.shadows=measuredFrames<10||(measuredFrames>=20&&measuredFrames<30);
             const bool replacingSky=lighting.sky.enabled&&lighting.sky.replace_imported;
             if(replacingSky!=previousSkyReplacement){++casterRevision;previousSkyReplacement=replacingSky;updateCasterBounds();}
+            ensureRayScene(casterRevision);
+            const bool raySun=lighting.ray.ready&&lighting.ray.shadows;
+            bool rasterReceiver=false;
+            if(!lighting.ao_debug)for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
+                const auto& material=pbrDraws[draw];
+                if(visibleRanges[draw].count&&!hiddenSky(draw)&&material.material[10]<.5f&&(!raySun||material.alpha_blend)) {
+                    rasterReceiver=true;break;
+                }
+            }
+            const bool rasterFog=!lighting.ao_debug&&depthPrepassActive&&lighting.fog.enabled&&lighting.fog.count&&
+                lighting.fog.sun_shadows&&lighting.fog.sun_gain>0&&lighting.fog.debug_view!=2&&
+                !(lighting.ray.ready&&lighting.ray.volume_shadows);
+            const bool atlasRequired=lighting.shadows&&(rasterReceiver||rasterFog||lighting.cascade_debug||shadowSelfTest||cascadeSelfTest||EnvironmentEnabled("ART_FORCE_SHADOW_ATLAS"));
+            if(atlasRequired)++atlasRequiredFrames;else ++atlasSkippedFrames;
             auto lightConstants=BuildDirectionalConstants(sceneMinimum,sceneMaximum,lighting);
             PbrShadowPlan cascadePlan;
             const std::array<float,3> sun{lightConstants[12],lightConstants[13],lightConstants[14]};
-            if(shadowPlanner) {
+            if(shadowPlanner&&atlasRequired) {
                 auto fitted=shadowPlanner({cameraConstants,sun,sceneMinimum,sceneMaximum,lighting.shadow_distance,lighting.split_lambda,lighting.cascade_blend});
                 if(!fitted){std::cerr<<"Cascade fitting failed: "<<fitted.GetError().message<<"\n";return false;}
                 cascadePlan=fitted.Value();
                 for(const auto& rows:cascadePlan.rows)for(float f:rows)if(!std::isfinite(f))return false;
                 std::copy(cascadePlan.rows[0].begin(),cascadePlan.rows[0].end(),lightConstants.begin());
             }
-            const bool reuseShadow=shadowPlanner&&lighting.shadow_cache&&shadowCache.Reusable(cascadePlan,sun,casterRevision);
+            const bool reuseShadow=atlasRequired&&shadowPlanner&&lighting.shadow_cache&&shadowCache.Reusable(cascadePlan,sun,casterRevision);
             if(casterMoved&&!reuseShadow&&shadowCache.Reusable(cascadePlan,sun,casterRevision-1))++casterOnlyInvalidations;
             bool atlasRendered=false;
             lighting.shadow_cache_hit=lighting.shadows&&reuseShadow;
@@ -1242,7 +1259,6 @@ bool RunGeometry(std::span<const float> positions,
                 std::copy(cascadePlan.splits.begin(),cascadePlan.splits.end(),localConstants.begin()+52);
                 localConstants[56]=4;localConstants[57]=lighting.cascade_blend;localConstants[58]=lighting.cascade_debug?1.f:0.f;localConstants[59]=cameraConstants[7];}
             std::copy_n(lightConstants.begin()+16,4,localConstants.begin()+60);
-            ensureRayScene(casterRevision);
             if(pbr) {
                 std::array<float,64> sunData{};std::copy_n(lightConstants.begin(),16,sunData.begin());
                 sunData[16]=lighting.ray.ready&&lighting.ray.shadows&&lighting.shadows?1.f:0.f;
@@ -1280,7 +1296,7 @@ bool RunGeometry(std::span<const float> positions,
                     clusterSubmitted[frameSlot]=true;
                 }
             };
-            if(pbr&&shadowPlanner&&lighting.shadows&&!reuseShadow) {
+            if(pbr&&shadowPlanner&&atlasRequired&&!reuseShadow) {
                 CpuTaskTimer taskTimer{cpuTaskMs[1]};
                 shadowVisibleIds.clear();lighting.shadow_casters=lighting.shadow_batches=0;
                 for(unsigned c=0;c<4;++c) {
@@ -1301,7 +1317,7 @@ bool RunGeometry(std::span<const float> positions,
                 const unsigned sample=measuredFrames==10?0:1;frameCommandList->beginTransferPass();frameCommandList->copyTextureToBuffer(shadowReadbacks[sample].Get(),shadowTexture.Get());frameCommandList->endTransferPass();shadowCopied[sample]=true;}};
             const auto renderShadow=[&]() {
                 CpuTaskTimer taskTimer{cpuTaskMs[2]};
-                if(!pbr||!lighting.shadows) {shadowSubmitted[frameSlot]=false;return;}
+                if(!pbr||!atlasRequired) {shadowSubmitted[frameSlot]=false;lighting.shadow_casters=lighting.shadow_batches=0;return;}
                 if(reuseShadow){++shadowHits;shadowSubmitted[frameSlot]=false;copyShadowSample();if(!graph)frameCommandList->setState(shadowTexture.Get(),qhwi::TextureState_PixelShader_Sample);return;}
                 atlasRendered=true;++shadowUpdates;
 #ifdef ART_VIEWER_TRACY
@@ -1685,7 +1701,7 @@ bool RunGeometry(std::span<const float> positions,
                 AdjustWindowRectExForDpi(&testBounds,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForWindow(window));
                 SetWindowPos(window,nullptr,0,0,testBounds.right-testBounds.left,testBounds.bottom-testBounds.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
             }
-            if((resizeSelfTest||shadowSelfTest||cascadeSelfTest) && measuredFrames>=45)running=false;
+            if((resizeSelfTest||shadowSelfTest||cascadeSelfTest||demandSelfTest) && measuredFrames>=45)running=false;
             const auto titleNow=std::chrono::steady_clock::now();
             const float titleSeconds=std::chrono::duration<float>(titleNow-titleStart).count();
             if(titleSeconds>=0.5f) {
@@ -1742,6 +1758,11 @@ bool RunGeometry(std::span<const float> positions,
         if(!image)return false;
         std::cout<<"Rendered frame saved: "<<capturePath<<"\n";
     }
+    if(demandSelfTest) {
+        if(!lighting.ray.ready||atlasRequiredFrames<20||atlasSkippedFrames<20||shadowUpdates<1){std::cerr<<"Cascade demand transition test failed\n";return false;}
+        std::cout<<"Cascade demand transition test passed\n";
+    }
+    std::cout<<"Cascade demand: required="<<atlasRequiredFrames<<", skipped="<<atlasSkippedFrames<<"\n";
     if(shadowPlanner)std::cout<<"Cascade atlas: 4x2048, updates="<<shadowUpdates<<", cache hits="<<shadowHits<<", caster selections="<<shadowSelected<<"/"<<shadowPotential<<", moving revision="<<casterRevision<<", caster-only invalidations="<<casterOnlyInvalidations<<"\n";
     if(cascadeSelfTest&&(casterRevision!=2||shadowUpdates<(shadowSelfTest?3u:4u)||shadowHits<1||(instanceData.size()>1&&casterOnlyInvalidations!=1))){std::cerr<<"Cascade invalidation self-test failed\n";return false;}
     if(shadowSelfTest) {

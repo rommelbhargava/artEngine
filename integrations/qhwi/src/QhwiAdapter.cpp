@@ -839,6 +839,12 @@ bool RunGeometry(std::span<const float> positions,
 #else
     struct { std::size_t visible_instances=0,visible_batches=0,submitted_triangles=0;float cluster_ms=0,scene_ms=0,cull_ms=0,shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
 #endif
+    std::array<double,8> cpuTaskMs{};
+    struct CpuTaskTimer {
+        double& total;
+        std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
+        ~CpuTaskTimer(){total+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();}
+    };
     auto previousTick = std::chrono::steady_clock::now();
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> gpuQueries;
     std::array<bool,2> querySubmitted{},shadowSubmitted{};
@@ -1224,6 +1230,7 @@ bool RunGeometry(std::span<const float> positions,
             }
             clusterSubmitted[frameSlot]=false;
             const auto assignClusters=[&]() {
+                CpuTaskTimer taskTimer{cpuTaskMs[0]};
                 if(!pbr||!lighting.clustered)return;
 #ifdef ART_VIEWER_TRACY
                 ZoneScopedN("Record cluster assignment");
@@ -1247,6 +1254,7 @@ bool RunGeometry(std::span<const float> positions,
                 }
             };
             if(pbr&&shadowPlanner&&lighting.shadows&&!reuseShadow) {
+                CpuTaskTimer taskTimer{cpuTaskMs[1]};
                 shadowVisibleIds.clear();lighting.shadow_casters=lighting.shadow_batches=0;
                 for(unsigned c=0;c<4;++c) {
                     const auto& r=cascadePlan.rows[c];FrustumPlanes planes{};
@@ -1265,6 +1273,7 @@ bool RunGeometry(std::span<const float> positions,
             const auto copyShadowSample=[&](){if(shadowSelfTest&&(measuredFrames==10||measuredFrames==35)) {
                 const unsigned sample=measuredFrames==10?0:1;frameCommandList->beginTransferPass();frameCommandList->copyTextureToBuffer(shadowReadbacks[sample].Get(),shadowTexture.Get());frameCommandList->endTransferPass();shadowCopied[sample]=true;}};
             const auto renderShadow=[&]() {
+                CpuTaskTimer taskTimer{cpuTaskMs[2]};
                 if(!pbr||!lighting.shadows) {shadowSubmitted[frameSlot]=false;return;}
                 if(reuseShadow){++shadowHits;shadowSubmitted[frameSlot]=false;copyShadowSample();if(!graph)frameCommandList->setState(shadowTexture.Get(),qhwi::TextureState_PixelShader_Sample);return;}
                 atlasRendered=true;++shadowUpdates;
@@ -1315,6 +1324,7 @@ bool RunGeometry(std::span<const float> positions,
             };
             bool depthRecorded=false;
             const auto renderDepth=[&]() {
+                CpuTaskTimer taskTimer{cpuTaskMs[3]};
             if(depthRecorded||!depthPrepassActive)return;
             depthRecorded=true;
             if(pbr) {
@@ -1352,6 +1362,7 @@ bool RunGeometry(std::span<const float> positions,
             };
             bool aoRecorded=false;
             const auto renderAo=[&]() {
+                CpuTaskTimer taskTimer{cpuTaskMs[4]};
                 if(!pbr||aoRecorded)return;
                 aoRecorded=true;
                 frameCommandList->setState(linearDepth.Get(),qhwi::TextureState_ComputeShader_Sample);
@@ -1368,6 +1379,7 @@ bool RunGeometry(std::span<const float> positions,
             };
             bool fogUploadFailed=false;
             const auto renderRayLighting=[&]() {
+                CpuTaskTimer taskTimer{cpuTaskMs[5]};
                 if(!pbr)return;
                 const auto& rt=lighting.ray;
                 if(rt.ready&&(rt.reflections||(rt.shadows&&lighting.shadows))) {
@@ -1400,6 +1412,7 @@ bool RunGeometry(std::span<const float> positions,
             if(!depthRecorded)renderDepth();
             renderAo();
             renderRayLighting();if(fogUploadFailed)return;
+            CpuTaskTimer taskTimer{cpuTaskMs[6]};
             if(gpuQueries[frameSlot]) {
                 frameCommandList->resetTimerQueryPool(gpuQueries[frameSlot].Get());
                 frameCommandList->beginTimerQuery(gpuQueries[frameSlot].Get());
@@ -1597,6 +1610,7 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->setState(swapchain->getCurrentImage(), qhwi::TextureState_Present);
             frameCommandList->end();
             metrics.record_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-recordStart).count();
+            cpuTaskMs[7]+=metrics.record_ms;
             qhwi::CommandList* frameCommands[] = {frameCommandList.Get()};
             queue->executeCommandLists(1, frameCommands, frameFences[frameSlot].Get(), swapchain.get());
             if(atlasRendered&&shadowPlanner)shadowCache.Submitted(cascadePlan,sun,casterRevision);
@@ -1729,6 +1743,9 @@ bool RunGeometry(std::span<const float> positions,
     std::cout << "Performance metrics: record=" << metrics.record_ms << "ms, fence=" << metrics.fence_ms
         << "ms, present=" << metrics.present_ms << "ms, GPU=" << metrics.gpu_ms << "ms, shadow=" << metrics.shadow_ms << "ms, GPU timestamp valid=" << metrics.gpu_ready << "\n";
     const float measuredSeconds=std::chrono::duration<float>(std::chrono::steady_clock::now()-measurementStart).count();
+    const char* taskNames[]{"cluster", "caster_selection", "shadow_record", "depth_record", "ao_record", "ray_record", "pbr_fog_ui_record", "total_record"};
+    for(unsigned i=0;i<cpuTaskMs.size();++i)
+        std::cout<<"CPU task average: "<<taskNames[i]<<"="<<cpuTaskMs[i]/std::max<std::uint64_t>(1,measuredFrames)<<"ms\n";
     std::cout << "Frame throughput: " << measuredFrames << " frames / " << measuredSeconds << " seconds = " << measuredFrames/measuredSeconds << " FPS at " << pendingWidth << "x" << pendingHeight << "\n";
     DestroyWindow(window);
     return true;

@@ -39,3 +39,5 @@ QHWI D3dCommandList::beginTimerQuery schedules a timer for a native pass. endPro
 12. Editing/loading: TLAS rebuilds drain the queue and instance edits upload the entire instance buffer. Dirty-range uploads and refit/update can reduce edit stalls. These are not the steady camera-spin bottleneck: camera movement does not rebuild TLAS.
 
 The debug-enabled prior run was 8.75 FPS; this validation-disabled run is 18.90 FPS. Different frame sampling/camera trajectories prevent treating their ratio as an isolated debug-layer benchmark. Performance remains poor without validation, so turning validation off is not the complete fix.
+
+Update: the GPU scope defect and consumer-based cascade scheduling are now fixed; see [measured results](gpu-profiling.md). The timing figures above describe the earlier audit build.

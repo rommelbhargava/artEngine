@@ -73,3 +73,6 @@ contract, QHWI/Slang integration, controls and Debug/Release GPU validation.
 
 [Hardware ray lighting](ray-tracing.md) documents optional QHWI sun shadows,
 GGX scene reflections, volume visibility, controls and validation.
+
+[GPU profiling and cascade demand](gpu-profiling.md) records complete GPU timing,
+consumer-based shadow scheduling and the Downtown performance comparison.

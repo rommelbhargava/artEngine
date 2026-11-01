@@ -6,6 +6,12 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
+## Completed checkpoint - PERF-001 / PERF-002
+
+PERF-001 | M4 | P1 | Done | Depends on RT-001. Correct explicit QHWI D3D12 GPU timing scopes across all native passes; fence-protected full-frame, depth, AO and composition scopes, complete shadow/PBR timings and per-task averages. Checkpoint: f1ad77e.
+
+PERF-002 | M4 | P1 | Done | Depends on PERF-001. Skip cascade fitting, caster selection/uploads and atlas drawing when no active receiver needs the atlas; preserve transparent, raster fog, fallback and diagnostic consumers and safely reactivate the cache. Checkpoint: 293537a. Eighteen ray/demand GPU cases and fifteen focused CTests pass, including exact forced/skipped image equality and live mode transitions. Downtown completes more than two full camera turns with GPU validation and no errors: 193/284 frames skip cascades. Diagnostic average GPU frame time improves from 72.97 to 30.37 ms and throughput from 7.94 to 18.79 FPS at 640x360; sampled orientations differ. See docs/gpu-profiling.md for scope, evidence and remaining transparent-receiver cost.
+
 ## Current focus - RT-001 complete; resume REN-003
 
 ### RT-001

@@ -10,3 +10,5 @@ artEngine.settings.json
 *.artEngine.settings.json
 artEngine.settings.json.tmp-*
 *.artEngine.settings.json.tmp-*
+
+__pycache__/

@@ -82,3 +82,23 @@ float3 RayCookTorrance(float3 n,float3 v,float3 l,float3 base,float metal,float 
     float3 f0=lerp(float3(.04),base,metal),f=f0+(1-f0)*pow(1-vh,5);
     return ((1-f)*(1-metal)*base/3.14159265+distribution*visibility*f)*nl;
 }
+
+// Shadow transmittance through tagged thin sheets. Opaque metallic support ribs
+// still block sunlight, even when they share the canopy's texture/material.
+float ThinSunVisibility(float3 world,float3 light,float bias,float distance,uint stride,uint sourceInstance) {
+    RayDesc ray;ray.Origin=world;ray.Direction=light;ray.TMin=bias;ray.TMax=distance;
+    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES|RAY_FLAG_FORCE_NON_OPAQUE> q;
+    q.TraceRayInline(rayScene,0,255,ray);float visibility=1;
+    while(q.Proceed())if(q.CandidateType()==CANDIDATE_NON_OPAQUE_TRIANGLE){
+        uint id=q.CandidateInstanceID(),tri=q.CandidatePrimitiveIndex();float2 bary=q.CandidateTriangleBarycentrics();
+        if(!RayAccept(id,tri,bary,stride))continue;
+        RayMaterial m=rayMaterials[rayMapping[id].x];
+        uint first=m.info.x+tri*3;float3 w=float3(1-bary.x-bary.y,bary);
+        RayVertex a=RayLoadVertex(rayIndices[first],stride),b=RayLoadVertex(rayIndices[first+1],stride),c=RayLoadVertex(rayIndices[first+2],stride);
+        float2 uv=a.uv*w.x+b.uv*w.y+c.uv*w.z;
+        float metal=m.factors.x*RayTexture(m.maps.y,uv,0).b;
+        if(m.emissive.w>0&&metal<.1){if(id!=sourceInstance)visibility*=m.emissive.w;}
+        else {visibility=0;break;}
+    }
+    return visibility;
+}

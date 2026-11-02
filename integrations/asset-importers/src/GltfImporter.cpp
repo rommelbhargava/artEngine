@@ -204,6 +204,7 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
             draw.vertex_count = static_cast<std::uint32_t>(positions->count);
             int uvSet=0;std::array<float,5> uvTransform{0,0,1,1,0};bool mappingSet=false;
             if (const auto* material = primitive.material) {
+                if(material->name)draw.material_name=material->name;
                 const auto& pbr = material->pbr_metallic_roughness;
                 draw.metallic = pbr.metallic_factor; draw.roughness = pbr.roughness_factor;
                 draw.normal_scale = material->normal_texture.scale;

@@ -32,7 +32,7 @@ float3 ShadeReflection(RayHit hit,float3 origin,float3 direction,float roughness
 [shader("compute")][numthreads(8,8,1)]
 void computeMain(uint3 id:SV_DispatchThreadID) {
     if(any(id.xy>=uint2(viewport.xy)))return;
-    rayLighting[id.xy]=float4(0,0,0,1);
+    rayLighting[id.xy]=float4(0,0,0,1024);
     if(rayDepth.Load(int3(id.xy,0))>=19.999)return;
     float2 xy=(float2(id.xy)+.5)/viewport.xy*2-1;
     float3 direction=normalize(right.xyz*(xy.x*.75*cameraPositionAspect.w)-up.xyz*(xy.y*.75)+forward.xyz);
@@ -41,6 +41,10 @@ void computeMain(uint3 id:SV_DispatchThreadID) {
     RaySurface surface=RayEvaluate(hit,direction,uint(modes.w),0);
     float3 position=cameraPositionAspect.xyz+direction*hit.t;
     float visibility=modes.x>.5?RayVisibility(position+surface.geometric*viewport.z,sun.xyz,viewport.z,viewport.w,uint(modes.w)):1;
+    float transmitted=0;
+    RayMaterial primaryMaterial=rayMaterials[rayMapping[hit.instance].x];
+    if(primaryMaterial.emissive.w>0&&surface.metallic<.1)
+        transmitted=modes.x>.5?ThinSunVisibility(position,sun.xyz,viewport.z,viewport.w,uint(modes.w),hit.instance):1;
     float3 result=0;
     if(modes.y>.5&&!surface.unlit) {
         float3 v=-direction,n=surface.n;
@@ -67,5 +71,5 @@ void computeMain(uint3 id:SV_DispatchThreadID) {
         }
         result/=count;
     }
-    rayLighting[id.xy]=float4(max(result,0),visibility);
+    rayLighting[id.xy]=float4(max(result,0),visibility*1024+round(saturate(transmitted)*1023));
 }

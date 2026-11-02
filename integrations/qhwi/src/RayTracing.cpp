@@ -47,7 +47,7 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
                 if(added)textures_.push_back(texture);material.maps[i]=it->second;
             }
             material.factors={source.material[0],source.material[1],source.material[2],source.material[8]};
-            material.emissive={source.material[4],source.material[5],source.material[6],0};materials.push_back(material);
+            material.emissive={source.material[4],source.material[5],source.material[6],source.thin_surface?.5f:0.f};materials.push_back(material);
             if(source.sky_geometry||source.alpha_blend||!source.index_count)continue;
             auto [it,added]=geometry.emplace(std::pair{source.first_index,source.index_count},unsigned(bottoms.size()));
             if(added) {

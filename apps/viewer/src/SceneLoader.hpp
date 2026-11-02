@@ -18,6 +18,11 @@ inline bool IsSkyMesh(std::string name) {
     return compact=="sky"||compact.find("skysphere")!=std::string::npos||
         compact.find("skydome")!=std::string::npos||compact.find("skybox")!=std::string::npos;
 }
+// Explicit preview material policy, not a glTF transmission-extension claim.
+inline bool IsThinMaterial(std::string name){
+    std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return char(std::tolower(c));});
+    return name.find("umbrella")!=std::string::npos||name.find("leaves")!=std::string::npos||name.find("leaf")!=std::string::npos;
+}
 struct MultipartScene {
     std::vector<float> vertices;
     std::vector<std::uint32_t> indices;
@@ -108,6 +113,7 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
             draw.first_index=static_cast<std::uint32_t>(g.first_index);draw.index_count=static_cast<std::uint32_t>(g.indices);
             draw.images=source.images;draw.alpha_blend=source.alpha_mode==2;draw.double_sided=source.double_sided;
             draw.sky_geometry=IsSkyMesh(source.mesh_name);
+            draw.thin_surface=IsThinMaterial(source.material_name);
             draw.material={source.metallic,source.roughness,source.normal_scale,source.occlusion_strength,
                 source.emissive[0],source.emissive[1],source.emissive[2],float(source.alpha_mode),source.alpha_cutoff,0,source.unlit?1.f:0.f,0};
             for(const auto& world:worlds[primitive])for(unsigned corner=0;corner<8;++corner) {

@@ -110,7 +110,7 @@ float ShadowVisibility(float3 viewPosition,float nl) {
     if(raySettings.x>.5&&materialEmissiveAndMode.w<1.5) {
         float2 xy=float2(viewPosition.x/(.75*cameraPositionAndAspect.w*viewPosition.z),-viewPosition.y/(.75*viewPosition.z))*.5+.5;
         int2 pixel=clamp(int2(xy*clusterViewport.xy),int2(0),int2(clusterViewport.xy)-1);
-        return rayLightingResult.Load(int3(pixel,0)).a;
+        return floor(rayLightingResult.Load(int3(pixel,0)).a/1024);
     }
     const float3 world=ToWorld(viewPosition)+cameraPositionAndAspect.xyz;
     if(cascadeSettings.x<.5)return CascadeSample(0,world,nl);
@@ -164,6 +164,16 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
         +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao)
             : base.rgb*(1.0-metallic)*shadowSettings.z*ao);
+    // Direct diffuse backlighting for explicitly tagged thin fabric/leaves.
+    // This term is shadowed separately from opaque surface reflection.
+    if(materialCutoff.z>.1&&materialCutoff.z<.5){
+        float back=saturate(-dot(n,l));
+        float transmissionVisibility=0;
+        if(shadowSettings.x<.5)transmissionVisibility=1;
+        else if(raySettings.x>.5){float packed=rayLightingResult.Load(int3(int2(input.position.xy),0)).a;transmissionVisibility=fmod(packed,1024)/1023;}
+        else transmissionVisibility=ShadowVisibility(input.viewPosition+l*shadowSettings.y*4,back);
+        radiance+=base.rgb*(1-metallic)*(.5/3.14159265)*back*sunDirectionAndIntensity.w*transmissionVisibility;
+    }
     // Keep the zero-local-light path identical to directional-only shading.
     const uint total=min(uint(localSettings.x),64u);
     uint count=total,offset=0;

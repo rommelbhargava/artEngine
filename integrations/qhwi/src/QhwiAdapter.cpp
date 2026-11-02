@@ -251,7 +251,13 @@ bool RunGeometry(std::span<const float> positions,
     }
     const PbrInstance identityInstance;
     std::vector<PbrInstance> instanceStorage;
-    if(instances.empty())instanceStorage.assign(1,identityInstance);
+    std::vector<PbrDraw> standaloneDraws;
+    if(pbr&&instances.empty()){
+        standaloneDraws.assign(pbrDraws.begin(),pbrDraws.end());
+        for(std::size_t i=0;i<standaloneDraws.size();++i){standaloneDraws[i].first_instance=std::uint32_t(i);standaloneDraws[i].instance_count=1;}
+        pbrDraws=standaloneDraws;
+    }
+    if(instances.empty())instanceStorage.assign(pbr?standaloneDraws.size():1,identityInstance);
     else instanceStorage.assign(instances.begin(),instances.end());
     auto instanceData=std::span<PbrInstance>(instanceStorage);
     const bool cascadeSelfTest=EnvironmentEnabled("ART_CASCADE_SELF_TEST")&&bool(shadowPlanner);
@@ -1587,6 +1593,7 @@ bool RunGeometry(std::span<const float> positions,
                     bindings.Bind(selected,materialSets[draw][frameSlot].Get());
                     auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
                     constants[11]=std::bit_cast<float>(selectedInstance);
+                    if(material.thin_surface&&setting("ART_THIN_LIGHTING",1,0,1)>0)constants[10]=.25f;
                     if(lighting.ao_debug)constants[10]=2.f;
                     frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),1);
                     if(occlusionEnabled)frameCommandList->drawIndexedIndirect(gpuVisibility.Arguments(unsigned(frameSlot)),draw*20);

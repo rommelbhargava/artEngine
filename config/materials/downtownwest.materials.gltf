@@ -14,10 +14,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 0
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -40,10 +43,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 1
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -66,10 +72,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 2
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -92,10 +101,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 3
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -118,10 +130,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 4
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -144,10 +159,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.6,
-            0.6,
-            0.6
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 5
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -170,10 +188,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 6
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -196,10 +217,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 7
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -222,10 +246,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 8
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -248,10 +275,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 9
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -274,10 +304,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.95,
-            0.7,
-            0.15
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 10
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -300,10 +333,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 11
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -326,10 +362,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 12
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -352,10 +391,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 13
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -378,10 +420,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 14
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -404,10 +449,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 15
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -430,10 +478,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 16
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -456,10 +507,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 17
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -482,10 +536,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 18
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -508,10 +565,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 19
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -534,10 +594,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 20
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -560,10 +623,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 21
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -586,10 +652,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 22
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -612,10 +681,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 23
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -638,10 +710,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 24
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -664,10 +739,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 25
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -690,10 +768,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 26
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -716,10 +797,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 27
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -742,10 +826,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 28
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -768,10 +855,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 29
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -794,10 +884,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 30
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -820,10 +913,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 31
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -846,10 +942,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 32
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -872,10 +971,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 33
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -898,10 +1000,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 34
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -924,10 +1029,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 35
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -950,10 +1058,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 36
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -976,10 +1087,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 37
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1002,10 +1116,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 38
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1028,10 +1145,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 39
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1054,10 +1174,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 40
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1080,10 +1203,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 41
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1106,10 +1232,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 42
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1132,10 +1261,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 43
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1158,10 +1290,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 44
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1184,10 +1319,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 45
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1210,10 +1348,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 46
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1236,10 +1377,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 47
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1262,10 +1406,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 48
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1288,10 +1435,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 49
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1314,10 +1464,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 50
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1340,10 +1493,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 51
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1366,10 +1522,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 52
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1392,10 +1551,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 53
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1418,10 +1580,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 54
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1444,10 +1609,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 55
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1470,10 +1638,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 56
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1496,10 +1667,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 57
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1522,10 +1696,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 58
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1548,10 +1725,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 59
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1574,10 +1754,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 60
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1600,10 +1783,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 61
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1626,10 +1812,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 62
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1652,10 +1841,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 63
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1678,10 +1870,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 64
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1704,10 +1899,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 65
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1730,10 +1928,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 66
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1756,10 +1957,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 67
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1782,10 +1986,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 68
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1808,10 +2015,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 69
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1834,10 +2044,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 70
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1860,10 +2073,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 71
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1886,10 +2102,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 72
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1912,10 +2131,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 73
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1938,10 +2160,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 74
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1964,10 +2189,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 75
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -1990,10 +2218,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 76
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2016,10 +2247,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 77
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2042,10 +2276,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 78
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2068,10 +2305,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 79
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2094,10 +2334,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 80
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2120,10 +2363,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 81
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2146,10 +2392,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 82
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2172,10 +2421,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 83
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2198,10 +2450,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 84
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2224,10 +2479,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 85
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2250,10 +2508,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 86
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2276,10 +2537,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 87
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2302,10 +2566,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 88
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2328,10 +2595,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 89
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2354,10 +2624,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 90
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2380,10 +2653,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 91
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2406,10 +2682,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 92
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2432,10 +2711,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 93
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2458,10 +2740,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 94
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2484,10 +2769,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 95
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2510,10 +2798,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 96
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2536,10 +2827,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 97
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2562,10 +2856,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 98
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2588,10 +2885,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 99
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2614,10 +2914,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 100
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -2640,10 +2943,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 101
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2666,10 +2972,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 102
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2692,10 +3001,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 103
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2718,10 +3030,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 104
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2744,10 +3059,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 105
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2770,10 +3088,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 106
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2796,10 +3117,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 107
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2822,10 +3146,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 108
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2848,10 +3175,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 109
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2874,10 +3204,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 110
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2900,10 +3233,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 111
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2926,10 +3262,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 112
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2952,10 +3291,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 113
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -2978,10 +3320,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.55,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.3,
-            0.75
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 114
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,
@@ -3004,10 +3349,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 115
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3030,10 +3378,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 116
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3056,10 +3407,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 117
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3082,10 +3436,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 118
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3108,10 +3465,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 119
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3134,10 +3494,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 120
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3160,10 +3523,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 121
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3186,10 +3552,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 122
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3212,10 +3581,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 123
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3238,10 +3610,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 124
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3264,10 +3639,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 125
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3290,10 +3668,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 126
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3316,10 +3697,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 127
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3342,10 +3726,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 128
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3368,10 +3755,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 128
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3394,10 +3784,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 129
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3420,10 +3813,13 @@
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.45,
           "diffuseTransmissionColorFactor": [
-            0.25,
-            0.65,
-            0.12
-          ]
+            1,
+            1,
+            1
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 130
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.00015,
@@ -3439,6 +3835,796 @@
         "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_A",
         "reviewedClass": "leaf"
       }
+    }
+  ],
+  "images": [
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00068/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00097/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00098/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00099/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00100/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00107/MI_prop_umbrella_darkgrey_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00148/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00149/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00150/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00151/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00161/MI_prop_umbrella_yellow_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00187/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00270/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00270/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00286/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00288/MI_Foliage_Shrub_Leaves_Pile_AB_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00288/MI_Foliage_Shrub_Leaves_Pile_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00288/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00299/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00300/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00300/MI_Foliage_Shrub_Leaves_Pile_C_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00300/MI_Foliage_Shrub_Leaves_Pile_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00301/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00302/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00303/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00304/MI_Foliage_Shrub_Leaves_Pile_C_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00304/MI_Foliage_Shrub_Leaves_Pile_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00306/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00309/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00309/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00310/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00312/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00313/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00314/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00315/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00315/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00315/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00335/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00335/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00335/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00336/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00337/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00338/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00339/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00344/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00345/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00366/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00373/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00375/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00376/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00393/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00394/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00394/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00395/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00396/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00397/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00397/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00397/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00398/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00398/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00398/MI_Foliage_bush_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00399/MI_Foliage_bush_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00400/MI_Foliage_bush_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00408/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00408/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00409/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00409/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00410/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00410/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00410/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00411/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00558/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00558/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00559/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00562/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00580/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00580/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00581/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00582/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00582/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00584/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00585/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00585/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00586/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00589/MI_Foliage_bush_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00592/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00592/MI_Foliage_Shrub_Leaves_Pile_C_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00592/MI_Foliage_Shrub_Leaves_Pile_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00593/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00596/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00596/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00596/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00598/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00599/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00599/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00600/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00601/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00602/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00603/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00604/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00608/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00616/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00619/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00620/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00623/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00624/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00624/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00625/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00625/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00628/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00629/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00629/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00633/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00634/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00677/MI_prop_umbrella_blue_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00681/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00681/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00681/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00682/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00682/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00683/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00683/MI_Foliage_TreeLeaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00695/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00696/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00698/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00698/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00708/MI_Tree_Narrowleaf_Leaf_A_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/orig_00708/MI_Foliage_TreePine_Leaves_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/zz_usd_foliage/MI_Foliage_bush_2_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/zz_usd_foliage/MI_Foliage_Shrub_Evergreen_BaseColor.png"
+    },
+    {
+      "uri": "../../../thirdlife/gltf/downtownwest_complete/parts/zz_usd_foliage/MI_Foliage_Shrub_Leaves_Pile_A_BaseColor.png"
+    }
+  ],
+  "textures": [
+    {
+      "source": 0
+    },
+    {
+      "source": 1
+    },
+    {
+      "source": 2
+    },
+    {
+      "source": 3
+    },
+    {
+      "source": 4
+    },
+    {
+      "source": 5
+    },
+    {
+      "source": 6
+    },
+    {
+      "source": 7
+    },
+    {
+      "source": 8
+    },
+    {
+      "source": 9
+    },
+    {
+      "source": 10
+    },
+    {
+      "source": 11
+    },
+    {
+      "source": 12
+    },
+    {
+      "source": 13
+    },
+    {
+      "source": 14
+    },
+    {
+      "source": 15
+    },
+    {
+      "source": 16
+    },
+    {
+      "source": 17
+    },
+    {
+      "source": 18
+    },
+    {
+      "source": 19
+    },
+    {
+      "source": 20
+    },
+    {
+      "source": 21
+    },
+    {
+      "source": 22
+    },
+    {
+      "source": 23
+    },
+    {
+      "source": 24
+    },
+    {
+      "source": 25
+    },
+    {
+      "source": 26
+    },
+    {
+      "source": 27
+    },
+    {
+      "source": 28
+    },
+    {
+      "source": 29
+    },
+    {
+      "source": 30
+    },
+    {
+      "source": 31
+    },
+    {
+      "source": 32
+    },
+    {
+      "source": 33
+    },
+    {
+      "source": 34
+    },
+    {
+      "source": 35
+    },
+    {
+      "source": 36
+    },
+    {
+      "source": 37
+    },
+    {
+      "source": 38
+    },
+    {
+      "source": 39
+    },
+    {
+      "source": 40
+    },
+    {
+      "source": 41
+    },
+    {
+      "source": 42
+    },
+    {
+      "source": 43
+    },
+    {
+      "source": 44
+    },
+    {
+      "source": 45
+    },
+    {
+      "source": 46
+    },
+    {
+      "source": 47
+    },
+    {
+      "source": 48
+    },
+    {
+      "source": 49
+    },
+    {
+      "source": 50
+    },
+    {
+      "source": 51
+    },
+    {
+      "source": 52
+    },
+    {
+      "source": 53
+    },
+    {
+      "source": 54
+    },
+    {
+      "source": 55
+    },
+    {
+      "source": 56
+    },
+    {
+      "source": 57
+    },
+    {
+      "source": 58
+    },
+    {
+      "source": 59
+    },
+    {
+      "source": 60
+    },
+    {
+      "source": 61
+    },
+    {
+      "source": 62
+    },
+    {
+      "source": 63
+    },
+    {
+      "source": 64
+    },
+    {
+      "source": 65
+    },
+    {
+      "source": 66
+    },
+    {
+      "source": 67
+    },
+    {
+      "source": 68
+    },
+    {
+      "source": 69
+    },
+    {
+      "source": 70
+    },
+    {
+      "source": 71
+    },
+    {
+      "source": 72
+    },
+    {
+      "source": 73
+    },
+    {
+      "source": 74
+    },
+    {
+      "source": 75
+    },
+    {
+      "source": 76
+    },
+    {
+      "source": 77
+    },
+    {
+      "source": 78
+    },
+    {
+      "source": 79
+    },
+    {
+      "source": 80
+    },
+    {
+      "source": 81
+    },
+    {
+      "source": 82
+    },
+    {
+      "source": 83
+    },
+    {
+      "source": 84
+    },
+    {
+      "source": 85
+    },
+    {
+      "source": 86
+    },
+    {
+      "source": 87
+    },
+    {
+      "source": 88
+    },
+    {
+      "source": 89
+    },
+    {
+      "source": 90
+    },
+    {
+      "source": 91
+    },
+    {
+      "source": 92
+    },
+    {
+      "source": 93
+    },
+    {
+      "source": 94
+    },
+    {
+      "source": 95
+    },
+    {
+      "source": 96
+    },
+    {
+      "source": 97
+    },
+    {
+      "source": 98
+    },
+    {
+      "source": 99
+    },
+    {
+      "source": 100
+    },
+    {
+      "source": 101
+    },
+    {
+      "source": 102
+    },
+    {
+      "source": 103
+    },
+    {
+      "source": 104
+    },
+    {
+      "source": 105
+    },
+    {
+      "source": 106
+    },
+    {
+      "source": 107
+    },
+    {
+      "source": 108
+    },
+    {
+      "source": 109
+    },
+    {
+      "source": 110
+    },
+    {
+      "source": 111
+    },
+    {
+      "source": 112
+    },
+    {
+      "source": 113
+    },
+    {
+      "source": 114
+    },
+    {
+      "source": 115
+    },
+    {
+      "source": 116
+    },
+    {
+      "source": 117
+    },
+    {
+      "source": 118
+    },
+    {
+      "source": 119
+    },
+    {
+      "source": 120
+    },
+    {
+      "source": 121
+    },
+    {
+      "source": 122
+    },
+    {
+      "source": 123
+    },
+    {
+      "source": 124
+    },
+    {
+      "source": 125
+    },
+    {
+      "source": 126
+    },
+    {
+      "source": 127
+    },
+    {
+      "source": 128
+    },
+    {
+      "source": 129
+    },
+    {
+      "source": 130
     }
   ]
 }

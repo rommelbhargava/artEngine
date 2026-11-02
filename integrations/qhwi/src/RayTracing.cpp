@@ -1,3 +1,4 @@
+#include <bit>
 #include "RayTracing.hpp"
 #include <algorithm>
 #include <cstring>
@@ -28,7 +29,7 @@ void RayTracingScene::Bind(qhwi::DescriptorSetDesc& d)const {
 }
 bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,qhwi::Buffer* vertices,qhwi::Buffer* indices,qhwi::Buffer* instances,
     unsigned stride,unsigned vertexCount,std::span<const std::uint32_t> sourceIndices,std::span<const PbrDraw> draws,std::span<const PbrInstance> transforms,
-    std::span<const std::uint8_t> active,std::span<const std::array<qhwi::Texture*,5>> maps,std::uint64_t budget) {
+    std::span<const std::uint8_t> active,std::span<const std::array<qhwi::Texture*,5>> maps,std::span<const std::array<qhwi::Texture*,2>> thinMaps,std::uint64_t budget) {
     try {
         if(!device->supportsRayQuery()){error_="Hardware ray queries unavailable";return false;}
         device_=device;queue_=queue;vertices_=vertices;indices_=indices;instances_=instances;
@@ -47,7 +48,10 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
                 if(added)textures_.push_back(texture);material.maps[i]=it->second;
             }
             material.factors={source.material[0],source.material[1],source.material[2],source.material[8]};
-            material.emissive={source.material[4],source.material[5],source.material[6],0};material.thin=source.thin_surface;materials.push_back(material);
+            material.emissive={source.material[4],source.material[5],source.material[6],0};material.thin=source.thin_surface;
+            for(unsigned i=0;i<2;++i){auto* texture=thinMaps[draw][i];auto [it,added]=textureIds.emplace(texture,unsigned(textures_.size()));
+                if(added)textures_.push_back(texture);material.thin[9+i]=std::bit_cast<float>(it->second);}
+            materials.push_back(material);
             if(source.sky_geometry||source.alpha_blend||!source.index_count)continue;
             auto [it,added]=geometry.emplace(std::pair{source.first_index,source.index_count},unsigned(bottoms.size()));
             if(added) {

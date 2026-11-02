@@ -3,6 +3,8 @@
 #include "instances.slang"
 #include "thin_material.slang"
 StructuredBuffer<ThinMaterial> thinMaterials : register(t15);
+Texture2D<float4> thinColorMap : register(t16);
+Texture2D<float4> thinFactorMap : register(t17);
 Texture2D<float> shadowMap : register(t5);
 Texture2D<float4> baseMap : register(t0);
 Texture2D<float4> metalRoughMap : register(t1);
@@ -34,12 +36,11 @@ float RayReflectionWeight(float roughness) {
     return raySettings.y>.5&&materialEmissiveAndMode.w<1.5
         ? (1-smoothstep(.35,.8,roughness))*saturate(raySettings.z):0;
 }
-float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughness,float ao) {
+float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughness,float ao,ThinMaterial thin) {
     const float nv=max(saturate(dot(n,v)),1e-4);
     const float3 f0=lerp(float3(.04),base,metallic);
     // Roughness-aware grazing Fresnel reserves energy for diffuse.
     const float3 f=f0+(max(float3(1-roughness),f0)-f0)*pow(1-nv,5);
-    const ThinMaterial thin=thinMaterials[0];
     const float3 diffuse=(EnvironmentSample(environmentDiffuse,ToWorld(n),0)*base*(1-thin.transmission.w)
         +EnvironmentSample(environmentDiffuse,ToWorld(-n),0)*ThinColor(thin)*thin.transmission.w)*(1-metallic)*(1-f);
     const float3 reflected=reflect(-v,n);
@@ -50,7 +51,7 @@ float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughn
     const float2 ab=environmentBrdf.SampleLevel(materialSampler,uv,0).rg;
     return (diffuse+((1-RayReflectionWeight(roughness))*prefiltered*(f0*ab.x+ab.y)))*ao*environmentSettings.x;
 }
-float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness) {
+float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness,ThinMaterial thin) {
     const float3 sum=v+l;
     const float3 h=sum*rsqrt(max(dot(sum,sum),1e-12));
     const float nl=saturate(dot(n,l)),nv=max(saturate(dot(n,v)),1e-4);
@@ -61,7 +62,7 @@ float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float ro
     const float visibility=0.5/max(nl*sqrt(nv*nv*(1-a2)+a2)+nv*sqrt(nl*nl*(1-a2)+a2),1e-5);
     const float3 f0=lerp(float3(0.04),base,metallic);
     const float3 fresnel=f0+(1-f0)*pow(1-vh,5);
-    return ((1-fresnel)*(1-metallic)*(1-thinMaterials[0].transmission.w)*base/3.14159265+distribution*visibility*fresnel)*nl;
+    return ((1-fresnel)*(1-metallic)*(1-thin.transmission.w)*base/3.14159265+distribution*visibility*fresnel)*nl;
 }
 #include "ltc.slang"
 struct VertexInput {
@@ -142,6 +143,9 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     if(materialCutoff.z>1.5)return float4(screenAo.xxx,1);
     if(materialCutoff.z>0.5)
         return float4(EncodeSrgb(base.r),EncodeSrgb(base.g),EncodeSrgb(base.b),materialEmissiveAndMode.w>1.5?base.a:1);
+    ThinMaterial thin=thinMaterials[0];
+    if(thin.transmission.w>0){thin.transmission.rgb*=thinColorMap.Sample(materialSampler,input.uv).rgb;
+        thin.transmission.w*=thinFactorMap.Sample(materialSampler,input.uv).a;}
     float4 mr = metalRoughMap.Sample(materialSampler,input.uv);
     float metallic = saturate(materialFactors.x * mr.b);
     float roughness = clamp(materialFactors.y * mr.g,0.045,1.0);
@@ -165,18 +169,18 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     float ao=lerp(1.0,occlusionMap.Sample(materialSampler,input.uv).r,saturate(materialFactors.w));
     ao*=screenAo;
     // Material AO affects indirect light only; no screen-space/GI occlusion yet.
-    float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
-        +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao)
-            : (base.rgb*(1-thinMaterials[0].transmission.w)+ThinColor(thinMaterials[0])*thinMaterials[0].transmission.w)*(1.0-metallic)*shadowSettings.z*ao);
+    float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness,thin)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
+        +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao,thin)
+            : (base.rgb*(1-thin.transmission.w)+ThinColor(thin)*thin.transmission.w)*(1.0-metallic)*shadowSettings.z*ao);
     // Direct diffuse backlighting for explicitly tagged thin fabric/leaves.
     // This term is shadowed separately from opaque surface reflection.
-    if(thinMaterials[0].transmission.w>0){
+    if(thin.transmission.w>0){
         float back=saturate(-dot(n,l));
         float transmissionVisibility=0;
         if(shadowSettings.x<.5)transmissionVisibility=1;
-        else if(raySettings.x>.5){float packed=rayLightingResult.Load(int3(int2(input.position.xy),0)).a;transmissionVisibility=fmod(packed,1024)/1023;}
+        else if(raySettings.x>.5&&materialEmissiveAndMode.w<1.5){float packed=rayLightingResult.Load(int3(int2(input.position.xy),0)).a;transmissionVisibility=fmod(packed,1024)/1023;}
         else transmissionVisibility=ShadowVisibility(input.viewPosition+l*shadowSettings.y*4,back);
-        radiance+=ThinDiffuse(n,v,l,thinMaterials[0],metallic)*sunDirectionAndIntensity.w*transmissionVisibility;
+        radiance+=ThinDiffuse(n,v,l,thin,metallic)*sunDirectionAndIntensity.w*transmissionVisibility;
     }
     // Keep the zero-local-light path identical to directional-only shading.
     const uint total=min(uint(localSettings.x),64u);
@@ -191,7 +195,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
         const uint i=useList?clusterLists[offset+1+entry]:entry;
         const LocalLightData light=localLights[i];
         if(light.coneTypeMinimum.w>1.5){
-            if(environmentSettings.w>.5&&localSettings.w>0)radiance+=RectangleLighting(light,input.viewPosition,n,v,base.rgb,metallic,roughness)*localSettings.w;
+            if(environmentSettings.w>.5&&localSettings.w>0)radiance+=RectangleLighting(light,input.viewPosition,n,v,base.rgb,metallic,roughness,thin)*localSettings.w;
             continue;
         }
         const bool spot=light.coneTypeMinimum.y>0.5;
@@ -209,8 +213,8 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
             const float cone=saturate((cosine-light.directionOuter.w)/(light.coneTypeMinimum.x-light.directionOuter.w));
             attenuation*=cone*cone*(3-2*cone);
         }
-        radiance+=(DirectBrdf(n,v,direction,base.rgb,metallic,roughness)
-            +ThinDiffuse(n,v,direction,thinMaterials[0],metallic))*light.colorIntensity.rgb*
+        radiance+=(DirectBrdf(n,v,direction,base.rgb,metallic,roughness,thin)
+            +ThinDiffuse(n,v,direction,thin,metallic))*light.colorIntensity.rgb*
             (light.colorIntensity.w*attenuation*localSettings.w);
     }
     if(raySettings.y>.5&&materialEmissiveAndMode.w<1.5)radiance+=rayLightingResult.Load(int3(int2(input.position.xy),0)).rgb*ao*RayReflectionWeight(roughness)*max(1.f,raySettings.z);

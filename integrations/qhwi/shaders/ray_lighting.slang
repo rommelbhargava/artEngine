@@ -48,7 +48,7 @@ void computeMain(uint3 id:SV_DispatchThreadID) {
     float visibility=modes.x>.5?RayVisibility(position+surface.geometric*viewport.z,sun.xyz,viewport.z,viewport.w,uint(modes.w)):1;
     float transmitted=0;
     RayMaterial primaryMaterial=rayMaterials[rayMapping[hit.instance].x];
-    if(ThinFactor(primaryMaterial.thin,surface.metallic)>0)
+    if(ThinFactor(surface.thin,surface.metallic)>0)
         transmitted=modes.x>.5?ThinSunVisibility(position,sun.xyz,viewport.z,viewport.w,uint(modes.w),hit.instance):1;
     float3 result=0;
     if(modes.y>.5&&!surface.unlit) {

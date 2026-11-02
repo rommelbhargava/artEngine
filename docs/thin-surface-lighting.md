@@ -1,17 +1,5 @@
-# Thin leaf and umbrella lighting
+# Thin-surface lighting
 
-This adds direct sun backlighting, beyond the earlier rough-environment reflection correction. The importer preserves material names. The viewer marks material names containing `leaf`, `leaves`, or `umbrella` as thin sheets and passes an explicit `PbrDraw::thin_surface` flag. This is an application material policy for the Downtown assets, not inferred glTF KHR_materials_transmission support. Bark, generic trees and metal fences are not automatically tagged. The source assets are unchanged.
+The initial name-tagged approximation in f5cd65e is superseded by [authored material properties](authored-thin-materials.md). Runtime name matching, fixed transmission strength, and the binary metallic cutoff have been removed.
 
-The PBR shader adds tinted diffuse transmission proportional to the back-facing sun cosine, `(1-metallic)`, sun intensity and a 0.5 sheet transmission factor. It is zero when the sun is on the reflected-light side. This is a bounded thin-sheet approximation, not refractive glass or volumetric subsurface scattering. `ART_THIN_LIGHTING=0` disables the visible term for comparison.
-
-With RT sun shadows enabled, a separate alpha-aware visibility ray crosses tagged dielectric thin sheets, while opaque objects and metallic support ribs still block the sun. Additional thin-sheet intersections attenuate sunlight. The originating thin instance is excluded from dielectric self-blocking, so paired canopy triangles do not black out the underside; metallic regions within that same instance still block it. Raster fallback uses the existing cascade sampler and bias; close-layer self-shadow precision is less robust than the RT path. Exact rib-shadow validation uses RT sun shadows.
-
-Opaque sun visibility and transmitted visibility share the existing ray-lighting alpha channel as `1024 * opaqueVisibility + round(1023 * transmittedVisibility)`. All values fit exactly as integer values in the RGBA16F target. PBR decodes the channels separately. This avoids extending root constants or changing the deferred encoder limits. Prepass alpha clipping and standard opaque shadow rays remain unchanged.
-
-Testing exposed and fixes a separate single-file visibility bug: all primitives previously shared identity instance 0, so the GPU bounds table held the last primitive's bounds. Single-file PBR primitives now receive distinct identity instances, preventing false occlusion and independent-edit ambiguity. Instanced multipart geometry keeps its existing IDs.
-
-Validation commands: `scripts/Test-ThinLighting.ps1`, `scripts/Test-RayTracing.ps1`, and `scripts/Compare-Umbrella.ps1 -Label umbrella-thin-city`. The thin test checks backlighting gain, an opaque blocker shadow, alpha-masked leaf illumination and preservation of mask holes. Scene tests check material classification. The UI/CPU output remains separate from the thin-lighting shader feature.
-
-Focused validation passes: seven importer/scene CTests; 22 existing ray GPU cases; thin-sheet illumination (257154 brightened pixels), opaque blocker shadow (50046 pixels), masked-leaf illumination (90984 brightened pixels), and exact preservation of alpha holes. The tests run with GPU occlusion enabled. Actual umbrella underside off/on captures are out/captures/umbrella-thin-0.png and umbrella-thin-1.png.
-
-Full Downtown validation: out/captures/umbrella-thin-city.png shows visibly sunlit fabric with opaque surrounding-geometry shadows across the underside. RT sun shadows and RT reflections are both active; the capture run reports no GPU validation warnings/errors. The camera matches scripts/Compare-Umbrella.ps1.
+Use native glTF diffuse-transmission properties or an explicit exact-identity material profile. The Downtown launcher supplies config/materials/downtownwest.materials.gltf. See the current material documentation for supported factor/color textures, attenuation, shared-UV limits and validation.

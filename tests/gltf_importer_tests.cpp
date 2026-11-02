@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
+#include <cstring>
 
 using namespace art;
 using namespace art::asset;
@@ -129,8 +130,12 @@ TEST_CASE("glTF thin surface uses authored properties not material names", "[imp
     auto flat=GltfImporter::ImportFile(Fixture("thin-authored.gltf"),a);
     auto instanced=GltfImporter::ImportInstancedFile(Fixture("thin-authored.gltf"),b);
     REQUIRE(flat);REQUIRE(instanced);
+    auto payload=a.Payload(flat.Value().materials[0]);REQUIRE(payload);REQUIRE(payload.Value().size()>28);
+    std::uint32_t marker=0;std::memcpy(&marker,payload.Value().data()+24,4);CHECK(marker==0x314e4854);
+    float storedFactor=0;std::memcpy(&storedFactor,payload.Value().data()+28,4);CHECK(storedFactor==.6f);
     for(const auto* report:{&flat.Value(),&instanced.Value()}){
         const auto& m=report->primitives[0].thin_surface;
+        CHECK(m.images[0]==Fixture("texture.png"));CHECK(m.images[1]==Fixture("texture.png"));
         CHECK(m.factor==.6f);CHECK(m.color==std::array<float,3>{.1f,.7f,.2f});
         CHECK(m.thickness==.0002f);CHECK(m.attenuation_distance==.01f);
         CHECK(m.attenuation_color==std::array<float,3>{.5f,.8f,1});}

@@ -26,7 +26,7 @@ float LtcPolygon(float3 corners[4],float3 n,float3 tangent,float3 bitangent,floa
     [loop]for(uint i=0;i<count;++i){float3 a=LtcUnit(clipped[i]),b=LtcUnit(clipped[(i+1)%count]),c=cross(a,b);float lengthC=length(c);sum+=c.z*atan2(lengthC,clamp(dot(a,b),-1.0,1.0))/max(lengthC,1e-8);}
     return abs(sum)/6.28318530718;
 }
-float3 RectangleLighting(LocalLightData light,float3 position,float3 n,float3 v,float3 base,float metallic,float roughness) {
+float3 RectangleLighting(LocalLightData light,float3 position,float3 n,float3 v,float3 base,float metallic,float roughness,ThinMaterial thin) {
     const float3 worldPosition=ToWorld(position)+cameraPositionAndAspect.xyz;
     const float3 worldDelta=light.positionRange.xyz-worldPosition;
     // The camera view basis has reflected handedness: test emission in world space.
@@ -45,5 +45,5 @@ float3 RectangleLighting(LocalLightData light,float3 position,float3 n,float3 v,
     const float specular=LtcPolygon(corners,n,tangent,bitangent,matrix);
     const float3 f0=lerp(float3(.04),base,metallic);
     return light.colorIntensity.rgb*(light.colorIntensity.w*fade*fade)*
-        ((base*(1-thinMaterials[0].transmission.w)*diffuse+ThinColor(thinMaterials[0])*thinMaterials[0].transmission.w*LtcPolygon(corners,-n,tangent,-bitangent,float4(1,0,0,1)))*(1-metallic)*(1-f0)+(f0*amplitude.x+(1-f0)*amplitude.y)*specular);
+        ((base*(1-thin.transmission.w)*diffuse+ThinColor(thin)*thin.transmission.w*LtcPolygon(corners,-n,tangent,-bitangent,float4(1,0,0,1)))*(1-metallic)*(1-f0)+(f0*amplitude.x+(1-f0)*amplitude.y)*specular);
 }

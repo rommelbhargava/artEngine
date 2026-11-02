@@ -10,3 +10,10 @@ assert means['red'][0]>means['red'][2]+20,means
 assert means['blue'][2]>means['blue'][0]+20,means
 assert energy('absorbed')<energy('full')*.8,means
 print('Authored factor/color/thickness GPU checks passed:',means)
+
+pixels=list(Image.open(root/'material-textured.ppm').getdata())
+red=sum(r>b+30 and r>g+30 for r,g,b in pixels)
+blue=sum(b>r+30 and b>g+30 for r,g,b in pixels)
+opaque=sum(g>r+15 and g>b+15 for r,g,b in pixels)
+assert red>500 and blue>500 and opaque>500, ('Transmission factor/color texture channels failed',red,blue,opaque)
+print('Transmission texture pixels: red=',red,'blue=',blue,'opaque=',opaque)

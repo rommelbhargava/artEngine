@@ -19,6 +19,12 @@ RayVertex RayLoadVertex(uint index,uint stride) {
 float4 RayTexture(uint index,float2 uv,float lod) {
     return rayTextures[NonUniformResourceIndex(index)].SampleLevel(raySampler,uv,lod);
 }
+ThinMaterial RaySampleThin(RayMaterial m,float2 uv,float lod) {
+    ThinMaterial thin=m.thin;
+    if(thin.transmission.w>0){thin.transmission.rgb*=RayTexture(asuint(thin.options.y),uv,lod).rgb;
+        thin.transmission.w*=RayTexture(asuint(thin.options.z),uv,lod).a;}
+    return thin;
+}
 bool RayAccept(uint id,uint triangle,float2 bary,uint stride) {
     RayMaterial material=rayMaterials[rayMapping[id].x];
     if(material.info.y==0)return true;
@@ -56,7 +62,7 @@ RaySurface RayEvaluate(RayHit hit,float3 incoming,uint stride,float lod) {
     float3 weights=float3(1-hit.bary.x-hit.bary.y,hit.bary);
     float2 uv=a.uv*weights.x+b.uv*weights.y+c.uv*weights.z;
     float3 normal=a.n*weights.x+b.n*weights.y+c.n*weights.z;
-    RaySurface s;s.thin=m.thin;
+    RaySurface s;s.thin=RaySampleThin(m,uv,lod);
     s.n=normalize(float3(dot(instance.n0.xyz,normal),dot(instance.n1.xyz,normal),dot(instance.n2.xyz,normal)));
     float3 e1=RayTransform(b.p-a.p,instance),e2=RayTransform(c.p-a.p,instance);
     s.geometric=normalize(cross(e1,e2));if(dot(s.geometric,incoming)>0)s.geometric=-s.geometric;
@@ -98,7 +104,7 @@ float ThinSunVisibility(float3 world,float3 light,float bias,float distance,uint
         RayVertex a=RayLoadVertex(rayIndices[first],stride),b=RayLoadVertex(rayIndices[first+1],stride),c=RayLoadVertex(rayIndices[first+2],stride);
         float2 uv=a.uv*w.x+b.uv*w.y+c.uv*w.z;
         float metal=m.factors.x*RayTexture(m.maps.y,uv,0).b;
-        float transmitted=ThinFactor(m.thin,metal);
+        float transmitted=ThinFactor(RaySampleThin(m,uv,0),metal);
         // Only suppress a near-origin hit, not every leaf in the source instance.
         if(id==sourceInstance&&q.CandidateTriangleRayT()<2*bias&&transmitted>0)continue;
         visibility*=transmitted;

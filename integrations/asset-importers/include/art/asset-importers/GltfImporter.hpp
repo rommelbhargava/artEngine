@@ -16,6 +16,7 @@ namespace art::import {
 using asset::AssetId;
 using asset::AssetRegistry;
 struct ThinSurfaceMaterial {
+    std::array<std::filesystem::path,2> images; // transmission color (sRGB), factor (alpha)
     float factor=0;
     std::array<float,3> color{1,1,1};
     float thickness=0;

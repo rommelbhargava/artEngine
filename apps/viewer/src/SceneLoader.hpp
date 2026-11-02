@@ -124,6 +124,7 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
             draw.images=source.images;draw.alpha_blend=source.alpha_mode==2;draw.double_sided=source.double_sided;
             draw.sky_geometry=IsSkyMesh(source.mesh_name);
             draw.thin_surface=ThinTransport(source.thin_surface);
+            draw.thin_images=source.thin_surface.images;
             draw.material={source.metallic,source.roughness,source.normal_scale,source.occlusion_strength,
                 source.emissive[0],source.emissive[1],source.emissive[2],float(source.alpha_mode),source.alpha_cutoff,0,source.unlit?1.f:0.f,0};
             for(const auto& world:worlds[primitive])for(unsigned corner=0;corner<8;++corner) {

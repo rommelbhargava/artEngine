@@ -136,6 +136,7 @@ int main() {
         draws.back().material[10]=primitive.unlit?1.f:0.f;
         draws.back().sky_geometry=art::viewer::IsSkyMesh(primitive.mesh_name);
         draws.back().thin_surface=art::viewer::ThinTransport(primitive.thin_surface);
+        draws.back().thin_images=primitive.thin_surface.images;
         for (std::size_t v = primitive.first_vertex; v < primitive.first_vertex + primitive.vertex_count; ++v) {
             pbr.insert(pbr.end(), preview.begin() + v * 10, preview.begin() + v * 10 + 10);
             pbr.push_back(imported.Value().texcoords[v * 2]);

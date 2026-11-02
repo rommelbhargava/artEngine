@@ -125,7 +125,13 @@
             0.1,
             0.7,
             0.2
-          ]
+          ],
+          "diffuseTransmissionColorTexture": {
+            "index": 0
+          },
+          "diffuseTransmissionTexture": {
+            "index": 0
+          }
         },
         "KHR_materials_volume": {
           "thicknessFactor": 0.0002,

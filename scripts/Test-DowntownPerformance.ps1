@@ -3,6 +3,7 @@ $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $log=Join-Path $repo "out/captures/$Label.log"
 $settings=@{
+ ART_MATERIAL_OVERRIDES=(Join-Path $repo 'config/materials/downtownwest.materials.gltf')
  ART_SCENE_PATH='D:\git\thirdlife\gltf\downtownwest_complete\parts';ART_SCENE_SETTINGS='0'
  ART_VIEWER_CAMERA='-0.06974,-0.00514,-0.12833,0,-5';ART_VIEWER_WIDTH='640';ART_VIEWER_HEIGHT='360'
  ART_VIEWER_DURATION_MS='0';ART_BENCHMARK_FRAMES="$Frames";ART_VIEWER_HIDE_UI='1';ART_GPU_DEBUG='1'

@@ -385,7 +385,7 @@ bool RunGeometry(std::span<const float> positions,
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
         // Shadow settings live in b3, leaving root-signature space for AO t13.
         for(unsigned slot=10;slot<15;++slot)description.addTexture(slot,qhwi::ShaderStage_Pixel);
-        description.addStructuredBuffer(15,qhwi::ShaderStage_Pixel);
+        description.addStructuredBuffer(15,qhwi::ShaderStage_Pixel).addTexture(16,qhwi::ShaderStage_Pixel).addTexture(17,qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
         description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex).addStructuredBuffer(8,qhwi::ShaderStage_Pixel).addStructuredBuffer(9,qhwi::ShaderStage_Pixel).addConstantBuffer(3,qhwi::ShaderStage_Pixel);
         description.addConstantBuffer(1,qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel);
@@ -638,6 +638,7 @@ bool RunGeometry(std::span<const float> positions,
     std::vector<FrameMaterialSets> shadowMaterialSets;
     std::vector<FrameMaterialSets> depthMaterialSets;
     std::vector<std::array<qhwi::Texture*,5>> rayMaterialMaps;
+    std::vector<std::array<qhwi::Texture*,2>> rayThinMaps;
     const float anisotropy=std::max(1.0f,std::min(16.0f,static_cast<float>(device->getLimits().maxAnisotropy)));
     auto sampler = device->createSampler(qhwi::SamplerDesc().setAllFilters(qhwi::Filter::eLinear)
         .setAllAddressModes(qhwi::SamplerAddressMode::eRepeat).setMaxAnisotropy(anisotropy));
@@ -673,7 +674,7 @@ bool RunGeometry(std::span<const float> positions,
         if (!sampler) return false;
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
         std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
-        std::map<std::pair<std::array<qhwi::Texture*,5>,unsigned>,FrameMaterialSets> descriptorCache;
+        std::map<std::pair<std::array<qhwi::Texture*,7>,unsigned>,FrameMaterialSets> descriptorCache;
         std::map<qhwi::Texture*,FrameMaterialSets> casterDescriptorCache;
         std::map<qhwi::Texture*,FrameMaterialSets> depthDescriptorCache;
         for (const auto& draw : pbrDraws) {
@@ -687,15 +688,16 @@ bool RunGeometry(std::span<const float> positions,
                 swprintf_s(progress,L"artEngine | Preparing materials %zu / %zu",materialSets.size(),pbrDraws.size());
                 SetWindowTextW(window,progress);
             }
-            std::array<qhwi::Texture*,5> textureKey{};
+            std::array<qhwi::Texture*,7> textureKey{};
             qhwi::DescriptorSetDesc set(materialLayout.Get());
             qhwi::DescriptorSetDesc shadowSet(shadowMaterialLayout.Get());
-            for (unsigned slot=0; slot<5; ++slot) {
-                const bool srgb = slot==0 || slot==4;
-                auto key=std::make_pair(draw.images[slot].empty() ? std::filesystem::path(slot==2 ? "__flat_normal" : "__white") : draw.images[slot], slot==2 ? 2 : srgb ? 1 : 0);
+            for (unsigned slot=0; slot<7; ++slot) {
+                const auto& imagePath=slot<5?draw.images[slot]:draw.thin_images[slot-5];
+                const bool srgb = slot==0 || slot==4 || slot==5;
+                auto key=std::make_pair(imagePath.empty() ? std::filesystem::path(slot==2 ? "__flat_normal" : "__white") : imagePath, slot==2 ? 2 : srgb ? 1 : 0);
                 auto found=cache.find(key);
-                if(found==cache.end()&&!draw.images[slot].empty()) {
-                    std::ifstream file(draw.images[slot],std::ios::binary|std::ios::ate);
+                if(found==cache.end()&&!imagePath.empty()) {
+                    std::ifstream file(imagePath,std::ios::binary|std::ios::ate);
                     if(!file)return false;
                     const auto size=file.tellg();if(size<0)return false;
                     std::vector<std::byte> bytes(static_cast<std::size_t>(size));
@@ -706,11 +708,11 @@ bool RunGeometry(std::span<const float> positions,
                 }
                 if (found==cache.end()) {
                     DecodedImage image;
-                    if (draw.images[slot].empty()) {
+                    if (imagePath.empty()) {
                         image.width=image.height=1;
                         image.pixels=slot==2 ? std::vector<std::uint8_t>{128,128,255,255} : std::vector<std::uint8_t>{255,255,255,255};
-                    } else if (!DecodeImage(draw.images[slot],image)) {
-                        std::cerr << "Texture decode failed: " << draw.images[slot] << '\n'; return false;
+                    } else if (!DecodeImage(imagePath,image)) {
+                        std::cerr << "Texture decode failed: " << imagePath << '\n'; return false;
                     }
                     auto mips=BuildMipChain(std::move(image),srgb,slot==2);
                     auto texture=device->createTexture(qhwi::TextureDesc().setWidth(mips[0].width).setHeight(mips[0].height)
@@ -724,11 +726,11 @@ bool RunGeometry(std::span<const float> positions,
                     }
                     found=cache.emplace(key,texture).first;
                     materialTextures.push_back(texture);
-                    if(!draw.images[slot].empty())
+                    if(!imagePath.empty())
                         for(auto& [content,value]:contentCache)if(!value){value=texture;break;}
                 }
                 textureKey[slot]=found->second.Get();
-                set.addTexture(slot,found->second.Get());
+                set.addTexture(slot<5?slot:slot+11,found->second.Get());
                 if(slot==0)shadowSet.addTexture(0,found->second.Get());
             }
             set.addSampler(0,sampler.Get());
@@ -738,7 +740,8 @@ bool RunGeometry(std::span<const float> positions,
             set.addTexture(14,rayOutput.Get());
             const auto thinIndex=thinIndices[materialSets.size()];
             set.addStructuredBuffer(15,thinBuffer.Get(),48,std::uint64_t(thinIndex)*48,48);
-            rayMaterialMaps.push_back(textureKey);
+            rayMaterialMaps.push_back({textureKey[0],textureKey[1],textureKey[2],textureKey[3],textureKey[4]});
+            rayThinMaps.push_back({textureKey[5],textureKey[6]});
             set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
             set.addStructuredBuffer(8,localLightBuffer.Get(),sizeof(PbrLocalLight));
             auto existing=descriptorCache.find({textureKey,thinIndex});
@@ -793,7 +796,7 @@ bool RunGeometry(std::span<const float> positions,
             rayAttempted=true;queue->waitForIdle();rayScene=std::make_unique<RayTracingScene>();
             const auto budget=std::uint64_t(setting("ART_RT_MEMORY_MB",2048,16,8192))*1024*1024;
             rt.ready=rayScene->Initialize(device.Get(),queue.Get(),vertexBuffer.Get(),indexBuffer.Get(),instanceBuffer.Get(),gpuStride,
-                unsigned(positions.size()/floatsPerVertex),indices,pbrDraws,instanceData,instanceActive,rayMaterialMaps,budget)&&
+                unsigned(positions.size()/floatsPerVertex),indices,pbrDraws,instanceData,instanceActive,rayMaterialMaps,rayThinMaps,budget)&&
                 rayScene->InitializeLighting(sampler.Get(),{environmentTextures[0].Get(),environmentTextures[1].Get(),environmentTextures[2].Get()},
                     {fogConstants[0].Get(),fogConstants[1].Get()},linearDepth.Get(),rayOutput.Get(),shadowTexture.Get());
             rt.status=rt.ready?"Hardware rays active (alpha-aware, one-bounce GGX)":"Raster fallback: "+rayScene->Error();

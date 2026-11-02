@@ -4,6 +4,7 @@
 #include <art/asset-importers/GltfImporter.hpp>
 
 #include <algorithm>
+#include <map>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -60,8 +61,10 @@ Result<void> Ready(AssetRegistry& registry, AssetId asset, std::vector<std::byte
 static Result<ThinSurfaceMaterial> ReadThin(const cgltf_material& material,const std::filesystem::path& path) {
     ThinSurfaceMaterial out;
     if(material.has_diffuse_transmission){const auto& d=material.diffuse_transmission;
-        if(d.diffuse_transmission_texture.texture||d.diffuse_transmission_color_texture.texture)
-            return Result<ThinSurfaceMaterial>::Failure(ImportError("Diffuse transmission textures are not supported yet; factor/color materials are supported",path));
+        const cgltf_texture_view* maps[]{&d.diffuse_transmission_color_texture,&d.diffuse_transmission_texture};
+        for(unsigned i=0;i<2;++i)if(maps[i]->texture){const auto* image=maps[i]->texture->image;
+            if(!image||!image->uri)return Result<ThinSurfaceMaterial>::Failure(ImportError("Transmission maps require external images",path));
+            out.images[i]=(path.parent_path()/image->uri).lexically_normal();}
         out.factor=d.diffuse_transmission_factor;std::copy_n(d.diffuse_transmission_color_factor,3,out.color.begin());
     }
     if(material.has_volume){const auto& v=material.volume;
@@ -131,6 +134,9 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
         report.textures.push_back(asset.Value());
     }
 
+    std::map<std::filesystem::path,AssetId> thinTextureIds;
+    for(cgltf_size i=0;i<document->textures_count;++i)if(document->textures[i].image&&document->textures[i].image->uri)
+        thinTextureIds.emplace((path.parent_path()/document->textures[i].image->uri).lexically_normal(),texture_ids[i]);
     std::vector<ThinSurfaceMaterial> materialThin(document->materials_count);
     for (cgltf_size index = 0; index < document->materials_count; ++index) {
         const auto& material = document->materials[index];
@@ -138,6 +144,7 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
         materialThin[index]=thin.Value();
         if(overrides){const auto key=std::filesystem::relative(path,overrides->root).generic_string()+"#"+std::to_string(index);
             if(const auto* found=overrides->Find(key)){materialThin[index]=*found;report.material_override_matches.push_back(key);}}
+        if(material.unlit&&materialThin[index].factor>0)return Result<GltfImportReport>::Failure(ImportError("An unlit material cannot receive a diffuse-transmission override",path));
         auto asset = registry.Register({NameOr(material.name, "material", index, path), AssetKind::Material, path.string()});
         if (!asset) return Result<GltfImportReport>::Failure(std::move(asset).GetError());
         material_ids[index] = asset.Value();
@@ -150,14 +157,30 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
             auto added = registry.AddDependency(asset.Value(), dependency);
             if (!added) return Result<GltfImportReport>::Failure(std::move(added).GetError());
         }
+        for(const auto& image:materialThin[index].images)if(!image.empty()){
+            auto found=thinTextureIds.find(image);
+            if(found==thinTextureIds.end()){
+                auto texture=registry.Register({"thin-texture:"+image.generic_string(),AssetKind::Texture,image.string()});
+                if(!texture)return Result<GltfImportReport>::Failure(texture.GetError());
+                std::vector<std::byte> imagePayload;const auto uri=image.generic_string();const auto length=std::uint32_t(uri.size());Append(imagePayload,length);
+                imagePayload.insert(imagePayload.end(),reinterpret_cast<const std::byte*>(uri.data()),reinterpret_cast<const std::byte*>(uri.data()+uri.size()));
+                auto ready=Ready(registry,texture.Value(),std::move(imagePayload));if(!ready)return Result<GltfImportReport>::Failure(ready.GetError());
+                found=thinTextureIds.emplace(image,texture.Value()).first;report.textures.push_back(texture.Value());}
+            auto dependency=registry.AddDependency(asset.Value(),found->second);if(!dependency)return Result<GltfImportReport>::Failure(dependency.GetError());}
         std::vector<std::byte> payload;
         const auto& pbr = material.pbr_metallic_roughness;
         for (float factor : pbr.base_color_factor) Append(payload, factor);
         Append(payload, pbr.metallic_factor);
         Append(payload, pbr.roughness_factor);
-        const auto& thinData=materialThin[index];Append(payload,thinData.factor);
+        const auto& thinData=materialThin[index];
+        if(material.has_diffuse_transmission||material.has_volume||thinData.factor>0||thinData.thickness>0||!thinData.images[0].empty()||!thinData.images[1].empty()){
+        Append(payload,std::uint32_t(0x314e4854)); // THN1 extension after the legacy 24-byte prefix.
+        Append(payload,thinData.factor);
         for(float v:thinData.color)Append(payload,v);Append(payload,thinData.thickness);
         for(float v:thinData.attenuation_color)Append(payload,v);Append(payload,thinData.attenuation_distance);
+        for(const auto& image:thinData.images){const auto uri=image.generic_string();const auto length=std::uint32_t(uri.size());Append(payload,length);
+            payload.insert(payload.end(),reinterpret_cast<const std::byte*>(uri.data()),reinterpret_cast<const std::byte*>(uri.data()+uri.size()));}
+        }
         auto ready = Ready(registry, asset.Value(), std::move(payload));
         if (!ready) return Result<GltfImportReport>::Failure(std::move(ready).GetError());
         report.materials.push_back(asset.Value());
@@ -247,8 +270,9 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
                 if(material->has_emissive_strength)
                     for(auto& value:draw.emissive)value*=material->emissive_strength.emissive_strength;
                 const cgltf_texture_view* views[]{&pbr.base_color_texture, &pbr.metallic_roughness_texture,
-                    &material->normal_texture, &material->occlusion_texture, &material->emissive_texture};
-                for (std::size_t slot = 0; slot < 5; ++slot) {
+                    &material->normal_texture, &material->occlusion_texture, &material->emissive_texture,
+                    &material->diffuse_transmission.diffuse_transmission_color_texture,&material->diffuse_transmission.diffuse_transmission_texture};
+                for (std::size_t slot = 0; slot < 7; ++slot) {
                     const auto& view = *views[slot];
                     if (!view.texture) continue;
                     if (!view.texture->image || !view.texture->image->uri)
@@ -259,7 +283,7 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
                     if(mappingSet&&(uvSet!=set||uvTransform!=transform))
                         return Result<GltfImportReport>::Failure(ImportError("Material requires different UV mappings per texture; shared preview UV stream cannot represent them",path));
                     mappingSet=true;uvSet=set;uvTransform=transform;
-                    draw.images[slot] = path.parent_path() / view.texture->image->uri;
+                    if(slot<5)draw.images[slot] = path.parent_path() / view.texture->image->uri;
                 }
             }
 

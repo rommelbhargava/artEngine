@@ -6,6 +6,10 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
+## Umbrella lighting regression - fixed
+
+Compared 990a1de and first RT commit 6bd3c77 in a detached worktree against current HEAD. RT reflection replacement removed rough-surface environment specular. Complementary roughness blending restores the fallback; zero-gain and rough-material GPU image tests pass. Full Downtown umbrella comparison reduces difference from pre-RT by 67.6%; 22 GPU cases pass. See docs/umbrella-lighting-regression.md.
+
 ## Current performance work
 
 PERF-003 | M4 | P1 | Done | Depends on PERF-002. Conservative receiver-aware cascade caster selection and matching cache invalidation; focused and GPU reference tests, Downtown full-turn validation pass. See docs/gpu-profiling.md.

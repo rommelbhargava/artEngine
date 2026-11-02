@@ -26,6 +26,12 @@ float3 EnvironmentSample(Texture2D<float4> map,float3 d,float lod) {
     float2 uv=EnvironmentUv(d);uv.y=clamp(uv.y,0.5/float(h),1.0-0.5/float(h));
     return map.SampleLevel(materialSampler,uv,lod).rgb;
 }
+// Few-sample one-bounce RT is a glossy reflection path, not a replacement
+// for broad rough-surface environment specular. Fade both terms with one weight.
+float RayReflectionWeight(float roughness) {
+    return raySettings.y>.5&&materialEmissiveAndMode.w<1.5
+        ? (1-smoothstep(.35,.8,roughness))*saturate(raySettings.z):0;
+}
 float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughness,float ao) {
     const float nv=max(saturate(dot(n,v)),1e-4);
     const float3 f0=lerp(float3(.04),base,metallic);
@@ -38,7 +44,7 @@ float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughn
     const float2 halfTexel=0.5/float2(bw,bh);
     const float2 uv=clamp(float2(nv,roughness),halfTexel,1-halfTexel);
     const float2 ab=environmentBrdf.SampleLevel(materialSampler,uv,0).rg;
-    return (diffuse+(raySettings.y>.5&&materialEmissiveAndMode.w<1.5?float3(0):prefiltered*(f0*ab.x+ab.y)))*ao*environmentSettings.x;
+    return (diffuse+((1-RayReflectionWeight(roughness))*prefiltered*(f0*ab.x+ab.y)))*ao*environmentSettings.x;
 }
 float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness) {
     const float3 sum=v+l;
@@ -192,7 +198,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
         radiance+=DirectBrdf(n,v,direction,base.rgb,metallic,roughness)*light.colorIntensity.rgb*
             (light.colorIntensity.w*attenuation*localSettings.w);
     }
-    if(raySettings.y>.5&&materialEmissiveAndMode.w<1.5)radiance+=rayLightingResult.Load(int3(int2(input.position.xy),0)).rgb*ao*raySettings.z;
+    if(raySettings.y>.5&&materialEmissiveAndMode.w<1.5)radiance+=rayLightingResult.Load(int3(int2(input.position.xy),0)).rgb*ao*RayReflectionWeight(roughness)*max(1.f,raySettings.z);
     radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*materialEmissiveAndMode.xyz;
     if(input.selected!=0) {
         const float rim=pow(1-saturate(dot(n,v)),3);

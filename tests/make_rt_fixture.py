@@ -5,7 +5,7 @@ import struct
 import sys
 
 
-def main(folder, matte=False, single_sided=False, blend=False, occlusion=False):
+def main(folder, matte=False, single_sided=False, blend=False, occlusion=False, rough=False):
     folder.mkdir(parents=True, exist_ok=True)
     payload = bytearray()
     views, accessors, primitives = [], [], []
@@ -48,6 +48,9 @@ def main(folder, matte=False, single_sided=False, blend=False, occlusion=False):
                      dict(doubleSided=True, pbrMetallicRoughness=dict(baseColorFactor=[.85,.85,.85,1], metallicFactor=0 if matte else 1, roughnessFactor=.8 if matte else .045)),
                      dict(doubleSided=True, emissiveFactor=[1,0,0], pbrMetallicRoughness=dict(baseColorFactor=[.8,.02,.02,1], metallicFactor=0, roughnessFactor=.6))])
     (folder/'mirror.bin').write_bytes(payload)
+    if rough:
+        for material in scene["materials"]:
+            material["pbrMetallicRoughness"]["roughnessFactor"] = 1
     if single_sided:
         for material in scene['materials']:
             material['doubleSided'] = False
@@ -58,4 +61,4 @@ def main(folder, matte=False, single_sided=False, blend=False, occlusion=False):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]), '--matte' in sys.argv, '--single-sided' in sys.argv, '--blend' in sys.argv, '--occlusion' in sys.argv)
+    main(Path(sys.argv[1]), '--matte' in sys.argv, '--single-sided' in sys.argv, '--blend' in sys.argv, '--occlusion' in sys.argv, '--rough' in sys.argv)

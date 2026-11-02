@@ -10,6 +10,9 @@ if($LASTEXITCODE){throw 'Mirror fixture generation failed'}
 $matte=Join-Path $repo 'out\tests\rt-matte'
 & $Python (Join-Path $repo 'tests\make_rt_fixture.py') $matte --matte
 if($LASTEXITCODE){throw 'Matte fixture generation failed'}
+$rough=Join-Path $repo 'out\tests\rt-rough'
+& $Python (Join-Path $repo 'tests\make_rt_fixture.py') $rough --matte --rough
+if($LASTEXITCODE){throw 'Rough fixture generation failed'}
 $single=Join-Path $repo 'out\tests\rt-single-sided'
 & $Python (Join-Path $repo 'tests\make_rt_fixture.py') $single --single-sided
 if($LASTEXITCODE){throw 'Single-sided fixture generation failed'}
@@ -65,6 +68,9 @@ try {
     Run-Fixture 'transparent-reference' @{ART_SCENE_PATH=$transparent;ART_SHADOW_RECEIVER_CULL='0'}
     Run-Fixture 'fog-atlas' @{ART_FOG='1';ART_RT_VOLUME_SHADOWS='0'}
     Run-Fixture 'mirror-off' @{ART_RT_REFLECTIONS='0'}
+    Run-Fixture 'rough-reflections-on' @{ART_SCENE_PATH=$rough;ART_RT_SHADOWS='0'}
+    Run-Fixture 'rough-reflections-off' @{ART_SCENE_PATH=$rough;ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0'} $false
+    Run-Fixture 'reflection-zero-gain' @{ART_RT_REFLECTION_GAIN='0'}
     Run-Fixture 'sun-on' @{ART_SCENE_PATH=$matte;ART_RT_REFLECTIONS='0'}
     Run-Fixture 'sun-off' @{ART_SCENE_PATH=$matte;ART_RT_REFLECTIONS='0';ART_SHADOWS='0'}
     Run-Fixture 'raster' @{ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0'} $false

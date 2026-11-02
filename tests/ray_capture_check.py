@@ -30,6 +30,8 @@ def main(root):
         match = re.search(r'Cascade atlas: .*updates=(\d+)', text)
         assert match and (int(match[1]) > 0) == required, ('Wrong atlas scheduling', name)
     assert read('transparent-atlas') == read('transparent-reference'), 'Receiver culling changed transparent shading'
+    assert read('rough-reflections-on') == read('rough-reflections-off'), 'Rough surface environment lighting lost with RT enabled'
+    assert read('reflection-zero-gain') == read('mirror-off'), 'Zero RT gain failed to restore environment fallback'
     off = read('mirror-off')[2]
     # Lower half of the floor contains a reflected red box, below the real box.
     red_pixels = sum(on[i] > on[i+1]+25 and on[i] > off[i]+20

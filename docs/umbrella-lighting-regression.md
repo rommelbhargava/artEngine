@@ -15,3 +15,5 @@ The fix uses a complementary roughness blend: RT weight fades from full at perce
 `python tests/umbrella_capture_check.py out/captures` compares the fabric/rib region (80,40)-(850,500). Mean RGB absolute difference from pre-RT was 8.935/255 before and 2.898/255 after (67.6% lower). First-RT/current difference was 1.115/255. Captures and GPU-validation logs live in out/captures under those labels. The small remaining difference includes intended RT reflection changes; no exact historical-image equality is claimed.
 
 The ray regression suite adds rough-reflection on/off exact image equality and zero-gain environment restoration, alongside the existing mirror reflection, alpha, sun shadow, fog, resize and editing checks.
+
+Validation completed: Release viewer build, 22 real-GPU ray regression cases and the full-scene historical umbrella ROI check pass. Mirror reflection coverage remains 12,031 pixels; alpha/fog image checks remain unchanged. Fixed umbrella capture and first-RT capture both completed with no GPU validation warnings/errors.

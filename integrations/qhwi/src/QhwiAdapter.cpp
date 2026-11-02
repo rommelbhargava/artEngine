@@ -6,6 +6,8 @@
 #include "FrustumCulling.hpp"
 #include "MeshLod.hpp"
 #include "GpuVisibility.hpp"
+#include "DrawPreparation.hpp"
+#include "GraphicsBindings.hpp"
 #include "BorrowedCommands.hpp"
 #include "FrameResourceDevice.hpp"
 #include "Win32CameraInput.hpp"
@@ -884,6 +886,10 @@ bool RunGeometry(std::span<const float> positions,
     std::vector<std::array<float,3>> drawCenters(pbrDraws.size());
     std::vector<std::size_t> drawOrder(pbrDraws.size());
     std::vector<float> drawDepths(pbrDraws.size());
+    const bool prepareDraws=setting("ART_DRAW_PREP",1,0,1)>0;
+    DrawPreparation preparedDraws(pbrDraws.size(),[&](auto i){return pbrDraws[i].alpha_blend;});
+    BindingStatistics bindingStatistics;
+    double preparationMs=0;
     for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
         drawOrder[draw]=draw;
         const auto& range=pbrDraws[draw];
@@ -927,7 +933,11 @@ bool RunGeometry(std::span<const float> positions,
             instanceBounds.push_back(boundsByInstance[i]);
         }
     }
+    std::vector<float> instanceScales(instanceData.size());
+    const auto updateScale=[&](std::size_t id){float norm=0;for(unsigned r=0;r<3;++r)for(unsigned c=0;c<3;++c){float v=instanceData[id].values[r*4+c];norm+=v*v;}instanceScales[id]=std::sqrt(norm);};
+    for(std::size_t i=0;i<instanceData.size();++i)updateScale(i);
     auto refreshInstanceBounds=[&](std::uint32_t instance) {
+        updateScale(instance);
         boundsByInstance[instance]=TransformVisibilityBounds(localBoundsByInstance[instance],instanceData[instance].values);
         for(const auto& batch:visibilityBatches)if(instance>=batch.first_instance&&instance<batch.first_instance+batch.count) {
             instanceBounds[batch.first_bound+instance-batch.first_instance]=boundsByInstance[instance];
@@ -940,6 +950,9 @@ bool RunGeometry(std::span<const float> positions,
     std::vector<std::array<unsigned,4>> gpuDraws(pbrDraws.size());
     if(occlusionEnabled&&(!gpuVisibility.Initialize(device.Get(),unsigned(pbrDraws.size()),unsigned(instanceData.size()),readShader)||
         !gpuVisibility.Resize(initialWidth,initialHeight,linearDepth.Get(),visibleIdBuffers)))return false;
+    std::vector<VisibilityBatch> casterBatches=visibilityBatches;
+    std::vector<std::uint32_t> casterScratch;casterScratch.reserve(maximumVisibleIds);
+    std::vector<VisibilityBounds> rasterReceiverBounds;
     bool previousSkyReplacement=lighting.sky.enabled&&lighting.sky.replace_imported;
     auto updateCasterBounds=[&](){
         LightVector lo{1e30f,1e30f,1e30f},hi{-1e30f,-1e30f,-1e30f};bool any=false;
@@ -1197,17 +1210,23 @@ bool RunGeometry(std::span<const float> positions,
                 SelectVisibleInstances(CameraFrustum(cameraConstants),visibilityBatches,instanceBounds,
                     frustumCulling,instanceActive,visibleIds,visibleRanges);
             }
+            const auto preparationStart=std::chrono::steady_clock::now();
             for(std::size_t b=0;b<pbrDraws.size();++b){
                 const auto range=visibleRanges[b];float nearest=20,scale=0;
+                const bool reducible=lodChains[b].levels[2].count<lodChains[b].levels[0].count;
+                if(!prepareDraws||reducible)
                 for(unsigned j=0;j<range.count;++j){unsigned id=visibleIds[range.first+j];const auto& bound=boundsByInstance[id];
                     float z=0,r=0,norm=0;
                     for(unsigned d=0;d<3;++d){z+=(bound.center[d]-cameraConstants[d])*cameraConstants[12+d];r+=std::abs(cameraConstants[12+d])*bound.extent[d];
-                        for(unsigned a=0;a<3;++a){float v=instanceData[id].values[d*4+a];norm+=v*v;}}
-                    nearest=std::min(nearest,z-r);scale=std::max(scale,std::sqrt(norm));}
+                        if(!prepareDraws)for(unsigned a=0;a<3;++a){float v=instanceData[id].values[d*4+a];norm+=v*v;}}
+                    nearest=std::min(nearest,z-r);scale=std::max(scale,prepareDraws?instanceScales[id]:std::sqrt(norm));}
                 selectedLods[b]=lodChains[b].levels[ChooseMeshLod(lodChains[b],scale,nearest,pendingHeight,lodPixels)];
                 lodSavedTriangles+=std::uint64_t((pbrDraws[b].index_count-selectedLods[b].count)/3)*range.count;
                 gpuDraws[b]={selectedLods[b].count,selectedLods[b].first,range.first,hiddenSky(b)?0:range.count};
             }
+            if(prepareDraws)preparedDraws.Update([&](auto b){return visibleRanges[b].count&&!hiddenSky(b);},[&](auto b){
+                const auto& center=drawCenters[b];return (center[0]-cameraX)*sy*cp+(center[1]-cameraY)*sp-(center[2]-cameraZ)*cy*cp;});
+            preparationMs+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-preparationStart).count();
             ++lodFrames;
             if(occlusionEnabled&&!gpuVisibility.Upload(queue.Get(),unsigned(frameSlot),casterRevision,boundsByInstance,gpuDraws))return false;
             metrics.cull_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-cullingStart).count();
@@ -1254,7 +1273,7 @@ bool RunGeometry(std::span<const float> positions,
             ensureRayScene(casterRevision);
             const bool raySun=lighting.ray.ready&&lighting.ray.shadows;
             bool rasterReceiver=false;
-            std::vector<VisibilityBounds> rasterReceiverBounds;
+            rasterReceiverBounds.clear();
             if(!lighting.ao_debug)for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                 const auto& material=pbrDraws[draw];
                 if(visibleRanges[draw].count&&!hiddenSky(draw)&&material.material[10]<.5f&&(!raySun||material.alpha_blend)) {
@@ -1339,10 +1358,12 @@ bool RunGeometry(std::span<const float> positions,
             if(pbr&&shadowPlanner&&atlasRequired&&!reuseShadow) {
                 CpuTaskTimer taskTimer{cpuTaskMs[1]};
                 shadowVisibleIds.clear();lighting.shadow_casters=lighting.shadow_batches=0;
+                if(prepareDraws)for(std::size_t b=0;b<casterBatches.size();++b)
+                    casterBatches[b].count=(!pbrDraws[b].alpha_blend&&pbrDraws[b].material[10]<.5f&&!hiddenSky(b))?visibilityBatches[b].count:0;
                 for(unsigned c=0;c<4;++c) {
                     const auto& planes=receiverPlanes[c];
-                    std::vector<std::uint32_t> ids;
-                    SelectVisibleInstances(planes,visibilityBatches,instanceBounds,lighting.caster_culling,instanceActive,ids,shadowRanges[c]);
+                    auto& ids=casterScratch;
+                    SelectVisibleInstances(planes,prepareDraws?casterBatches:visibilityBatches,instanceBounds,lighting.caster_culling,instanceActive,ids,shadowRanges[c]);
                     const auto offset=static_cast<std::uint32_t>(shadowVisibleIds.size());
                     for(std::size_t b=0;b<shadowRanges[c].size();++b){auto& range=shadowRanges[c][b];range.first+=offset;
                         if(!pbrDraws[b].alpha_blend&&pbrDraws[b].material[10]<.5f&&!hiddenSky(b)){lighting.shadow_casters+=range.count;lighting.shadow_batches+=range.count>0;shadowPotential+=pbrDraws[b].instance_count;}}
@@ -1383,12 +1404,12 @@ bool RunGeometry(std::span<const float> positions,
                     auto active=lightConstants;if(shadowPlanner)std::copy(cascadePlan.rows[c].begin(),cascadePlan.rows[c].end(),active.begin());
                     frameCommandList->bindGraphicsPipeline(shadowPipeline.Get());
                     frameCommandList->pushGraphicsConstants(shadowLayout.Get(),active.data());
+                    GraphicsBindings bindings(frameCommandList.Get(),prepareDraws,bindingStatistics);
                     for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                         const auto& material=pbrDraws[draw];if(material.alpha_blend||material.material[10]>.5f||hiddenSky(draw))continue;
                         const auto range=shadowPlanner?shadowRanges[c][draw]:VisibilityRange{material.first_instance,material.instance_count};
                         if(!range.count)continue;
-                        frameCommandList->bindGraphicsPipeline(material.double_sided?shadowPipeline.Get():shadowCulledPipeline.Get());
-                        frameCommandList->bindGraphicsDescriptorSet(shadowMaterialSets[draw][frameSlot].Get());
+                        bindings.Bind(material.double_sided?shadowPipeline.Get():shadowCulledPipeline.Get(),shadowMaterialSets[draw][frameSlot].Get());
                         auto constants=material.material;constants[9]=std::bit_cast<float>(range.first);
                         frameCommandList->pushGraphicsConstants(shadowLayout.Get(),constants.data(),1);
                         frameCommandList->drawIndexed(int(material.index_count),int(range.count),int(material.first_index),0,0);
@@ -1417,8 +1438,9 @@ bool RunGeometry(std::span<const float> positions,
                 qhwi::DepthStencilAttachmentDescription sharedDepth;
                 sharedDepth.setTexture(depthTexture.Get()).setDepthStoreOp(qhwi::AttachmentStoreOp::eStore).setClearValue({.depth=1});
                 bool firstPass=true;
-                for(std::size_t first=0;first<pbrDraws.size();first+=drawsPerPass) {
-                    const auto last=std::min(pbrDraws.size(),first+drawsPerPass);
+                const auto depthDrawCount=prepareDraws?preparedDraws.Opaque().size():pbrDraws.size();
+                for(std::size_t first=0;first<std::max(std::size_t(1),depthDrawCount);first+=drawsPerPass) {
+                    const auto last=std::min(depthDrawCount,first+drawsPerPass);
                     sharedDepth.setDepthLoadOp(firstPass?qhwi::AttachmentLoadOp::eClear:qhwi::AttachmentLoadOp::eLoad);
                     qhwi::ColorAttachmentDescription unusedColor{.loadOp=firstPass?qhwi::AttachmentLoadOp::eClear:qhwi::AttachmentLoadOp::eLoad,.storeOp=qhwi::AttachmentStoreOp::eStore};
                     unusedColor.setTexture(linearDepth.Get()).setClearValue({.rgba={20,0,0,0}});
@@ -1428,11 +1450,12 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->bindVertexBuffer(vertexBuffer.Get(),0,0,gpuStride);frameCommandList->bindIndexBuffer(indexBuffer.Get());
                     frameCommandList->bindGraphicsPipeline(depthPipeline.Get());
                     frameCommandList->pushGraphicsConstants(depthLayout.Get(),cameraConstants.data());
-                    for(std::size_t draw=first;draw<last;++draw) {
+                    GraphicsBindings bindings(frameCommandList.Get(),prepareDraws,bindingStatistics);
+                    for(std::size_t item=first;item<last;++item) {
+                        const auto draw=prepareDraws?preparedDraws.Opaque()[item]:item;
                         const auto& material=pbrDraws[draw];const auto& visible=visibleRanges[draw];
                         if(material.alpha_blend||!visible.count||hiddenSky(draw))continue;
-                        frameCommandList->bindGraphicsPipeline(material.double_sided?depthPipeline.Get():depthCulledPipeline.Get());
-                        frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
+                        bindings.Bind(material.double_sided?depthPipeline.Get():depthCulledPipeline.Get(),materialSets[draw][frameSlot].Get());
                         auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);constants[10]=-1.f;
                         frameCommandList->pushGraphicsConstants(depthLayout.Get(),constants.data(),1);
                         frameCommandList->drawIndexed(int(selectedLods[draw].count),int(visible.count),int(selectedLods[draw].first),0,0);
@@ -1526,6 +1549,7 @@ bool RunGeometry(std::span<const float> positions,
             frameCommandList->bindGraphicsPipeline(pipeline.Get());
             if (fly) frameCommandList->pushGraphicsConstants(layout.Get(),cameraConstants.data());
             if (pbr) {
+                if(!prepareDraws){
                 for(std::size_t draw=0;draw<pbrDraws.size();++draw) {
                     const auto& center=drawCenters[draw];
                     drawDepths[draw]=(center[0]-cameraX)*sy*cp+(center[1]-cameraY)*sp-(center[2]-cameraZ)*cy*cp;
@@ -1534,12 +1558,16 @@ bool RunGeometry(std::span<const float> positions,
                     if(pbrDraws[a].alpha_blend!=pbrDraws[b].alpha_blend) return !pbrDraws[a].alpha_blend;
                     return pbrDraws[a].alpha_blend && drawDepths[a]>drawDepths[b];
                 });
+                }
+                GraphicsBindings bindings(frameCommandList.Get(),prepareDraws,bindingStatistics);
                 std::size_t recordedDraws=0;
-                for (const auto draw : drawOrder) {
+                const auto& ordered=prepareDraws?preparedDraws.Ordered():drawOrder;
+                for (const auto draw : ordered) {
                     const auto& material=pbrDraws[draw];
                     const auto& visible=visibleRanges[draw];
                     if(!visible.count||hiddenSky(draw))continue;
                     if(recordedDraws&&recordedDraws%128==0) {
+                        bindings.Reset();
                         frameCommandList->endRenderPass();
                         frameAttachment.loadOp=qhwi::AttachmentLoadOp::eLoad;
                         frameDepthAttachment.setDepthLoadOp(qhwi::AttachmentLoadOp::eLoad);
@@ -1555,8 +1583,7 @@ bool RunGeometry(std::span<const float> positions,
                     auto* selected=material.double_sided
                         ? (material.alpha_blend ? blendedPipeline.Get() : pipeline.Get())
                         : (material.alpha_blend ? culledBlendedPipeline.Get() : culledPipeline.Get());
-                    frameCommandList->bindGraphicsPipeline(selected);
-                    frameCommandList->bindGraphicsDescriptorSet(materialSets[draw][frameSlot].Get());
+                    bindings.Bind(selected,materialSets[draw][frameSlot].Get());
                     auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
                     constants[11]=std::bit_cast<float>(selectedInstance);
                     if(lighting.ao_debug)constants[10]=2.f;
@@ -1834,6 +1861,8 @@ bool RunGeometry(std::span<const float> positions,
     std::cout<<"Ray lighting: ready="<<lighting.ray.ready<<", shadows="<<lighting.ray.shadows<<", reflections="<<lighting.ray.reflections
         <<", volume="<<lighting.ray.volume_shadows<<", surface GPU="<<lighting.ray.lighting_ms<<"ms, volume stride="<<lighting.ray.volume_stride<<"\n";
     std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<", rectangles="<<lighting.area_count<<", areas="<<lighting.local_areas<<"\n";
+    std::cout<<"Draw preparation: enabled="<<prepareDraws<<", average="<<preparationMs/std::max<std::uint64_t>(1,measuredFrames)
+        <<"ms, bindings="<<bindingStatistics.issued<<"/"<<bindingStatistics.requested<<"\n";
     if(occlusionEnabled)gpuVisibility.Report();
     std::cout<<"Mesh LOD average saved triangles: "<<(lodFrames?lodSavedTriangles/lodFrames:0)<<"; occlusion="<<occlusionEnabled<<"\n";
     std::cout<<"Visibility: "<<metrics.visible_instances<<"/"<<maximumVisibleIds<<" instances, "

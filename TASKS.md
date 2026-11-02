@@ -12,7 +12,7 @@ PERF-003 | M4 | P1 | Done | Depends on PERF-002. Conservative receiver-aware cas
 
 PERF-004 | M4 | P1 | Done | Depends on PERF-003. Geometric LOD and conservative current-frame depth occlusion; alpha coverage, edits, resize and full camera rotation validated. Four exact occlusion/reference views, 19 ray GPU cases, 16 focused tests. Fixed Downtown path: 32.4% instances rejected, 1.327 ms visibility, 289574 LOD triangles saved/frame; see docs/visibility-performance.md.
 
-PERF-005 | M4 | P1 | In progress | Depends on PERF-004. Reduce CPU draw preparation; preserve transparent order, native pass limits and image output; measure Downtown rotation.
+PERF-005 | M4 | P1 | Done | Depends on PERF-004. Reusable visible queues, pass-local binding reuse, cached LOD scale and caster scratch. Ordering tests, 19 GPU cases, four reference images and Downtown full-turn tests pass. Preparation 0.445 to 0.190 ms; bindings down 50.6%. Overall FPS did not improve in the measured pair (19.70 to 18.70); native encoding remains a follow-up. See docs/visibility-performance.md.
 
 ## Completed checkpoint - PERF-001 / PERF-002
 

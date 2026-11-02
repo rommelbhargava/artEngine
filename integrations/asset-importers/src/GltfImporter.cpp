@@ -57,8 +57,29 @@ Result<void> Ready(AssetRegistry& registry, AssetId asset, std::vector<std::byte
 }
 } // namespace
 
+static Result<ThinSurfaceMaterial> ReadThin(const cgltf_material& material,const std::filesystem::path& path) {
+    ThinSurfaceMaterial out;
+    if(material.has_diffuse_transmission){const auto& d=material.diffuse_transmission;
+        if(d.diffuse_transmission_texture.texture||d.diffuse_transmission_color_texture.texture)
+            return Result<ThinSurfaceMaterial>::Failure(ImportError("Diffuse transmission textures are not supported yet; factor/color materials are supported",path));
+        out.factor=d.diffuse_transmission_factor;std::copy_n(d.diffuse_transmission_color_factor,3,out.color.begin());
+    }
+    if(material.has_volume){const auto& v=material.volume;
+        if(v.thickness_texture.texture)return Result<ThinSurfaceMaterial>::Failure(ImportError("Volume thickness textures are not supported yet",path));
+        if(std::isfinite(v.attenuation_distance)&&v.attenuation_distance<=0)return Result<ThinSurfaceMaterial>::Failure(ImportError("Attenuation distance must be positive",path));
+        out.thickness=v.thickness_factor;std::copy_n(v.attenuation_color,3,out.attenuation_color.begin());
+        out.attenuation_distance=std::isfinite(v.attenuation_distance)?v.attenuation_distance:0;
+    }
+    const auto unit=[](float f){return std::isfinite(f)&&f>=0&&f<=1;};
+    if(!unit(out.factor)||!std::isfinite(out.thickness)||out.thickness<0||out.attenuation_distance<0)
+        return Result<ThinSurfaceMaterial>::Failure(ImportError("Invalid thin-surface material parameters",path));
+    for(unsigned i=0;i<3;++i)if(!unit(out.color[i])||!unit(out.attenuation_color[i]))
+        return Result<ThinSurfaceMaterial>::Failure(ImportError("Invalid thin-surface color or attenuation",path));
+    if(material.unlit&&out.factor>0)return Result<ThinSurfaceMaterial>::Failure(ImportError("Diffuse transmission cannot be combined with unlit",path));
+    return Result<ThinSurfaceMaterial>::Success(out);
+}
 static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path,
-                                                   AssetRegistry& registry,bool retainInstances) {
+                                                   AssetRegistry& registry,bool retainInstances,const MaterialOverrides* overrides) {
     if (path.empty())
         return Result<GltfImportReport>::Failure(ImportError("glTF path cannot be empty", path));
     auto source = ReadFile(path);
@@ -110,8 +131,13 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
         report.textures.push_back(asset.Value());
     }
 
+    std::vector<ThinSurfaceMaterial> materialThin(document->materials_count);
     for (cgltf_size index = 0; index < document->materials_count; ++index) {
         const auto& material = document->materials[index];
+        auto thin=ReadThin(material,path);if(!thin)return Result<GltfImportReport>::Failure(thin.GetError());
+        materialThin[index]=thin.Value();
+        if(overrides){const auto key=std::filesystem::relative(path,overrides->root).generic_string()+"#"+std::to_string(index);
+            if(const auto* found=overrides->Find(key)){materialThin[index]=*found;report.material_override_matches.push_back(key);}}
         auto asset = registry.Register({NameOr(material.name, "material", index, path), AssetKind::Material, path.string()});
         if (!asset) return Result<GltfImportReport>::Failure(std::move(asset).GetError());
         material_ids[index] = asset.Value();
@@ -129,6 +155,9 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
         for (float factor : pbr.base_color_factor) Append(payload, factor);
         Append(payload, pbr.metallic_factor);
         Append(payload, pbr.roughness_factor);
+        const auto& thinData=materialThin[index];Append(payload,thinData.factor);
+        for(float v:thinData.color)Append(payload,v);Append(payload,thinData.thickness);
+        for(float v:thinData.attenuation_color)Append(payload,v);Append(payload,thinData.attenuation_distance);
         auto ready = Ready(registry, asset.Value(), std::move(payload));
         if (!ready) return Result<GltfImportReport>::Failure(std::move(ready).GetError());
         report.materials.push_back(asset.Value());
@@ -205,6 +234,7 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
             int uvSet=0;std::array<float,5> uvTransform{0,0,1,1,0};bool mappingSet=false;
             if (const auto* material = primitive.material) {
                 if(material->name)draw.material_name=material->name;
+                draw.thin_surface=materialThin[material-document->materials];
                 const auto& pbr = material->pbr_metallic_roughness;
                 draw.metallic = pbr.metallic_factor; draw.roughness = pbr.roughness_factor;
                 draw.normal_scale = material->normal_texture.scale;
@@ -312,10 +342,23 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
     report.scene = scene.Value();
     return Result<GltfImportReport>::Success(std::move(report));
 }
-Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& path,AssetRegistry& registry) {
-    return ImportDocument(path,registry,false);
+Result<GltfImportReport> GltfImporter::ImportFile(const std::filesystem::path& path,AssetRegistry& registry,const MaterialOverrides* overrides) {
+    return ImportDocument(path,registry,false,overrides);
 }
-Result<GltfImportReport> GltfImporter::ImportInstancedFile(const std::filesystem::path& path,AssetRegistry& registry) {
-    return ImportDocument(path,registry,true);
+Result<GltfImportReport> GltfImporter::ImportInstancedFile(const std::filesystem::path& path,AssetRegistry& registry,const MaterialOverrides* overrides) {
+    return ImportDocument(path,registry,true,overrides);
+}
+Result<MaterialOverrides> GltfImporter::ReadMaterialOverrides(const std::filesystem::path& file,const std::filesystem::path& root) {
+    cgltf_options options{};cgltf_data* data=nullptr;
+    const auto status=cgltf_parse_file(&options,file.string().c_str(),&data);
+    if(status!=cgltf_result_success)return Result<MaterialOverrides>::Failure(ImportError("Cannot parse explicit material profile",file,status));
+    std::unique_ptr<cgltf_data,decltype(&cgltf_free)> owner(data,cgltf_free);
+    MaterialOverrides out;out.root=root;
+    for(cgltf_size i=0;i<data->materials_count;++i){const auto& m=data->materials[i];
+        if(!m.name||!m.name[0])return Result<MaterialOverrides>::Failure(ImportError("Material override requires an exact source/material identity",file));
+        auto thin=ReadThin(m,file);if(!thin)return Result<MaterialOverrides>::Failure(thin.GetError());
+        if(out.Find(m.name))return Result<MaterialOverrides>::Failure(ImportError("Duplicate material override identity",file));
+        out.materials.emplace_back(m.name,thin.Value());}
+    return Result<MaterialOverrides>::Success(std::move(out));
 }
 } // namespace art::import

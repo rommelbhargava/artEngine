@@ -45,5 +45,5 @@ float3 RectangleLighting(LocalLightData light,float3 position,float3 n,float3 v,
     const float specular=LtcPolygon(corners,n,tangent,bitangent,matrix);
     const float3 f0=lerp(float3(.04),base,metallic);
     return light.colorIntensity.rgb*(light.colorIntensity.w*fade*fade)*
-        (base*(1-metallic)*(1-f0)*diffuse+(f0*amplitude.x+(1-f0)*amplitude.y)*specular);
+        ((base*(1-thinMaterials[0].transmission.w)*diffuse+ThinColor(thinMaterials[0])*thinMaterials[0].transmission.w*LtcPolygon(corners,-n,tangent,-bitangent,float4(1,0,0,1)))*(1-metallic)*(1-f0)+(f0*amplitude.x+(1-f0)*amplitude.y)*specular);
 }

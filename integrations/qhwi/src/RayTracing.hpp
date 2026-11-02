@@ -7,8 +7,9 @@ namespace art::qhwi_adapter {
 struct RtMaterial {
     std::array<std::uint32_t,4> info{},maps{};
     std::array<float,4> factors{},emissive{};
+    std::array<float,12> thin{};
 };
-static_assert(sizeof(RtMaterial)==64);
+static_assert(sizeof(RtMaterial)==112);
 class RayTracingScene {
 public:
     static constexpr unsigned texture_capacity=1024;

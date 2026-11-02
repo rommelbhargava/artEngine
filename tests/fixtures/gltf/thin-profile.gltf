@@ -1,0 +1,29 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "materials": [
+    {
+      "name": "pbr-channels.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.6,
+          "diffuseTransmissionColorFactor": [
+            0.1,
+            0.7,
+            0.2
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.5,
+            0.8,
+            1
+          ],
+          "attenuationDistance": 0.01
+        }
+      }
+    }
+  ]
+}

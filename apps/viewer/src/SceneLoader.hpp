@@ -2,6 +2,9 @@
 #include <art/asset-importers/GltfImporter.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <algorithm>
+#include <optional>
+#include <set>
+#include <cstdlib>
 #include <array>
 #include <cmath>
 #include <cctype>
@@ -18,10 +21,8 @@ inline bool IsSkyMesh(std::string name) {
     return compact=="sky"||compact.find("skysphere")!=std::string::npos||
         compact.find("skydome")!=std::string::npos||compact.find("skybox")!=std::string::npos;
 }
-// Explicit preview material policy, not a glTF transmission-extension claim.
-inline bool IsThinMaterial(std::string name){
-    std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return char(std::tolower(c));});
-    return name.find("umbrella")!=std::string::npos||name.find("leaves")!=std::string::npos||name.find("leaf")!=std::string::npos;
+inline std::array<float,12> ThinTransport(const import::ThinSurfaceMaterial& m){
+    return {m.color[0],m.color[1],m.color[2],m.factor,m.attenuation_color[0],m.attenuation_color[1],m.attenuation_color[2],m.thickness,m.attenuation_distance,0,0,0};
 }
 struct MultipartScene {
     std::vector<float> vertices;
@@ -39,6 +40,14 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
     using Vector=std::array<float,3>;
     using Matrix=std::array<float,16>;
     const auto fail=[](std::string message){return Result<MultipartScene>::Failure(Error{ErrorCode::ImportFailed,std::move(message)});};
+    std::optional<import::MaterialOverrides> materialProfile;
+    if(const auto* file=std::getenv("ART_MATERIAL_OVERRIDES");file&&file[0]){
+        auto profile=import::GltfImporter::ReadMaterialOverrides(file,directory);
+        if(!profile)return fail(profile.GetError().message);
+        materialProfile=std::move(profile).Value();
+        std::cout<<"Explicit material profile: "<<materialProfile->materials.size()<<" identities\n";
+    }
+    std::set<std::string> materialMatches;
     std::error_code error;
     std::vector<std::filesystem::path> files;
     for(std::filesystem::recursive_directory_iterator it(directory,error),end;it!=end&&!error;it.increment(error))
@@ -62,8 +71,9 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
     std::cout<<"Loading multipart scene: "<<files.size()<<" glTF files"<<std::endl;
     for(std::size_t file=0;file<files.size();++file) {
         asset::AssetRegistry registry;
-        auto imported=import::GltfImporter::ImportInstancedFile(files[file],registry);
+        auto imported=import::GltfImporter::ImportInstancedFile(files[file],registry,materialProfile?&*materialProfile:nullptr);
         if(!imported)return fail(files[file].string()+": "+imported.GetError().message);
+        materialMatches.insert(imported.Value().material_override_matches.begin(),imported.Value().material_override_matches.end());
         auto& report=imported.Value();
         std::vector<std::vector<Matrix>> worlds(report.primitives.size());
         for(const auto& instance:report.instances) {
@@ -113,7 +123,7 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
             draw.first_index=static_cast<std::uint32_t>(g.first_index);draw.index_count=static_cast<std::uint32_t>(g.indices);
             draw.images=source.images;draw.alpha_blend=source.alpha_mode==2;draw.double_sided=source.double_sided;
             draw.sky_geometry=IsSkyMesh(source.mesh_name);
-            draw.thin_surface=IsThinMaterial(source.material_name);
+            draw.thin_surface=ThinTransport(source.thin_surface);
             draw.material={source.metallic,source.roughness,source.normal_scale,source.occlusion_strength,
                 source.emissive[0],source.emissive[1],source.emissive[2],float(source.alpha_mode),source.alpha_cutoff,0,source.unlit?1.f:0.f,0};
             for(const auto& world:worlds[primitive])for(unsigned corner=0;corner<8;++corner) {
@@ -166,6 +176,10 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
         }
         output.draws.push_back(std::move(draw));
     }
+    if(materialProfile)std::cout<<"Material profile coverage: "<<materialMatches.size()<<"/"<<materialProfile->materials.size()<<" exact identities matched\n";
+    std::size_t thinBatches=0,thinInstances=0;
+    for(const auto& draw:output.draws)if(draw.thin_surface[3]>0){++thinBatches;thinInstances+=draw.instance_count;}
+    std::cout<<"Authored diffuse transmission: "<<thinBatches<<" batches, "<<thinInstances<<" instances\n";
     std::cout<<"Multipart scene ready: "<<files.size()<<" parts, "<<geometries.size()<<" unique primitives, "
         <<output.vertices.size()/12<<" unique vertices, "<<output.indices.size()/3<<" unique triangles, "
         <<output.instances.size()<<" instances, "<<output.draws.size()<<" batches"<<std::endl;

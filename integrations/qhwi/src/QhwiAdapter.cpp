@@ -249,6 +249,10 @@ bool RunGeometry(std::span<const float> positions,
         sceneMinimum[axis]=std::min(sceneMinimum[axis],positions[v+axis]);
         sceneMaximum[axis]=std::max(sceneMaximum[axis],positions[v+axis]);
     }
+    std::vector<PbrDraw> authoredDraws(pbrDraws.begin(),pbrDraws.end());
+    if(const auto* enabled=std::getenv("ART_THIN_LIGHTING");enabled&&std::strcmp(enabled,"0")==0)
+        for(auto& draw:authoredDraws)draw.thin_surface[3]=0;
+    pbrDraws=authoredDraws;
     const PbrInstance identityInstance;
     std::vector<PbrInstance> instanceStorage;
     std::vector<PbrDraw> standaloneDraws;
@@ -364,6 +368,15 @@ bool RunGeometry(std::span<const float> positions,
     }
     qre::RefCountPtr<qhwi::DescriptorSetLayout> materialLayout;
     qhwi::PipelineLayoutDesc layoutDescription;
+    std::vector<std::array<float,12>> thinRecords;
+    std::vector<unsigned> thinIndices;
+    for(const auto& draw:pbrDraws){auto it=std::find(thinRecords.begin(),thinRecords.end(),draw.thin_surface);
+        thinIndices.push_back(unsigned(it-thinRecords.begin()));if(it==thinRecords.end())thinRecords.push_back(draw.thin_surface);}
+    qre::RefCountPtr<qhwi::Buffer> thinBuffer;
+    if(pbr){thinBuffer=device->createBuffer(qhwi::BufferDesc().setName("authored_thin_materials").setHeapType(qhwi::HeapType::eUpload)
+        .setUsage(qhwi::BufferUsage_StructuredBuffer).setSize(thinRecords.size()*48).setAutomaticBarriers(true));
+        if(!thinBuffer)return false;auto* mapped=thinBuffer->map(0,thinRecords.size()*48);if(!mapped)return false;
+        std::memcpy(mapped,thinRecords.data(),thinRecords.size()*48);thinBuffer->unmap();}
     if (fly) layoutDescription.addPushConstantRange({.shaderRegister=0, .registerSpace=0,
         .shaderStages=static_cast<qhwi::ShaderStageMask>(pbr ? (qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel) : qhwi::ShaderStage_Vertex), .offset=0, .size=64});
     if(pbr)layoutDescription.addPushConstantRange({.shaderRegister=2,.shaderStages=qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel,.size=48});
@@ -372,6 +385,7 @@ bool RunGeometry(std::span<const float> positions,
         for (unsigned slot=0; slot<6; ++slot) description.addTexture(slot, qhwi::ShaderStage_Pixel);
         // Shadow settings live in b3, leaving root-signature space for AO t13.
         for(unsigned slot=10;slot<15;++slot)description.addTexture(slot,qhwi::ShaderStage_Pixel);
+        description.addStructuredBuffer(15,qhwi::ShaderStage_Pixel);
         description.addSampler(0, qhwi::ShaderStage_Pixel);
         description.addStructuredBuffer(6,qhwi::ShaderStage_Vertex).addStructuredBuffer(7,qhwi::ShaderStage_Vertex).addStructuredBuffer(8,qhwi::ShaderStage_Pixel).addStructuredBuffer(9,qhwi::ShaderStage_Pixel).addConstantBuffer(3,qhwi::ShaderStage_Pixel);
         description.addConstantBuffer(1,qhwi::ShaderStage_Vertex|qhwi::ShaderStage_Pixel);
@@ -659,7 +673,7 @@ bool RunGeometry(std::span<const float> positions,
         if (!sampler) return false;
         std::map<std::pair<std::filesystem::path,int>,qre::RefCountPtr<qhwi::Texture>> cache;
         std::map<std::pair<std::vector<std::byte>,int>,qre::RefCountPtr<qhwi::Texture>> contentCache;
-        std::map<std::array<qhwi::Texture*,5>,FrameMaterialSets> descriptorCache;
+        std::map<std::pair<std::array<qhwi::Texture*,5>,unsigned>,FrameMaterialSets> descriptorCache;
         std::map<qhwi::Texture*,FrameMaterialSets> casterDescriptorCache;
         std::map<qhwi::Texture*,FrameMaterialSets> depthDescriptorCache;
         for (const auto& draw : pbrDraws) {
@@ -722,10 +736,12 @@ bool RunGeometry(std::span<const float> positions,
             for(unsigned i=0;i<3;++i)set.addTexture(10+i,environmentTextures[i].Get());
             set.addTexture(13,aoTexture.Get());
             set.addTexture(14,rayOutput.Get());
+            const auto thinIndex=thinIndices[materialSets.size()];
+            set.addStructuredBuffer(15,thinBuffer.Get(),48,std::uint64_t(thinIndex)*48,48);
             rayMaterialMaps.push_back(textureKey);
             set.addStructuredBuffer(6,instanceBuffer.Get(),sizeof(PbrInstance));
             set.addStructuredBuffer(8,localLightBuffer.Get(),sizeof(PbrLocalLight));
-            auto existing=descriptorCache.find(textureKey);
+            auto existing=descriptorCache.find({textureKey,thinIndex});
             if(existing==descriptorCache.end()) {
                 FrameMaterialSets descriptors;
                 for(std::size_t slot=0;slot<descriptors.size();++slot) {
@@ -737,7 +753,7 @@ bool RunGeometry(std::span<const float> positions,
                     descriptors[slot]=device->createDescriptorSet(frameSet);
                     if(!descriptors[slot])return false;
                 }
-                existing=descriptorCache.emplace(textureKey,std::move(descriptors)).first;
+                existing=descriptorCache.emplace(std::make_pair(textureKey,thinIndex),std::move(descriptors)).first;
             }
             materialSets.push_back(existing->second);
             shadowSet.addSampler(0,sampler.Get());
@@ -1593,7 +1609,6 @@ bool RunGeometry(std::span<const float> positions,
                     bindings.Bind(selected,materialSets[draw][frameSlot].Get());
                     auto constants=material.material;constants[9]=std::bit_cast<float>(visible.first);
                     constants[11]=std::bit_cast<float>(selectedInstance);
-                    if(material.thin_surface&&setting("ART_THIN_LIGHTING",1,0,1)>0)constants[10]=.25f;
                     if(lighting.ao_debug)constants[10]=2.f;
                     frameCommandList->pushGraphicsConstants(layout.Get(),constants.data(),1);
                     if(occlusionEnabled)frameCommandList->drawIndexedIndirect(gpuVisibility.Arguments(unsigned(frameSlot)),draw*20);

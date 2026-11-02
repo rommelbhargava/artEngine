@@ -3,6 +3,7 @@ $repo=Split-Path $PSScriptRoot -Parent
 $fixture=Join-Path $repo 'out/tests/thin-sheet'
 python (Join-Path $repo 'tests/make_thin_fixture.py') $fixture
 if($LASTEXITCODE){throw 'Thin fixture generation failed'}
+$env:ART_MATERIAL_OVERRIDES='';$env:ART_MATERIAL_ROOT=''
 $env:ART_SCENE_PATH=Join-Path $fixture 'mirror.gltf';$env:ART_SCENE_SETTINGS='0'
 $env:ART_VIEWER_CAMERA='0,-0.5,0.05,0,85';$env:ART_VIEWER_WIDTH='640';$env:ART_VIEWER_HEIGHT='480';$env:ART_VIEWER_DURATION_MS='1000'
 $env:ART_OCCLUSION_CULL='1';$env:ART_GPU_DEBUG='1';$env:ART_VIEWER_HIDE_UI='1';$env:ART_SKY='0';$env:ART_FOG='0';$env:ART_AO='off'

@@ -93,8 +93,15 @@ int main() {
         return art::qhwi_adapter::RunInstancedPbrGeometry(scene.Value().vertices,scene.Value().indices,
             scene.Value().draws,scene.Value().instances,passes,PreviewLights(true),PreviewClusterTransport,art::viewer::MakeLightingGraphRecorder(plan.Value()),art::viewer::MakeLightingResourceFactory(plan.Value()),environment,art::viewer::MakeShadowPlanner(),art::viewer::MakeLtcTables())?0:1;
     }
+    std::optional<art::import::MaterialOverrides> materialProfile;
+    if(const auto* profile=std::getenv("ART_MATERIAL_OVERRIDES");profile&&profile[0]){
+        auto sourcePath=scene_path?std::filesystem::path(scene_path):std::filesystem::path(ART_GLTF_FIXTURE_PATH);
+        auto root=std::getenv("ART_MATERIAL_ROOT");
+        auto loaded=art::import::GltfImporter::ReadMaterialOverrides(profile,root&&root[0]?std::filesystem::path(root):sourcePath.parent_path());
+        if(!loaded){std::cerr<<loaded.GetError().message<<"\n";return 1;}materialProfile=std::move(loaded).Value();
+    }
     const auto imported = art::import::GltfImporter::ImportFile(
-        scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry);
+        scene_path && scene_path[0] ? std::filesystem::path{scene_path} : std::filesystem::path{ART_GLTF_FIXTURE_PATH}, registry,materialProfile?&*materialProfile:nullptr);
     if (!imported) {
         std::cerr << "glTF import failed: " << imported.GetError().message << "\n";
         return 1;
@@ -128,7 +135,7 @@ int main() {
         draws.push_back({primitive.first_index, primitive.index_count, primitive.images, primitive.alpha_mode == 2, primitive.double_sided});
         draws.back().material[10]=primitive.unlit?1.f:0.f;
         draws.back().sky_geometry=art::viewer::IsSkyMesh(primitive.mesh_name);
-        draws.back().thin_surface=art::viewer::IsThinMaterial(primitive.material_name);
+        draws.back().thin_surface=art::viewer::ThinTransport(primitive.thin_surface);
         for (std::size_t v = primitive.first_vertex; v < primitive.first_vertex + primitive.vertex_count; ++v) {
             pbr.insert(pbr.end(), preview.begin() + v * 10, preview.begin() + v * 10 + 10);
             pbr.push_back(imported.Value().texcoords[v * 2]);

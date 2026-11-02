@@ -26,8 +26,13 @@ float3 ShadeReflection(RayHit hit,float3 origin,float3 direction,float roughness
     float3 position=origin+direction*hit.t;
     float visibility=options.x>.5?RayVisibility(position+surface.geometric*viewport.z,sun.xyz,viewport.z,viewport.w,uint(modes.w)):1;
     float3 ambient=environment.x>0?rayEnvironmentDiffuse.SampleLevel(raySampler,RayEnvUv(surface.n),0).rgb*environment.x:float3(environment.w);
-    return RayCookTorrance(surface.n,-direction,sun.xyz,surface.base,surface.metallic,surface.roughness)*sun.w*visibility+
-        ambient*surface.base*(1-surface.metallic)+surface.emissive;
+    float3 transmittedSun=0;
+    if(surface.thin.transmission.w>0&&dot(surface.n,sun.xyz)<0){
+        float t=options.x>.5?ThinSunVisibility(position,sun.xyz,viewport.z,viewport.w,uint(modes.w),hit.instance):1;
+        transmittedSun=ThinDiffuse(surface.n,-direction,sun.xyz,surface.thin,surface.metallic)*sun.w*t;}
+    return transmittedSun+RayCookTorrance(surface.n,-direction,sun.xyz,surface.base,surface.metallic,surface.roughness,surface.thin.transmission.w)*sun.w*visibility+
+        (ambient*surface.base*(1-surface.thin.transmission.w)
+            +(environment.x>0?rayEnvironmentDiffuse.SampleLevel(raySampler,RayEnvUv(-surface.n),0).rgb*environment.x:float3(environment.w))*ThinColor(surface.thin)*surface.thin.transmission.w)*(1-surface.metallic)+surface.emissive;
 }
 [shader("compute")][numthreads(8,8,1)]
 void computeMain(uint3 id:SV_DispatchThreadID) {
@@ -43,7 +48,7 @@ void computeMain(uint3 id:SV_DispatchThreadID) {
     float visibility=modes.x>.5?RayVisibility(position+surface.geometric*viewport.z,sun.xyz,viewport.z,viewport.w,uint(modes.w)):1;
     float transmitted=0;
     RayMaterial primaryMaterial=rayMaterials[rayMapping[hit.instance].x];
-    if(primaryMaterial.emissive.w>0&&surface.metallic<.1)
+    if(ThinFactor(primaryMaterial.thin,surface.metallic)>0)
         transmitted=modes.x>.5?ThinSunVisibility(position,sun.xyz,viewport.z,viewport.w,uint(modes.w),hit.instance):1;
     float3 result=0;
     if(modes.y>.5&&!surface.unlit) {

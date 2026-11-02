@@ -74,7 +74,7 @@ foreach(stage IN ITEMS vs ps)
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
             -o "${ART_QHWI_SHADER_DIR}/pbr_${stage}.dxil"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ltc.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clusters.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ltc.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clusters.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pbr.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/thin_material.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/camera.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/lighting.slang" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/instances.slang")
 endforeach()
 foreach(stage IN ITEMS vs ps)
     if(stage STREQUAL "vs")
@@ -219,14 +219,14 @@ foreach(shader IN ITEMS ray_lighting clear_ray_lighting)
     add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/${shader}.dxil"
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${shader}.slang"
             -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/${shader}.dxil"
-        DEPENDS shaders/${shader}.slang shaders/ray_query.slang)
+        DEPENDS shaders/${shader}.slang shaders/ray_query.slang shaders/thin_material.slang)
 endforeach()
 add_custom_target(art_qhwi_ray_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/ray_lighting.dxil" "${ART_QHWI_SHADER_DIR}/clear_ray_lighting.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_ray_shaders)
 add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil"
     COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fog.slang"
         -DART_RAY_QUERY=1 -target dxil -profile sm_6_6 -entry fragmentMain -stage pixel -o "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil"
-    DEPENDS shaders/fog.slang shaders/sky.slang shaders/ray_query.slang)
+    DEPENDS shaders/fog.slang shaders/sky.slang shaders/ray_query.slang shaders/thin_material.slang)
 add_custom_target(art_qhwi_ray_fog_shader DEPENDS "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_ray_fog_shader)
 add_executable(art_scene_settings_check EXCLUDE_FROM_ALL ../../tests/scene_settings_check.cpp)
@@ -275,3 +275,6 @@ if(BUILD_TESTING)
     set_target_properties(art_draw_preparation_check PROPERTIES EXCLUDE_FROM_ALL FALSE)
     add_test(NAME art.draw_preparation_check COMMAND art_draw_preparation_check)
 endif()
+
+# Shared material ABI must invalidate every consuming shader.
+set_property(SOURCE shaders/pbr.slang shaders/ray_lighting.slang shaders/fog.slang APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/thin_material.slang")

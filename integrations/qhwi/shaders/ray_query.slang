@@ -1,8 +1,9 @@
+#include "thin_material.slang"
 // Shared alpha-aware inline DXR traversal for surface and volume lighting.
 RaytracingAccelerationStructure rayScene : register(t1);
 ByteAddressBuffer rayVertices : register(t2);
 StructuredBuffer<uint> rayIndices : register(t3);
-struct RayMaterial {uint4 info,maps;float4 factors,emissive;};
+struct RayMaterial {uint4 info,maps;float4 factors,emissive;ThinMaterial thin;};
 StructuredBuffer<RayMaterial> rayMaterials : register(t4);
 struct RayInstance {float4 w0,w1,w2,n0,n1,n2;};
 StructuredBuffer<RayInstance> rayInstances : register(t6);
@@ -46,7 +47,7 @@ RayHit TraceScene(float3 origin,float3 direction,float tmin,float tmax,uint stri
 float RayVisibility(float3 world,float3 light,float bias,float distance,uint stride) {
     return TraceScene(world,light,bias,distance,stride,true).found?0:1;
 }
-struct RaySurface {float3 n,geometric,base,emissive;float metallic,roughness;bool unlit;};
+struct RaySurface {float3 n,geometric,base,emissive;float metallic,roughness;bool unlit;ThinMaterial thin;};
 float3 RayTransform(float3 p,RayInstance i) {return float3(dot(i.w0.xyz,p),dot(i.w1.xyz,p),dot(i.w2.xyz,p));}
 RaySurface RayEvaluate(RayHit hit,float3 incoming,uint stride,float lod) {
     uint2 map=rayMapping[hit.instance];RayMaterial m=rayMaterials[map.x];RayInstance instance=rayInstances[map.y];
@@ -55,7 +56,7 @@ RaySurface RayEvaluate(RayHit hit,float3 incoming,uint stride,float lod) {
     float3 weights=float3(1-hit.bary.x-hit.bary.y,hit.bary);
     float2 uv=a.uv*weights.x+b.uv*weights.y+c.uv*weights.z;
     float3 normal=a.n*weights.x+b.n*weights.y+c.n*weights.z;
-    RaySurface s;
+    RaySurface s;s.thin=m.thin;
     s.n=normalize(float3(dot(instance.n0.xyz,normal),dot(instance.n1.xyz,normal),dot(instance.n2.xyz,normal)));
     float3 e1=RayTransform(b.p-a.p,instance),e2=RayTransform(c.p-a.p,instance);
     s.geometric=normalize(cross(e1,e2));if(dot(s.geometric,incoming)>0)s.geometric=-s.geometric;
@@ -74,13 +75,13 @@ RaySurface RayEvaluate(RayHit hit,float3 incoming,uint stride,float lod) {
     float4 mr=RayTexture(m.maps.y,uv,lod);s.metallic=saturate(m.factors.x*mr.b);s.roughness=clamp(m.factors.y*mr.g,.045,1);
     s.emissive=RayTexture(m.maps.w,uv,lod).rgb*m.emissive.rgb;s.unlit=m.info.z!=0;return s;
 }
-float3 RayCookTorrance(float3 n,float3 v,float3 l,float3 base,float metal,float rough) {
+float3 RayCookTorrance(float3 n,float3 v,float3 l,float3 base,float metal,float rough,float transmission=0) {
     float3 sum=v+l,h=sum*rsqrt(max(dot(sum,sum),1e-12));float nv=max(dot(n,v),1e-5),nl=saturate(dot(n,l)),nh=saturate(dot(n,h)),vh=saturate(dot(v,h));
     float a=rough*rough,a2=a*a,d=nh*nh*(a2-1)+1;
     float distribution=a2/max(3.14159265*d*d,1e-7);
     float visibility=.5/max(nl*sqrt(nv*nv*(1-a2)+a2)+nv*sqrt(nl*nl*(1-a2)+a2),1e-5);
     float3 f0=lerp(float3(.04),base,metal),f=f0+(1-f0)*pow(1-vh,5);
-    return ((1-f)*(1-metal)*base/3.14159265+distribution*visibility*f)*nl;
+    return ((1-f)*(1-metal)*(1-transmission)*base/3.14159265+distribution*visibility*f)*nl;
 }
 
 // Shadow transmittance through tagged thin sheets. Opaque metallic support ribs
@@ -97,8 +98,11 @@ float ThinSunVisibility(float3 world,float3 light,float bias,float distance,uint
         RayVertex a=RayLoadVertex(rayIndices[first],stride),b=RayLoadVertex(rayIndices[first+1],stride),c=RayLoadVertex(rayIndices[first+2],stride);
         float2 uv=a.uv*w.x+b.uv*w.y+c.uv*w.z;
         float metal=m.factors.x*RayTexture(m.maps.y,uv,0).b;
-        if(m.emissive.w>0&&metal<.1){if(id!=sourceInstance)visibility*=m.emissive.w;}
-        else {visibility=0;break;}
+        float transmitted=ThinFactor(m.thin,metal);
+        // Only suppress a near-origin hit, not every leaf in the source instance.
+        if(id==sourceInstance&&q.CandidateTriangleRayT()<2*bias&&transmitted>0)continue;
+        visibility*=transmitted;
+        if(visibility<.001){visibility=0;break;}
     }
     return visibility;
 }

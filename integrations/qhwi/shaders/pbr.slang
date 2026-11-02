@@ -1,6 +1,8 @@
 #include "camera.slang"
 #include "lighting.slang"
 #include "instances.slang"
+#include "thin_material.slang"
+StructuredBuffer<ThinMaterial> thinMaterials : register(t15);
 Texture2D<float> shadowMap : register(t5);
 Texture2D<float4> baseMap : register(t0);
 Texture2D<float4> metalRoughMap : register(t1);
@@ -37,7 +39,9 @@ float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughn
     const float3 f0=lerp(float3(.04),base,metallic);
     // Roughness-aware grazing Fresnel reserves energy for diffuse.
     const float3 f=f0+(max(float3(1-roughness),f0)-f0)*pow(1-nv,5);
-    const float3 diffuse=EnvironmentSample(environmentDiffuse,ToWorld(n),0)*base*(1-metallic)*(1-f);
+    const ThinMaterial thin=thinMaterials[0];
+    const float3 diffuse=(EnvironmentSample(environmentDiffuse,ToWorld(n),0)*base*(1-thin.transmission.w)
+        +EnvironmentSample(environmentDiffuse,ToWorld(-n),0)*ThinColor(thin)*thin.transmission.w)*(1-metallic)*(1-f);
     const float3 reflected=reflect(-v,n);
     const float3 prefiltered=EnvironmentSample(environmentSpecular,ToWorld(reflected),roughness*environmentSettings.z);
     uint bw,bh;environmentBrdf.GetDimensions(bw,bh);
@@ -57,7 +61,7 @@ float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float ro
     const float visibility=0.5/max(nl*sqrt(nv*nv*(1-a2)+a2)+nv*sqrt(nl*nl*(1-a2)+a2),1e-5);
     const float3 f0=lerp(float3(0.04),base,metallic);
     const float3 fresnel=f0+(1-f0)*pow(1-vh,5);
-    return ((1-fresnel)*(1-metallic)*base/3.14159265+distribution*visibility*fresnel)*nl;
+    return ((1-fresnel)*(1-metallic)*(1-thinMaterials[0].transmission.w)*base/3.14159265+distribution*visibility*fresnel)*nl;
 }
 #include "ltc.slang"
 struct VertexInput {
@@ -163,16 +167,16 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     // Material AO affects indirect light only; no screen-space/GI occlusion yet.
     float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
         +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao)
-            : base.rgb*(1.0-metallic)*shadowSettings.z*ao);
+            : (base.rgb*(1-thinMaterials[0].transmission.w)+ThinColor(thinMaterials[0])*thinMaterials[0].transmission.w)*(1.0-metallic)*shadowSettings.z*ao);
     // Direct diffuse backlighting for explicitly tagged thin fabric/leaves.
     // This term is shadowed separately from opaque surface reflection.
-    if(materialCutoff.z>.1&&materialCutoff.z<.5){
+    if(thinMaterials[0].transmission.w>0){
         float back=saturate(-dot(n,l));
         float transmissionVisibility=0;
         if(shadowSettings.x<.5)transmissionVisibility=1;
         else if(raySettings.x>.5){float packed=rayLightingResult.Load(int3(int2(input.position.xy),0)).a;transmissionVisibility=fmod(packed,1024)/1023;}
         else transmissionVisibility=ShadowVisibility(input.viewPosition+l*shadowSettings.y*4,back);
-        radiance+=base.rgb*(1-metallic)*(.5/3.14159265)*back*sunDirectionAndIntensity.w*transmissionVisibility;
+        radiance+=ThinDiffuse(n,v,l,thinMaterials[0],metallic)*sunDirectionAndIntensity.w*transmissionVisibility;
     }
     // Keep the zero-local-light path identical to directional-only shading.
     const uint total=min(uint(localSettings.x),64u);
@@ -205,7 +209,8 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
             const float cone=saturate((cosine-light.directionOuter.w)/(light.coneTypeMinimum.x-light.directionOuter.w));
             attenuation*=cone*cone*(3-2*cone);
         }
-        radiance+=DirectBrdf(n,v,direction,base.rgb,metallic,roughness)*light.colorIntensity.rgb*
+        radiance+=(DirectBrdf(n,v,direction,base.rgb,metallic,roughness)
+            +ThinDiffuse(n,v,direction,thinMaterials[0],metallic))*light.colorIntensity.rgb*
             (light.colorIntensity.w*attenuation*localSettings.w);
     }
     if(raySettings.y>.5&&materialEmissiveAndMode.w<1.5)radiance+=rayLightingResult.Load(int3(int2(input.position.xy),0)).rgb*ao*RayReflectionWeight(roughness)*max(1.f,raySettings.z);

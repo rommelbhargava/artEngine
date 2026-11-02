@@ -8,3 +8,7 @@ j['materials'][0]['name']='Leaf_ThinTest'
 j['materials'][0]['pbrMetallicRoughness']['baseColorFactor']=[.2,.8,.1,1]
 j['materials'][1].pop('emissiveFactor',None)
 p.write_text(json.dumps(j))
+
+j['extensionsUsed']=j.get('extensionsUsed',[])+['KHR_materials_diffuse_transmission']
+j['materials'][0].setdefault('extensions',{})['KHR_materials_diffuse_transmission']={'diffuseTransmissionFactor':.5,'diffuseTransmissionColorFactor':[.2,.8,.1]}
+p.write_text(json.dumps(j))

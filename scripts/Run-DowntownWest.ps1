@@ -1,5 +1,6 @@
 param(
     [string]$ScenePath = 'D:\git\thirdlife\gltf\downtownwest_complete\parts',
+    [string]$MaterialProfile = (Join-Path $PSScriptRoot "..\config\materials\downtownwest.materials.gltf"),
     [int]$Width = 1920,
     [int]$Height = 1080,
     [uint32]$DurationMs = 0,
@@ -17,6 +18,7 @@ $viewerPath = Join-Path $repoRoot 'out\build\windows-gltf-qhwi\apps\viewer\Relea
 if (-not (Test-Path -LiteralPath $ScenePath -PathType Container)) { throw "Scene folder not found: $ScenePath" }
 if (-not (Test-Path -LiteralPath $viewerPath -PathType Leaf)) { throw 'Build art_viewer Release first; see docs/downtownwest.md.' }
 $settings = @{
+    ART_MATERIAL_OVERRIDES = $MaterialProfile
     ART_SCENE_PATH = $ScenePath
     ART_VIEWER_WIDTH = "$Width"
     ART_VIEWER_HEIGHT = "$Height"

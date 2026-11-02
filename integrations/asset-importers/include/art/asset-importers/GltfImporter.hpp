@@ -9,10 +9,28 @@
 #include <filesystem>
 #include <vector>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace art::import {
 using asset::AssetId;
 using asset::AssetRegistry;
+struct ThinSurfaceMaterial {
+    float factor=0;
+    std::array<float,3> color{1,1,1};
+    float thickness=0;
+    std::array<float,3> attenuation_color{1,1,1};
+    float attenuation_distance=0; // zero means no volume attenuation
+};
+struct MaterialOverrides {
+    std::filesystem::path root;
+    // Exact source-relative file path + '#' + glTF material index.
+    std::vector<std::pair<std::string,ThinSurfaceMaterial>> materials;
+    const ThinSurfaceMaterial* Find(std::string_view key)const noexcept {
+        for(const auto& item:materials)if(item.first==key)return &item.second;
+        return nullptr;
+    }
+};
 struct GltfPrimitive {
     std::uint32_t first_index = 0, index_count = 0, first_vertex = 0, vertex_count = 0;
     // Base color, metallic/roughness, normal, occlusion, emissive image paths.
@@ -23,6 +41,7 @@ struct GltfPrimitive {
     float alpha_cutoff = 0.5f;
     bool double_sided = false, unlit = false;
     std::string mesh_name,material_name;
+    ThinSurfaceMaterial thin_surface;
 };
 struct GltfInstance {
     std::uint32_t primitive=0;
@@ -47,6 +66,7 @@ struct GltfImportReport {
     std::vector<float> base_colors;
     std::vector<float> texcoords;
     std::vector<GltfPrimitive> primitives;
+    std::vector<std::string> material_override_matches;
     std::vector<std::uint32_t> indices;
 };
 
@@ -54,9 +74,10 @@ struct GltfImportReport {
 // returns, and never exposes cgltf declarations through this public header.
 class GltfImporter {
 public:
+    [[nodiscard]] static Result<MaterialOverrides> ReadMaterialOverrides(const std::filesystem::path& file,const std::filesystem::path& root);
     [[nodiscard]] static Result<GltfImportReport> ImportInstancedFile(
-        const std::filesystem::path& path, AssetRegistry& registry);
+        const std::filesystem::path& path, AssetRegistry& registry,const MaterialOverrides* overrides=nullptr);
     [[nodiscard]] static Result<GltfImportReport> ImportFile(
-        const std::filesystem::path& path, AssetRegistry& registry);
+        const std::filesystem::path& path, AssetRegistry& registry,const MaterialOverrides* overrides=nullptr);
 };
 } // namespace art::import

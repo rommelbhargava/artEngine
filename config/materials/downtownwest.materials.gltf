@@ -1,0 +1,3444 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "artEngine explicitly authored Downtown material profile"
+  },
+  "extensionsUsed": [
+    "KHR_materials_diffuse_transmission",
+    "KHR_materials_volume"
+  ],
+  "materials": [
+    {
+      "name": "orig_00068/orig_00068.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00097/orig_00097.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00098/orig_00098.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00099/orig_00099.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00100/orig_00100.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00107/orig_00107.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.6,
+            0.6,
+            0.6
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_darkgrey",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00148/orig_00148.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00149/orig_00149.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00150/orig_00150.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00151/orig_00151.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00161/orig_00161.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.95,
+            0.7,
+            0.15
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_yellow",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00187/orig_00187.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00270/orig_00270.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00270/orig_00270.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00286/orig_00286.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00288/orig_00288.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_AB",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00288/orig_00288.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00288/orig_00288.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00299/orig_00299.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00300/orig_00300.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00300/orig_00300.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_C",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00300/orig_00300.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00301/orig_00301.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00302/orig_00302.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00303/orig_00303.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00304/orig_00304.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_C",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00304/orig_00304.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00306/orig_00306.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00309/orig_00309.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00309/orig_00309.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00310/orig_00310.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00312/orig_00312.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00313/orig_00313.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00314/orig_00314.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00315/orig_00315.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00315/orig_00315.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00315/orig_00315.gltf#6",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00335/orig_00335.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00335/orig_00335.gltf#9",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00335/orig_00335.gltf#11",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00336/orig_00336.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00337/orig_00337.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00338/orig_00338.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00339/orig_00339.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00344/orig_00344.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00345/orig_00345.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00366/orig_00366.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00373/orig_00373.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00375/orig_00375.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00376/orig_00376.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00393/orig_00393.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00394/orig_00394.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00394/orig_00394.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00395/orig_00395.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00396/orig_00396.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00397/orig_00397.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00397/orig_00397.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00397/orig_00397.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00398/orig_00398.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00398/orig_00398.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00398/orig_00398.gltf#9",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_bush",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00399/orig_00399.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_bush",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00400/orig_00400.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_bush",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00408/orig_00408.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00408/orig_00408.gltf#8",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00409/orig_00409.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00409/orig_00409.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00410/orig_00410.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00410/orig_00410.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00410/orig_00410.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00411/orig_00411.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00558/orig_00558.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00558/orig_00558.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00559/orig_00559.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00562/orig_00562.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00580/orig_00580.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00580/orig_00580.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00581/orig_00581.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00582/orig_00582.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00582/orig_00582.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00584/orig_00584.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00585/orig_00585.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00585/orig_00585.gltf#9",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00586/orig_00586.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00589/orig_00589.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_bush",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00592/orig_00592.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00592/orig_00592.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_C",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00592/orig_00592.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00593/orig_00593.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00596/orig_00596.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00596/orig_00596.gltf#6",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00596/orig_00596.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00598/orig_00598.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00599/orig_00599.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00599/orig_00599.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00600/orig_00600.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00601/orig_00601.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00602/orig_00602.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00603/orig_00603.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00604/orig_00604.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00608/orig_00608.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00616/orig_00616.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00619/orig_00619.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00620/orig_00620.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00623/orig_00623.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00624/orig_00624.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00624/orig_00624.gltf#6",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00625/orig_00625.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00625/orig_00625.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00628/orig_00628.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00629/orig_00629.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00629/orig_00629.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00633/orig_00633.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00634/orig_00634.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00677/orig_00677.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.55,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.3,
+            0.75
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.0002,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_prop_umbrella_blue",
+        "reviewedClass": "umbrella"
+      }
+    },
+    {
+      "name": "orig_00681/orig_00681.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00681/orig_00681.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00681/orig_00681.gltf#6",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00682/orig_00682.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00682/orig_00682.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00683/orig_00683.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00683/orig_00683.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreeLeaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00695/orig_00695.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00696/orig_00696.gltf#0",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00698/orig_00698.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00698/orig_00698.gltf#4",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00708/orig_00708.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Tree_Narrowleaf_Leaf_A",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "orig_00708/orig_00708.gltf#5",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_TreePine_Leaves",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "zz_usd_foliage/zz_usd_foliage.gltf#1",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_bush_2",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "zz_usd_foliage/zz_usd_foliage.gltf#2",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_bush",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "zz_usd_foliage/zz_usd_foliage.gltf#3",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Evergreen",
+        "reviewedClass": "leaf"
+      }
+    },
+    {
+      "name": "zz_usd_foliage/zz_usd_foliage.gltf#7",
+      "extensions": {
+        "KHR_materials_diffuse_transmission": {
+          "diffuseTransmissionFactor": 0.45,
+          "diffuseTransmissionColorFactor": [
+            0.25,
+            0.65,
+            0.12
+          ]
+        },
+        "KHR_materials_volume": {
+          "thicknessFactor": 0.00015,
+          "attenuationColor": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "attenuationDistance": 0.001
+        }
+      },
+      "extras": {
+        "sourceMaterialName": "MI_Foliage_Shrub_Leaves_Pile_A",
+        "reviewedClass": "leaf"
+      }
+    }
+  ]
+}

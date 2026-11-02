@@ -120,3 +120,23 @@ TEST_CASE("glTF texture transform selects UV set and applies scale rotation offs
     REQUIRE(instanced);CHECK(instanced.Value().texcoords==out);
     for(std::size_t i=0;i<uv.size();i+=2){CHECK(std::abs(out[i]-(.25f-3*uv[i+1]))<.00001f);CHECK(std::abs(out[i+1]-(.5f+2*uv[i]))<.00001f);}
 }
+
+TEST_CASE("glTF thin surface uses authored properties not material names", "[importer]") {
+    AssetRegistry registry;
+    auto named=GltfImporter::ImportFile(Fixture("thin-name-opaque.gltf"),registry);
+    REQUIRE(named);CHECK(named.Value().primitives[0].thin_surface.factor==0);
+    AssetRegistry a,b;
+    auto flat=GltfImporter::ImportFile(Fixture("thin-authored.gltf"),a);
+    auto instanced=GltfImporter::ImportInstancedFile(Fixture("thin-authored.gltf"),b);
+    REQUIRE(flat);REQUIRE(instanced);
+    for(const auto* report:{&flat.Value(),&instanced.Value()}){
+        const auto& m=report->primitives[0].thin_surface;
+        CHECK(m.factor==.6f);CHECK(m.color==std::array<float,3>{.1f,.7f,.2f});
+        CHECK(m.thickness==.0002f);CHECK(m.attenuation_distance==.01f);
+        CHECK(m.attenuation_color==std::array<float,3>{.5f,.8f,1});}
+    auto profile=GltfImporter::ReadMaterialOverrides(Fixture("thin-profile.gltf"),Fixture(""));
+    REQUIRE(profile);AssetRegistry c;
+    auto overridden=GltfImporter::ImportFile(Fixture("pbr-channels.gltf"),c,&profile.Value());
+    REQUIRE(overridden);CHECK(overridden.Value().primitives[0].thin_surface.factor==.6f);
+    AssetRegistry d;CHECK_FALSE(GltfImporter::ImportFile(Fixture("thin-invalid.gltf"),d));
+}

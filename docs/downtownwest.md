@@ -180,3 +180,10 @@ to use the scene's saved controls. The ImGui Hardware ray tracing panel reports
 capability, fallback and surface ray GPU cost. The AS build has a separate
 2048 MiB default budget; textures and raster geometry require additional memory.
 See [ray lighting](ray-tracing.md) for limitations and automated rotation tests.
+
+
+## Standalone dtw_water file
+
+The importer accepts shared material UV mappings from alternate TEXCOORD sets and bakes KHR_texture_transform scale, rotation and offset into the preview UV stream (including extension texCoord overrides). Texture slots that require different mappings still fail explicitly because the preview has one UV stream. External images remain required. Reference: https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_texture_transform
+
+Validated assets/dtw_water/Demo_Environment.gltf: 9 draws, 36 textures, rendered overview, no GPU validation errors; all six importer tests pass. Source asset unchanged. Logs/capture: out/captures/dtw-water-overview.log and dtw-water-overview.png. Use ART_VIEWER_CAMERA=0,0.6,1,0,-30 for an overview and ART_SCENE_SETTINGS=0 to bypass a previously saved camera.

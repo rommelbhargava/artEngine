@@ -202,6 +202,7 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
             draw.first_index = static_cast<std::uint32_t>(report.indices.size());
             draw.first_vertex = base_vertex;
             draw.vertex_count = static_cast<std::uint32_t>(positions->count);
+            int uvSet=0;std::array<float,5> uvTransform{0,0,1,1,0};bool mappingSet=false;
             if (const auto* material = primitive.material) {
                 const auto& pbr = material->pbr_metallic_roughness;
                 draw.metallic = pbr.metallic_factor; draw.roughness = pbr.roughness_factor;
@@ -219,14 +220,24 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
                 for (std::size_t slot = 0; slot < 5; ++slot) {
                     const auto& view = *views[slot];
                     if (!view.texture) continue;
-                    // Reject unsupported coordinate/image sources explicitly instead of
-                    // presenting a plausible material with the wrong texture mapping.
-                    if (view.texcoord != 0 || view.has_transform || !view.texture->image || !view.texture->image->uri)
-                        return Result<GltfImportReport>::Failure(ImportError("Preview requires external images with TEXCOORD_0 and no texture transform", path));
+                    if (!view.texture->image || !view.texture->image->uri)
+                        return Result<GltfImportReport>::Failure(ImportError("Preview requires external texture images",path));
+                    const int set=view.has_transform&&view.transform.has_texcoord?view.transform.texcoord:view.texcoord;
+                    std::array<float,5> transform{0,0,1,1,0};
+                    if(view.has_transform)transform={view.transform.offset[0],view.transform.offset[1],view.transform.scale[0],view.transform.scale[1],view.transform.rotation};
+                    if(mappingSet&&(uvSet!=set||uvTransform!=transform))
+                        return Result<GltfImportReport>::Failure(ImportError("Material requires different UV mappings per texture; shared preview UV stream cannot represent them",path));
+                    mappingSet=true;uvSet=set;uvTransform=transform;
                     draw.images[slot] = path.parent_path() / view.texture->image->uri;
                 }
             }
 
+            if(mappingSet){
+                texcoords=nullptr;
+                for(cgltf_size i=0;i<primitive.attributes_count;++i){const auto& a=primitive.attributes[i];
+                    if(a.type==cgltf_attribute_type_texcoord&&a.index==uvSet)texcoords=a.data;}
+                if(!texcoords&&uvSet!=0)return Result<GltfImportReport>::Failure(ImportError("Referenced texture coordinate set is missing",path));
+            }
             for (cgltf_size vertex_index = 0; vertex_index < positions->count; ++vertex_index) {
                 float position[3]{};
                 if (!cgltf_accessor_read_float(positions, vertex_index, position, 3))
@@ -251,6 +262,9 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
                 float uv[2]{};
                 if (texcoords && !cgltf_accessor_read_float(texcoords, vertex_index, uv, 2))
                     return Result<GltfImportReport>::Failure(ImportError("Unable to read glTF TEXCOORD_0", path));
+                const float u=uv[0]*uvTransform[2],v=uv[1]*uvTransform[3];
+                const float c=std::cos(uvTransform[4]),sn=std::sin(uvTransform[4]);
+                uv[0]=uvTransform[0]+c*u-sn*v;uv[1]=uvTransform[1]+sn*u+c*v;
                 report.texcoords.insert(report.texcoords.end(), uv, uv + 2);
                 if(!retainInstances)transformNormal(normal);
                 report.normals.insert(report.normals.end(), std::begin(normal), std::end(normal));
@@ -260,7 +274,13 @@ static Result<GltfImportReport> ImportDocument(const std::filesystem::path& path
                     report.indices.push_back(base_vertex + static_cast<std::uint32_t>(
                         cgltf_accessor_read_index(primitive.indices, index_value)));
             } else {
-                for (cgltf_size vertex_index = 0; vertex_index < positions->count; ++vertex_index)
+                if(mappingSet){
+                texcoords=nullptr;
+                for(cgltf_size i=0;i<primitive.attributes_count;++i){const auto& a=primitive.attributes[i];
+                    if(a.type==cgltf_attribute_type_texcoord&&a.index==uvSet)texcoords=a.data;}
+                if(!texcoords&&uvSet!=0)return Result<GltfImportReport>::Failure(ImportError("Referenced texture coordinate set is missing",path));
+            }
+            for (cgltf_size vertex_index = 0; vertex_index < positions->count; ++vertex_index)
                     report.indices.push_back(base_vertex + static_cast<std::uint32_t>(vertex_index));
             }
             if (primitive.material) {

@@ -107,3 +107,16 @@ TEST_CASE("glTF unlit and emissive strength are preserved", "[importer]") {
     CHECK(result.Value().primitives[0].unlit);
     CHECK(result.Value().primitives[0].emissive==std::array<float,3>{0.2f,0.4f,0.6f});
 }
+
+TEST_CASE("glTF texture transform selects UV set and applies scale rotation offset", "[importer]") {
+    AssetRegistry a,b;
+    auto base=GltfImporter::ImportFile(Fixture("pbr-channels.gltf"),a);
+    auto transformed=GltfImporter::ImportFile(Fixture("transformed-uv.gltf"),b);
+    REQUIRE(base);REQUIRE(transformed);
+    const auto& uv=base.Value().texcoords;const auto& out=transformed.Value().texcoords;
+    REQUIRE(out.size()==uv.size());
+    AssetRegistry instancedRegistry;
+    auto instanced=GltfImporter::ImportInstancedFile(Fixture("transformed-uv.gltf"),instancedRegistry);
+    REQUIRE(instanced);CHECK(instanced.Value().texcoords==out);
+    for(std::size_t i=0;i<uv.size();i+=2){CHECK(std::abs(out[i]-(.25f-3*uv[i+1]))<.00001f);CHECK(std::abs(out[i+1]-(.5f+2*uv[i]))<.00001f);}
+}

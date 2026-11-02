@@ -19,9 +19,11 @@ class GpuVisibility {
     std::array<std::uint64_t,2> candidates_{};
     std::uint64_t totalCandidates_=0,totalKept_=0,samples_=0;
     double milliseconds_=0;
+    float lastMilliseconds_=0;
     std::array<std::uint64_t,2> revisions_{};
     unsigned count_=0,width_=0,height_=0;
 public:
+    float LastMilliseconds()const{return lastMilliseconds_;}
     void Report()const {std::cout<<"GPU occlusion: samples="<<samples_<<", kept="<<totalKept_<<"/"<<totalCandidates_
         <<", average="<<(samples_?milliseconds_/double(samples_):0)<<"ms\n";}
     template<class Reader> bool Initialize(qhwi::Device* device,unsigned count,unsigned instances,Reader read) {
@@ -68,7 +70,7 @@ public:
             if(device_->getTimerQueryTimeInSec(queries_[slot].Get(),queue,false,seconds)){
                 const auto* p=static_cast<const unsigned*>(readbacks_[slot]->map(0,std::size_t(count_)*20));if(!p)return false;
                 for(unsigned i=0;i<count_;++i)totalKept_+=p[i*5+1];readbacks_[slot]->unmap();
-                totalCandidates_+=candidates_[slot];milliseconds_+=seconds*1000;++samples_;}
+                totalCandidates_+=candidates_[slot];lastMilliseconds_=seconds*1000;milliseconds_+=seconds*1000;++samples_;}
             submitted_[slot]=false;}
         candidates_[slot]=0;for(const auto& d:draws)candidates_[slot]+=d[3];
         if(revisions_[slot]!=revision){auto* p=static_cast<float*>(bounds_[slot]->map(0,bounds.size()*32));if(!p)return false;

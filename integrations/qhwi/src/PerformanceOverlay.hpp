@@ -8,7 +8,7 @@
 #include <vector>
 namespace art::qhwi_adapter {
 struct ViewerMetrics {
-    float cluster_ms=0,scene_ms=0,shadow_ms=0,cull_ms=0,depth_ms=0,ao_ms=0,composition_ms=0;
+    float visibility_ms=0,cluster_ms=0,scene_ms=0,shadow_ms=0,cull_ms=0,depth_ms=0,ao_ms=0,composition_ms=0;
     float frame_ms=0, record_ms=0, fence_ms=0, present_ms=0, gpu_ms=0;
     bool gpu_ready=false,vsync=false;
     unsigned width=0,height=0;

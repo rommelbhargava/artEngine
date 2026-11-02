@@ -848,7 +848,7 @@ bool RunGeometry(std::span<const float> positions,
     }
     metrics.geometry_bytes=positions.size_bytes()+lodIndices.size()*sizeof(unsigned)+(pbr?instanceData.size_bytes():0);metrics.texture_bytes=materialTextureBytes;
 #else
-    struct { std::size_t visible_instances=0,visible_batches=0,submitted_triangles=0;float cluster_ms=0,scene_ms=0,cull_ms=0,shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
+    struct { std::size_t visible_instances=0,visible_batches=0,submitted_triangles=0;float visibility_ms=0,cluster_ms=0,scene_ms=0,cull_ms=0,shadow_ms=0,frame_ms=0,record_ms=0,fence_ms=0,present_ms=0,gpu_ms=0;bool gpu_ready=false;unsigned width=0,height=0; } metrics;
 #endif
     std::uint64_t atlasSkippedFrames=0,atlasRequiredFrames=0;
     std::array<double,8> cpuTaskMs{};
@@ -1156,6 +1156,7 @@ bool RunGeometry(std::span<const float> positions,
                 for(unsigned i=0;i<4;++i){taskGpuSum[4+i]+=other[i];++taskGpuCount[4+i];}
             }
 #ifdef ART_VIEWER_UI
+            metrics.visibility_ms=occlusionEnabled?gpuVisibility.LastMilliseconds():0;
             metrics.depth_ms=taskGpuLast[1];metrics.ao_ms=taskGpuLast[2];metrics.composition_ms=taskGpuLast[3];
 #endif
             // Retire completed queue references every frame. Reuse this slot's

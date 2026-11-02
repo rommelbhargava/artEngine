@@ -86,6 +86,44 @@ bool PerformanceOverlay::Initialize(qhwi::Device* device,qhwi::CommandQueue* que
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
     return bool(vertex_shader_&&pixel_shader_&&pipeline_);
 }
+namespace {
+void DrawGpuTaskBar(const ViewerMetrics& m,float rayMs,float dpi) {
+    if(!m.gpu_ready||m.gpu_ms<=0){ImGui::TextDisabled("GPU task breakdown: waiting for timestamps");return;}
+    struct Task {const char* name;float ms;ImU32 color;};
+    Task tasks[]{
+        {"Depth",m.depth_ms,IM_COL32(65,145,235,255)},
+        {"AO",m.ao_ms,IM_COL32(170,110,230,255)},
+        {"Clusters",m.cluster_ms,IM_COL32(65,200,180,255)},
+        {"Sun shadows",m.shadow_ms,IM_COL32(235,175,65,255)},
+        {"Rays",rayMs,IM_COL32(235,100,115,255)},
+        {"Occlusion",m.visibility_ms,IM_COL32(100,190,85,255)},
+        {"PBR",std::max(0.f,m.scene_ms-m.composition_ms),IM_COL32(70,195,230,255)},
+        {"Fog / sky / UI",m.composition_ms,IM_COL32(220,140,85,255)},
+        {"Other",0,IM_COL32(105,115,130,255)}};
+    float sum=0;for(auto& t:tasks){if(!std::isfinite(t.ms)||t.ms<0)t.ms=0;sum+=t.ms;}
+    tasks[8].ms=std::max(0.f,m.gpu_ms-sum);
+    const float total=std::max(sum,m.gpu_ms);
+    ImGui::Text("GPU tasks  %.2f ms",m.gpu_ms);
+    const ImVec2 start=ImGui::GetCursorScreenPos();
+    const float width=ImGui::GetContentRegionAvail().x,height=22*dpi;
+    ImGui::InvisibleButton("GpuTaskBar",ImVec2(width,height));
+    auto* draw=ImGui::GetWindowDrawList();float x=start.x;
+    draw->AddRectFilled(start,ImVec2(start.x+width,start.y+height),IM_COL32(45,50,58,255));
+    for(const auto& t:tasks){const float end=x+width*t.ms/total;
+        if(end>x){draw->AddRectFilled(ImVec2(x,start.y),ImVec2(end,start.y+height),t.color);
+            const auto size=ImGui::CalcTextSize(t.name);
+            if(end-x>size.x+8*dpi)draw->AddText(ImVec2(x+4*dpi,start.y+(height-size.y)*.5f),IM_COL32(15,20,25,255),t.name);
+        }
+        x=end;}
+    if(ImGui::IsItemHovered()){
+        ImGui::BeginTooltip();
+        for(const auto& t:tasks){ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(t.color),"%s",t.name);ImGui::SameLine(150*dpi);ImGui::Text("%.3f ms  %.1f%%",t.ms,100.f*t.ms/total);}
+        ImGui::TextUnformatted("GPU time only; CPU and GPU overlap. Samples are delayed.");
+        ImGui::EndTooltip();
+    }
+}
+}
+
 void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,LightingControls& lighting,bool& frustumCulling,SceneEditingState& editing,const std::array<float,16>& camera,SceneSettingsStatus& settings) {
     auto& io=ImGui::GetIO();
     if(mouseLook)io.ConfigFlags|=ImGuiConfigFlags_NoMouseCursorChange;
@@ -103,6 +141,7 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
             ImGui::TextColored(ImVec4(.3f,.85f,.8f,1),"SCENE STUDIO");
             ImGui::Text("%.0f FPS   |   %.1f ms/frame",io.Framerate,1000.f/std::max(1.f,io.Framerate));
             ImGui::SameLine();ImGui::TextDisabled("%u x %u",m.width,m.height);
+            DrawGpuTaskBar(m,lighting.ray.lighting_ms,dpi_);
             ImGui::Separator();
             if(ImGui::BeginTabBar("Workspaces",ImGuiTabBarFlags_FittingPolicyScroll)) {
                 if(ImGui::BeginTabItem("Scene")) {

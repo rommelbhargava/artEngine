@@ -6,9 +6,9 @@ Baseline date: 2026-10-13. This file is an issue register for import/refinement,
 
 Backlog → Ready → In Progress → Review → Done; Blocked records a concrete blocker. P0 gates foundational correctness or the MVP; P1 is required milestone work or useful capability; P2 is optional scope. Done documentation tickets mean delivered text only. Dependencies below are finish-to-start unless an owner explicitly records safe overlap. M6–M8 extend the engine after MVP; their sequence is roadmap ordering, and independent work can overlap when issue dependencies permit.
 
-## RT visible-surface matching - validation in progress
+## RT visible-surface matching - complete
 
-The primary RT query now matches the raster depth rather than accepting the nearest unrelated backface; depth misses keep a raster-position sun visibility and environment-reflection fallback. The invisible-backface GPU regression now matches exactly; thin and ray suites pass. Full Downtown views and rotation are running. See docs/primary-ray-visibility.md.
+The primary RT query now matches the raster depth rather than accepting the nearest unrelated backface; depth misses keep a raster-position sun visibility and environment-reflection fallback. The invisible-backface GPU regression now matches exactly; thin and 22-case ray suites pass. Downtown RT umbrella/leaf on-off captures and a full rotation pass; explicit -RayTracing overrides saved disabled flags without rewriting the settings file. See docs/primary-ray-visibility.md.
 
 ## Authored thin-surface materials - complete
 

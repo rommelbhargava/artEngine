@@ -44,7 +44,12 @@ void computeMain(uint3 id:SV_DispatchThreadID) {
     float3 direction=normalize(right.xyz*(xy.x*.75*cameraPositionAspect.w)-up.xyz*(xy.y*.75)+forward.xyz);
     float target=rasterDepth/max(dot(direction,forward.xyz),.01);
     float tolerance=max(8*viewport.z,target*.001);
-    RayHit hit=TraceRasterSurface(cameraPositionAspect.xyz,direction,target,tolerance,right.w,uint(modes.w));
+    // Most primary rays already agree with raster depth. Keep the hardware's
+    // ordinary closest-hit path and scan the small depth window only when needed.
+    RayHit hit=TraceScene(cameraPositionAspect.xyz,direction,right.w,20/max(dot(direction,forward.xyz),.01),uint(modes.w),false);
+    float directTolerance=max(2e-8,target*.000002);
+    if(!hit.found||abs(hit.t-target)>directTolerance)
+        hit=TraceRasterSurface(cameraPositionAspect.xyz,direction,target,tolerance,right.w,uint(modes.w));
     if(!hit.found){
         // LOD or numerical mismatch: retain environment reflections and evaluate
         // sun visibility at the actual raster position, not an unrelated hit.

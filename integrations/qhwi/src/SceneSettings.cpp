@@ -169,6 +169,10 @@ void SceneSettingsSession::Tick(const LightingControls& controls,bool culling,co
         }
     } catch(const std::exception& e){status_.failed=true;status_.message=e.what();}
 }
+void SceneSettingsSession::AdoptRuntimeOverrides(const LightingControls& controls,bool culling,const FlyCamera& camera) {
+    if(!status_.enabled||status_.blocked)return;
+    hash_=Fingerprint(controls,culling,camera);snapshot_=controls;culling_=culling;camera_=camera;
+}
 bool SceneSettingsSession::Flush(){if(!status_.enabled||!status_.dirty)return true;return !status_.blocked&&Save();}
 bool SceneSettingsSession::Save() {
     if(status_.blocked)return false;

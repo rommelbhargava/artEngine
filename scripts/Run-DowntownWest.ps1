@@ -31,6 +31,7 @@ $settings = @{
     ART_LOCAL_LIGHTS = $(if ($NoLocalLights) {'0'} else {'1'})
     ART_FRUSTUM_CULLING = $(if ($NoCulling) {'0'} else {'1'})
     ART_SHADOWS = $(if ($NoShadows) {'0'} else {'1'})
+    ART_FORCE_RT_FEATURES = $(if ($RayTracing) {'1'} else {$null})
     ART_RT_SHADOWS = $(if ($RayTracing) {'1'} else {$env:ART_RT_SHADOWS})
     ART_RT_REFLECTIONS = $(if ($RayTracing) {'1'} else {$env:ART_RT_REFLECTIONS})
     ART_RT_VOLUME_SHADOWS = $(if ($RayTracing) {'1'} else {$env:ART_RT_VOLUME_SHADOWS})

@@ -19,6 +19,7 @@ public:
     void Open(const std::filesystem::path& scene,const std::filesystem::path& overrideFile,
         LightingControls& lighting,bool& culling,FlyCamera& camera);
     void Tick(const LightingControls& lighting,bool culling,const FlyCamera& camera,std::uint64_t nowMs);
+    void AdoptRuntimeOverrides(const LightingControls& lighting,bool culling,const FlyCamera& camera);
     bool Flush();
     bool Loaded()const noexcept{return loaded_;}
     SceneSettingsStatus& Status()noexcept{return status_;}

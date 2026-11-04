@@ -1002,6 +1002,10 @@ bool RunGeometry(std::span<const float> positions,
             lighting.clustered=lighting.cluster_available&&lighting.clustered;lighting.ibl=hasEnvironment&&lighting.ibl;
         }
     }
+    if(pbr&&EnvironmentEnabled("ART_FORCE_RT_FEATURES")){
+        lighting.ray.shadows=true;lighting.ray.reflections=true;lighting.ray.volume_shadows=true;
+        sceneSettings.AdoptRuntimeOverrides(lighting,frustumCulling,camera);
+    }
     std::vector<std::uint32_t> visibleIds;visibleIds.reserve(maximumVisibleIds);
     std::vector<VisibilityRange> visibleRanges;
     std::uint32_t selectedInstance=std::numeric_limits<std::uint32_t>::max();

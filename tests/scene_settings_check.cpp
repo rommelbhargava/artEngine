@@ -63,6 +63,16 @@ int main() {
         restored.fog.count=0;session.Tick(restored,restoredCulling,restoredCamera,3100);check(session.Flush());
         check(read(file)["fog"]["boxes"].empty());
     }
+    {
+        const auto overrideFile=root/"runtime-override.json";
+        auto stored=saved;stored["ray_tracing"]["reflections"]=false;write(overrideFile,stored);
+        LightingControls loaded;bool visible=true;FlyCamera pose;SceneSettingsSession session;
+        session.Open(scene,overrideFile,loaded,visible,pose);check(session.Loaded()&&!loaded.ray.reflections);
+        loaded.ray.reflections=true;session.AdoptRuntimeOverrides(loaded,visible,pose);
+        session.Tick(loaded,visible,pose,5000);check(!session.Status().dirty&&read(overrideFile)==stored);
+        loaded.intensity=4;session.Tick(loaded,visible,pose,6000);check(session.Flush());
+        check(read(overrideFile)["ray_tracing"]["reflections"]==true);
+    }
     const auto other=root/"other";fs::create_directory(other);
     {
         LightingControls restored;bool visible=true;FlyCamera pose;

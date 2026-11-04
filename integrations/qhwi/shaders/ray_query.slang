@@ -50,6 +50,23 @@ RayHit TraceScene(float3 origin,float3 direction,float tmin,float tmax,uint stri
     if(hit.found){hit.t=query.CommittedRayT();hit.instance=query.CommittedInstanceID();hit.triangle=query.CommittedPrimitiveIndex();hit.bary=query.CommittedTriangleBarycentrics();}
     return hit;
 }
+// Select the alpha-tested hit closest to the raster depth, not merely the
+// nearest ray hit. Back-facing triangles can exist in front of a raster surface.
+RayHit TraceRasterSurface(float3 origin,float3 direction,float target,float tolerance,float nearPlane,uint stride) {
+    RayDesc ray;ray.Origin=origin;ray.Direction=direction;
+    ray.TMin=max(nearPlane,target-tolerance);ray.TMax=target+tolerance;
+    RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES|RAY_FLAG_FORCE_NON_OPAQUE> q;
+    q.TraceRayInline(rayScene,0,255,ray);
+    RayHit hit;hit.found=false;hit.t=0;hit.instance=0;hit.triangle=0;hit.bary=0;
+    float best=tolerance;
+    while(q.Proceed())if(q.CandidateType()==CANDIDATE_NON_OPAQUE_TRIANGLE){
+        float t=q.CandidateTriangleRayT(),error=abs(t-target);
+        if(error<=best&&RayAccept(q.CandidateInstanceID(),q.CandidatePrimitiveIndex(),q.CandidateTriangleBarycentrics(),stride)){
+            best=error;hit.found=true;hit.t=t;hit.instance=q.CandidateInstanceID();
+            hit.triangle=q.CandidatePrimitiveIndex();hit.bary=q.CandidateTriangleBarycentrics();}
+    }
+    return hit;
+}
 float RayVisibility(float3 world,float3 light,float bias,float distance,uint stride) {
     return TraceScene(world,light,bias,distance,stride,true).found?0:1;
 }
@@ -106,7 +123,7 @@ float ThinSunVisibility(float3 world,float3 light,float bias,float distance,uint
         float metal=m.factors.x*RayTexture(m.maps.y,uv,0).b;
         float transmitted=ThinFactor(RaySampleThin(m,uv,0),metal);
         // Only suppress a near-origin hit, not every leaf in the source instance.
-        if(id==sourceInstance&&q.CandidateTriangleRayT()<2*bias&&transmitted>0)continue;
+        if((id==sourceInstance||sourceInstance==0xffffffffu)&&q.CandidateTriangleRayT()<2*bias&&transmitted>0)continue;
         visibility*=transmitted;
         if(visibility<.001){visibility=0;break;}
     }

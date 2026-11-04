@@ -32,11 +32,11 @@ float3 EnvironmentSample(Texture2D<float4> map,float3 d,float lod) {
 }
 // Few-sample one-bounce RT is a glossy reflection path, not a replacement
 // for broad rough-surface environment specular. Fade both terms with one weight.
-float RayReflectionWeight(float roughness) {
-    return raySettings.y>.5&&materialEmissiveAndMode.w<1.5
+float RayReflectionWeight(float roughness,float rayValid) {
+    return rayValid>0&&raySettings.y>.5&&materialEmissiveAndMode.w<1.5
         ? (1-smoothstep(.35,.8,roughness))*saturate(raySettings.z):0;
 }
-float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughness,float ao,ThinMaterial thin) {
+float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughness,float ao,ThinMaterial thin,float rayValid) {
     const float nv=max(saturate(dot(n,v)),1e-4);
     const float3 f0=lerp(float3(.04),base,metallic);
     // Roughness-aware grazing Fresnel reserves energy for diffuse.
@@ -49,7 +49,7 @@ float3 EnvironmentBrdf(float3 n,float3 v,float3 base,float metallic,float roughn
     const float2 halfTexel=0.5/float2(bw,bh);
     const float2 uv=clamp(float2(nv,roughness),halfTexel,1-halfTexel);
     const float2 ab=environmentBrdf.SampleLevel(materialSampler,uv,0).rg;
-    return (diffuse+((1-RayReflectionWeight(roughness))*prefiltered*(f0*ab.x+ab.y)))*ao*environmentSettings.x;
+    return (diffuse+((1-RayReflectionWeight(roughness,rayValid))*prefiltered*(f0*ab.x+ab.y)))*ao*environmentSettings.x;
 }
 float3 DirectBrdf(float3 n,float3 v,float3 l,float3 base,float metallic,float roughness,ThinMaterial thin) {
     const float3 sum=v+l;
@@ -115,7 +115,8 @@ float ShadowVisibility(float3 viewPosition,float nl) {
     if(raySettings.x>.5&&materialEmissiveAndMode.w<1.5) {
         float2 xy=float2(viewPosition.x/(.75*cameraPositionAndAspect.w*viewPosition.z),-viewPosition.y/(.75*viewPosition.z))*.5+.5;
         int2 pixel=clamp(int2(xy*clusterViewport.xy),int2(0),int2(clusterViewport.xy)-1);
-        return floor(rayLightingResult.Load(int3(pixel,0)).a/1024);
+        float packed=rayLightingResult.Load(int3(pixel,0)).a;
+        return floor((packed<0?-packed-1:packed)/1024);
     }
     const float3 world=ToWorld(viewPosition)+cameraPositionAndAspect.xyz;
     if(cascadeSettings.x<.5)return CascadeSample(0,world,nl);
@@ -146,6 +147,8 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     ThinMaterial thin=thinMaterials[0];
     if(thin.transmission.w>0){thin.transmission.rgb*=thinColorMap.Sample(materialSampler,input.uv).rgb;
         thin.transmission.w*=thinFactorMap.Sample(materialSampler,input.uv).a;}
+    float4 rayPixel=rayLightingResult.Load(int3(int2(input.position.xy),0));
+    float rayValid=rayPixel.a<0?0:1;
     float4 mr = metalRoughMap.Sample(materialSampler,input.uv);
     float metallic = saturate(materialFactors.x * mr.b);
     float roughness = clamp(materialFactors.y * mr.g,0.045,1.0);
@@ -170,7 +173,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
     ao*=screenAo;
     // Material AO affects indirect light only; no screen-space/GI occlusion yet.
     float3 radiance=DirectBrdf(n,v,l,base.rgb,metallic,roughness,thin)*sunDirectionAndIntensity.w*ShadowVisibility(input.viewPosition,nl)
-        +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao,thin)
+        +(environmentSettings.x>0 ? EnvironmentBrdf(n,v,base.rgb,metallic,roughness,ao,thin,rayValid)
             : (base.rgb*(1-thin.transmission.w)+ThinColor(thin)*thin.transmission.w)*(1.0-metallic)*shadowSettings.z*ao);
     // Direct diffuse backlighting for explicitly tagged thin fabric/leaves.
     // This term is shadowed separately from opaque surface reflection.
@@ -178,7 +181,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
         float back=saturate(-dot(n,l));
         float transmissionVisibility=0;
         if(shadowSettings.x<.5)transmissionVisibility=1;
-        else if(raySettings.x>.5&&materialEmissiveAndMode.w<1.5){float packed=rayLightingResult.Load(int3(int2(input.position.xy),0)).a;transmissionVisibility=fmod(packed,1024)/1023;}
+        else if(raySettings.x>.5&&materialEmissiveAndMode.w<1.5){float packed=rayPixel.a;packed=packed<0?-packed-1:packed;transmissionVisibility=fmod(packed,1024)/1023;}
         else transmissionVisibility=ShadowVisibility(input.viewPosition+l*shadowSettings.y*4,back);
         radiance+=ThinDiffuse(n,v,l,thin,metallic)*sunDirectionAndIntensity.w*transmissionVisibility;
     }
@@ -217,7 +220,7 @@ float4 fragmentMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Ta
             +ThinDiffuse(n,v,direction,thin,metallic))*light.colorIntensity.rgb*
             (light.colorIntensity.w*attenuation*localSettings.w);
     }
-    if(raySettings.y>.5&&materialEmissiveAndMode.w<1.5)radiance+=rayLightingResult.Load(int3(int2(input.position.xy),0)).rgb*ao*RayReflectionWeight(roughness)*max(1.f,raySettings.z);
+    if(raySettings.y>.5&&materialEmissiveAndMode.w<1.5)radiance+=rayPixel.rgb*ao*RayReflectionWeight(roughness,rayValid)*max(1.f,raySettings.z);
     radiance+=emissiveMap.Sample(materialSampler,input.uv).rgb*materialEmissiveAndMode.xyz;
     if(input.selected!=0) {
         const float rim=pow(1-saturate(dot(n,v)),3);

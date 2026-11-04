@@ -38,11 +38,22 @@ float3 ShadeReflection(RayHit hit,float3 origin,float3 direction,float roughness
 void computeMain(uint3 id:SV_DispatchThreadID) {
     if(any(id.xy>=uint2(viewport.xy)))return;
     rayLighting[id.xy]=float4(0,0,0,1024);
-    if(rayDepth.Load(int3(id.xy,0))>=19.999)return;
+    float rasterDepth=rayDepth.Load(int3(id.xy,0));
+    if(rasterDepth>=19.999)return;
     float2 xy=(float2(id.xy)+.5)/viewport.xy*2-1;
     float3 direction=normalize(right.xyz*(xy.x*.75*cameraPositionAspect.w)-up.xyz*(xy.y*.75)+forward.xyz);
-    RayHit hit=TraceScene(cameraPositionAspect.xyz,direction,right.w,20/max(dot(direction,forward.xyz),.01),uint(modes.w),false);
-    if(!hit.found)return;
+    float target=rasterDepth/max(dot(direction,forward.xyz),.01);
+    float tolerance=max(8*viewport.z,target*.001);
+    RayHit hit=TraceRasterSurface(cameraPositionAspect.xyz,direction,target,tolerance,right.w,uint(modes.w));
+    if(!hit.found){
+        // LOD or numerical mismatch: retain environment reflections and evaluate
+        // sun visibility at the actual raster position, not an unrelated hit.
+        float3 position=cameraPositionAspect.xyz+direction*target+sun.xyz*(2*viewport.z);
+        float visibility=options.x>.5&&modes.x>.5?RayVisibility(position,sun.xyz,viewport.z,viewport.w,uint(modes.w)):1;
+        float transmitted=options.x>.5&&modes.x>.5?ThinSunVisibility(position,sun.xyz,viewport.z,viewport.w,uint(modes.w),0xffffffffu):1;
+        rayLighting[id.xy]=float4(0,0,0,-(visibility*1024+round(saturate(transmitted)*1023)+1));
+        return;
+    }
     RaySurface surface=RayEvaluate(hit,direction,uint(modes.w),0);
     float3 position=cameraPositionAspect.xyz+direction*hit.t;
     float visibility=modes.x>.5?RayVisibility(position+surface.geometric*viewport.z,sun.xyz,viewport.z,viewport.w,uint(modes.w)):1;

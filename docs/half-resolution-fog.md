@@ -1,0 +1,9 @@
+# Half-resolution ray-traced fog
+
+When ray-traced volume shadows and an enabled fog volume are active, the viewer renders the combined fog and sky composition at half width and half height into an RGBA16F target. It then reconstructs the result at display resolution using spatial weights and the scene's linear depth, before blending it over the scene. This reduces the number of expensive volume shadow rays while preserving the configured ray stride and surface ray-traced shadows and reflections. The target and its descriptor are recreated after a window resize.
+
+The sky currently shares the composition pass and is reconstructed along with fog. Thin silhouettes and fine shadow details can differ from full resolution; depth weighting reduces but does not eliminate leakage at depth discontinuities. Fog debug views and the non-ray-traced fog path remain full resolution. Set `ART_FOG_HALF_RES=0` before launch to use the full-resolution ray-traced path for comparison.
+
+Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Test-HalfResolutionFog.ps1` to compare a 641x361 ray-traced foliage/fog fixture against full resolution with D3D12 validation. `scripts/Test-RayTracing.ps1` exercises ray tracing, fog and existing fallbacks.
+
+A 60-frame rotating Downtown West comparison on a Radeon PRO W7800 at 1920x1080, with both surface ray effects and ray-traced volume shadows active, one reflection sample and volume stride 4, measured full-resolution fog/sky at 61.86 ms and 10.25 FPS; half-resolution fog/sky at 21.30 ms and 17.46 FPS. These are single-run measurements from one camera path and should not be treated as universal performance guarantees. The final-frame RGB mean absolute difference was approximately 1.0, 1.2 and 1.4 of 255; localized edge differences were larger. A separate 1280x720 D3D12-validation run completed a full camera rotation without reported validation errors, and the resize self-test passed.

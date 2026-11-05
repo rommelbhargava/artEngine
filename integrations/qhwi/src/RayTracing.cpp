@@ -170,7 +170,12 @@ bool RayTracingScene::InitializeLighting(qhwi::Sampler* sampler,std::array<qhwi:
         .setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList).setRasterizerState({.cullMode=qhwi::CullMode::eNone})
         .setBlendState(blend).setDepthStencilState({.enableDepthTest=false,.enableDepthWrite=false})
         .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
-    if(!lightingPipeline_||!fogPipeline_){error_="Ray pipeline creation failed";return false;}
+    qhwi::BlendState noBlend;noBlend.colorAttachmentBlendStates.push_back({.enableBlend=false});
+    fogHalfPipeline_=device_->createGraphicsPipeline(qhwi::GraphicsPipelineDesc().setLayout(fogLayout_.Get()).setVertexShader(vertex.Get()).setPixelShader(pixel.Get())
+        .setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList).setRasterizerState({.cullMode=qhwi::CullMode::eNone})
+        .setBlendState(noBlend).setDepthStencilState({.enableDepthTest=false,.enableDepthWrite=false})
+        .setColorAttachmentFormats({qhwi::Format::eRgba16Float}));
+    if(!lightingPipeline_||!fogPipeline_||!fogHalfPipeline_){error_="Ray pipeline creation failed";return false;}
     for(auto& buffer:lightingConstants_) {
         buffer=device_->createBuffer(qhwi::BufferDesc().setSize(256).setHeapType(qhwi::HeapType::eUpload)
             .setUsage(qhwi::BufferUsage_ConstantBuffer).setAutomaticBarriers(true));if(!buffer)return false;
@@ -199,7 +204,7 @@ bool RayTracingScene::RecordLighting(qhwi::CommandList* commands,unsigned slot,c
     commands->dispatch((width+7)/8,(height+7)/8,1,8,8,1);commands->endComputePass();
     commands->setState(output_,qhwi::TextureState_PixelShader_Sample);return true;
 }
-void RayTracingScene::BindFog(qhwi::CommandList* commands,unsigned slot) {
-    commands->bindGraphicsPipeline(fogPipeline_.Get());commands->bindGraphicsDescriptorSet(fogSets_[slot].Get());
+void RayTracingScene::BindFog(qhwi::CommandList* commands,unsigned slot,bool halfResolution) {
+    commands->bindGraphicsPipeline(halfResolution?fogHalfPipeline_.Get():fogPipeline_.Get());commands->bindGraphicsDescriptorSet(fogSets_[slot].Get());
 }
 }

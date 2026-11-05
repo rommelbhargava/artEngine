@@ -21,7 +21,7 @@ public:
         std::array<qhwi::Buffer*,2> fogConstants,qhwi::Texture* depth,qhwi::Texture* output,qhwi::Texture* shadow);
     bool SetTargets(qhwi::Texture* depth,qhwi::Texture* output,qhwi::Texture* shadow);
     bool RecordLighting(qhwi::CommandList* commands,unsigned slot,const std::array<float,64>& data,unsigned width,unsigned height);
-    void BindFog(qhwi::CommandList* commands,unsigned slot);
+    void BindFog(qhwi::CommandList* commands,unsigned slot,bool halfResolution=false);
     qhwi::PipelineLayout* FogLayout()const{return fogLayout_.Get();}
     static void Layout(qhwi::DescriptorSetLayoutDesc& desc,qhwi::ShaderStageMask stages);
     void Bind(qhwi::DescriptorSetDesc& desc)const;
@@ -45,7 +45,7 @@ private:
     qre::RefCountPtr<qhwi::DescriptorSetLayout> lightingBindings_,fogBindings_;
     qre::RefCountPtr<qhwi::PipelineLayout> lightingLayout_,fogLayout_;
     qre::RefCountPtr<qhwi::ComputePipeline> lightingPipeline_;
-    qre::RefCountPtr<qhwi::GraphicsPipeline> fogPipeline_;
+    qre::RefCountPtr<qhwi::GraphicsPipeline> fogPipeline_,fogHalfPipeline_;
     qhwi::Texture* depth_=nullptr;qhwi::Texture* output_=nullptr;
 };
 }

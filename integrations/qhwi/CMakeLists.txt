@@ -278,3 +278,20 @@ endif()
 
 # Shared material ABI must invalidate every consuming shader.
 set_property(SOURCE shaders/pbr.slang shaders/ray_lighting.slang shaders/fog.slang APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/thin_material.slang")
+
+foreach(stage IN ITEMS vs ps)
+    if(stage STREQUAL "vs")
+        set(entry vertexMain)
+        set(shader_stage vertex)
+    else()
+        set(entry fragmentMain)
+        set(shader_stage pixel)
+    endif()
+    add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/fog_reconstruct_${stage}.dxil"
+        COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fog_reconstruct.slang"
+            -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
+            -o "${ART_QHWI_SHADER_DIR}/fog_reconstruct_${stage}.dxil"
+        DEPENDS shaders/fog_reconstruct.slang)
+endforeach()
+add_custom_target(art_qhwi_fog_reconstruct_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/fog_reconstruct_vs.dxil" "${ART_QHWI_SHADER_DIR}/fog_reconstruct_ps.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_fog_reconstruct_shaders)

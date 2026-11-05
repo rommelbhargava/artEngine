@@ -94,10 +94,12 @@ float2 Interval(float3 origin,float3 ray,float3 center,float3 halfSize,float end
 }
 [shader("pixel")]
 float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
-    float2 ndc=pixel.xy/viewport.xy*2-1;
+    float2 renderSize=viewport.w>.5?ceil(viewport.xy*.5):viewport.xy;
+    float2 uv=pixel.xy/renderSize;
+    float2 ndc=uv*2-1;
     float3 viewRay=normalize(float3(ndc.x*.75*cameraPositionAndAspect.w,-ndc.y*.75,1));
     float3 ray=cameraRight.xyz*viewRay.x+cameraUp.xyz*viewRay.y+cameraForward.xyz*viewRay.z;
-    float sceneZ=sceneDepth.Load(int3(int2(pixel.xy),0));
+    float sceneZ=sceneDepth.Load(int3(clamp(int2(uv*viewport.xy),int2(0),int2(viewport.xy)-1),0));
     float end=sceneZ/viewRay.z;
     uint debug=uint(clamp(fogExtra.z,0,2));
     float4 sky=debug==0?SkyLayer(ray,end,sceneZ>=19.999):float4(0);

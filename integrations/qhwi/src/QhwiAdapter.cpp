@@ -631,6 +631,40 @@ bool RunGeometry(std::span<const float> positions,
             .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
         if(!fogPipeline||!rebuildFogSet())return false;
     }
+    const bool halfFogEnabled=setting("ART_FOG_HALF_RES",1,0,1)>0;
+    if(pbr)std::cout<<"Ray-traced fog resolution: "<<(halfFogEnabled?"half (depth-aware reconstruction)":"full")<<"\n";
+    const auto createHalfFog=[&](UINT width,UINT height) {return device->createTexture(qhwi::TextureDesc().setName("half_resolution_fog")
+        .setWidth((width+1)/2).setHeight((height+1)/2).setFormat(qhwi::Format::eRgba16Float)
+        .setUsage(qhwi::TextureUsage_ColorAttachment|qhwi::TextureUsage_Sampled).setAutomaticBarriers(true));};
+    auto halfFog=pbr?createHalfFog(initialWidth,initialHeight):qre::RefCountPtr<qhwi::Texture>{};
+    qre::RefCountPtr<qhwi::DescriptorSetLayout> fogReconstructBindings;
+    qre::RefCountPtr<qhwi::PipelineLayout> fogReconstructLayout;
+    qre::RefCountPtr<qhwi::GraphicsPipeline> fogReconstructPipeline;
+    qre::RefCountPtr<qhwi::DescriptorSet> fogReconstructSet;
+    const auto rebuildFogReconstruct=[&]() {
+        fogReconstructSet=device->createDescriptorSet(qhwi::DescriptorSetDesc(fogReconstructBindings.Get())
+            .addTexture(0,halfFog.Get()).addTexture(1,linearDepth.Get()));
+        return bool(fogReconstructSet);
+    };
+    if(pbr) {
+        if(!halfFog)return false;
+        fogReconstructBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc()
+            .addTexture(0,qhwi::ShaderStage_Pixel).addTexture(1,qhwi::ShaderStage_Pixel));
+        fogReconstructLayout=device->createPipelineLayout(qhwi::PipelineLayoutDesc().addDescriptorSetLayout(fogReconstructBindings.Get())
+            .addPushConstantRange({.shaderRegister=0,.shaderStages=qhwi::ShaderStage_Pixel,.size=16}));
+        const auto vs=readShader("fog_reconstruct_vs.dxil"),ps=readShader("fog_reconstruct_ps.dxil");
+        if(vs.empty()||ps.empty())return false;
+        const auto vertex=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::eVertex).setEntryPointName("vertexMain"),vs.data(),vs.size());
+        const auto pixel=device->createShader(qhwi::ShaderDesc().setShaderType(qhwi::ShaderType::ePixel).setEntryPointName("fragmentMain"),ps.data(),ps.size());
+        qhwi::BlendState blend;blend.colorAttachmentBlendStates.push_back({.enableBlend=true,.srcColorBlendFactor=qhwi::BlendFactor::eOne,
+            .dstColorBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha,.srcAlphaBlendFactor=qhwi::BlendFactor::eOne,.dstAlphaBlendFactor=qhwi::BlendFactor::eOneMinusSrcAlpha});
+        fogReconstructPipeline=device->createGraphicsPipeline(qhwi::GraphicsPipelineDesc().setLayout(fogReconstructLayout.Get())
+            .setVertexShader(vertex.Get()).setPixelShader(pixel.Get()).setPrimitiveTopology(qhwi::PrimitiveTopology::eTriangleList)
+            .setRasterizerState({.cullMode=qhwi::CullMode::eNone}).setBlendState(blend)
+            .setDepthStencilState({.enableDepthTest=false,.enableDepthWrite=false})
+            .setColorAttachmentFormats({qhwi::Format::eRgba8Unorm}).setDepthStencilFormat(qhwi::Format::eD32Float));
+        if(!fogReconstructPipeline||!rebuildFogReconstruct())return false;
+    }
     std::size_t materialTextureBytes=0;
     std::vector<qre::RefCountPtr<qhwi::Texture>> materialTextures;
     using FrameMaterialSets=std::array<qre::RefCountPtr<qhwi::DescriptorSet>,2>;
@@ -1066,14 +1100,14 @@ bool RunGeometry(std::span<const float> positions,
             device->setWindowSurface(surface);
             swapchain->resize(surface);
             depthTexture = createDepthTexture(pendingWidth, pendingHeight);
-            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);rayOutput=createRayOutput(pendingWidth,pendingHeight);}
+            if(pbr){linearDepth=createLinearDepth(pendingWidth,pendingHeight);aoTexture=createAo(pendingWidth,pendingHeight);rayOutput=createRayOutput(pendingWidth,pendingHeight);halfFog=createHalfFog(pendingWidth,pendingHeight);}
             if (!depthTexture||(pbr&&!linearDepth)) {
                 DestroyWindow(window);
                 return false;
             }
             if(pbr) {
                 if(occlusionEnabled&&!gpuVisibility.Resize(pendingWidth,pendingHeight,linearDepth.Get(),visibleIdBuffers))return false;
-                if(!aoTexture||!rayOutput||!rebuildAoSet()||!rebuildFogSet()||!rebuildRayClear())return false;
+                if(!aoTexture||!rayOutput||!halfFog||!rebuildAoSet()||!rebuildFogSet()||!rebuildRayClear()||!rebuildFogReconstruct())return false;
                 if(rayScene&&lighting.ray.ready&&!rayScene->SetTargets(linearDepth.Get(),rayOutput.Get(),shadowTexture.Get()))return false;
                 std::map<qhwi::DescriptorSet*,qre::RefCountPtr<qhwi::DescriptorSet>> resizedSets;
                 std::vector<qre::RefCountPtr<qhwi::DescriptorSet>> retainedSets;
@@ -1634,11 +1668,20 @@ bool RunGeometry(std::span<const float> positions,
                 frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                 frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
                 const bool rayVolume=lighting.ray.ready&&lighting.ray.volume_shadows&&lighting.shadows&&lighting.fog.sun_shadows;
-                if(rayVolume)rayScene->BindFog(frameCommandList.Get(),unsigned(frameSlot));
+                const bool halfResolution=rayVolume&&halfFogEnabled&&lighting.fog.enabled&&lighting.fog.count>0&&lighting.fog.debug_view==0;
+                if(halfResolution) {
+                    frameCommandList->endRenderPass();
+                    qhwi::ColorAttachmentDescription fogAttachment{.loadOp=qhwi::AttachmentLoadOp::eDontCare,.storeOp=qhwi::AttachmentStoreOp::eStore};
+                    fogAttachment.setTexture(halfFog.Get());
+                    frameCommandList->beginRenderPass(1,&fogAttachment,nullptr);
+                    frameCommandList->setViewport({.w=float((pendingWidth+1)/2),.h=float((pendingHeight+1)/2)});
+                    frameCommandList->setScissor({.w=(pendingWidth+1)/2,.h=(pendingHeight+1)/2});
+                }
+                if(rayVolume)rayScene->BindFog(frameCommandList.Get(),unsigned(frameSlot),halfResolution);
                 else {frameCommandList->bindGraphicsPipeline(fogPipeline.Get());frameCommandList->bindGraphicsDescriptorSet(fogSets[frameSlot].Get());}
                 std::array<float,20> constants{};
                 std::copy(cameraConstants.begin(),cameraConstants.end(),constants.begin());
-                constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=lighting.fog.enabled?float(lighting.fog.count):0.f;
+                constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=lighting.fog.enabled?float(lighting.fog.count):0.f;constants[19]=halfResolution?1.f:0.f;
                 std::array<float,128> volume{};
                 static_assert(sizeof(volume)==512);
                 for(unsigned i=0;i<lighting.fog.count;++i) {
@@ -1671,6 +1714,18 @@ bool RunGeometry(std::span<const float> positions,
                 std::memcpy(mapped,volume.data(),sizeof(volume));fogConstants[frameSlot]->unmap();
                 frameCommandList->pushGraphicsConstants(rayVolume?rayScene->FogLayout():fogLayout.Get(),constants.data());
                 frameCommandList->draw(3);
+                if(halfResolution) {
+                    frameCommandList->endRenderPass();
+                    frameCommandList->setState(halfFog.Get(),qhwi::TextureState_PixelShader_Sample);
+                    frameCommandList->beginRenderPass(1,&frameAttachment,&frameDepthAttachment);
+                    frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
+                    frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
+                    frameCommandList->bindGraphicsPipeline(fogReconstructPipeline.Get());
+                    frameCommandList->bindGraphicsDescriptorSet(fogReconstructSet.Get());
+                    const std::array<float,4> dimensions{float(pendingWidth),float(pendingHeight),float((pendingWidth+1)/2),float((pendingHeight+1)/2)};
+                    frameCommandList->pushGraphicsConstants(fogReconstructLayout.Get(),dimensions.data());
+                    frameCommandList->draw(3);
+                }
             }
 #ifdef ART_VIEWER_UI
             if(!hideOverlay)overlay.Render(frameCommandList.Get(),frameSlot);

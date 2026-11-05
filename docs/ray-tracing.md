@@ -102,3 +102,22 @@ shared lighting buffers. Capture/log: `out/captures/rt-downtown-final.*`.
 At 640x360 this debug-layer run measured 8.75 FPS; this is not a release performance
 target. Full city movement remains dominated by existing CPU
 recording and cascade redraw work; enabling rays does not eliminate that cost.
+
+## Fog orientation verification (2026-11-05)
+
+`Test-FogOrientation.ps1` rotates the same canopy, camera and sun together by
+0/90/180/270 degrees and compares GPU fog captures. The maximum channel mean
+absolute difference was 0.014/255. `fog_blocker_gpu_check.py` independently
+predicts the shadow of an opaque box on a thin fog sheet, for three camera
+headings and three sun azimuths. All nine captures had zero disagreements away
+from silhouette boundaries (27,216–33,237 pixels checked per view). Hardware ray
+lighting was active and D3D12 validation was clean.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-FogOrientation.ps1
+python .\tests\fog_blocker_gpu_check.py
+```
+
+These tests validate ray direction and camera reconstruction; they do not prove
+that Downtown West's leaf-shaped fog artifacts are resolved. Visual filtering
+and camera-motion acceptance remain separate requirements.

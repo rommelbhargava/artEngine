@@ -188,3 +188,9 @@ and 15 focused CTests also pass. Filtered 64/128-step mean error is 0.5935 outpu
 code values, versus 3.6006 at 16 steps, on the roof-slit fixture.
 All 21 sky GPU fixtures also pass after the shared shader change, including
 foreground clipping, fog composition, cloud motion, resize and camera rotation.
+
+### Ray-traced volume shadows
+
+With ray-traced volume shadows enabled, Fog shadow softness controls an approximate finite sun disk rather than the atlas filter. Zero retains the original single hard shadow ray; positive settings trace two symmetric directions per visibility sample, with their orientation rotating deterministically along the march. The UI currently labels the control in texels because it is shared with the atlas path; for rays, its value sets angular radius at 0.001 radians per unit. This softens fine foliage patterns without using material RGB as fog illumination, while retaining shadowing and shafts from geometry. It does not remove all leaf silhouettes, and can introduce sampling noise or alter penumbrae. Positive softness requires twice as many volume visibility rays as the hard setting, so expect a GPU cost; surface shadows and reflections are unchanged.
+
+The ray-tracing fixture checks that softness changes the image, reduces high-frequency shadow variation, preserves occlusion, and does not leak leaf texture RGB. The existing hard path remains covered at softness zero.

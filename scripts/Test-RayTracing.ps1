@@ -83,6 +83,9 @@ try {
         Run-Fixture "fog-$kind" @{ART_SCENE_PATH=$leaves[$kind];ART_VIEWER_CAMERA='0,0,0.4,0,0';ART_FOG='1';ART_FOG_DEBUG='1';ART_RT_VOLUME_SHADOWS='1';ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0'}
     }
     Run-Fixture 'fog-stride2' @{ART_SCENE_PATH=$leaves['mask'];ART_VIEWER_CAMERA='0,0,0.4,0,0';ART_FOG='1';ART_FOG_DEBUG='1';ART_RT_VOLUME_SHADOWS='1';ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0';ART_RT_VOLUME_STRIDE='2'}
+    foreach($kind in @('mask','tint')) {
+        Run-Fixture "fog-soft-$kind" @{ART_SCENE_PATH=$leaves[$kind];ART_VIEWER_CAMERA='0,0,0.4,0,0';ART_FOG='1';ART_FOG_DEBUG='1';ART_RT_VOLUME_SHADOWS='1';ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0';ART_FOG_SHADOW_SOFTNESS='12'}
+    }
     & $Python (Join-Path $repo 'tests\ray_capture_check.py') $captures
     if($LASTEXITCODE){throw 'Ray image checks failed'}
     if($Downtown) {

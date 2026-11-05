@@ -26,6 +26,21 @@ cbuffer VolumeLighting : register(b4) {
 FogBoxData GetBox(uint i) {return boxes[i];}
 #ifdef ART_RAY_QUERY
 #include "ray_query.slang"
+// Approximate a finite sun disk with two symmetric samples. Rotate the pair
+// between marching blocks so integration softens high-frequency leaf shadows.
+// The sequence depends only on the march index, never on frame time.
+float VolumeRayVisibility(float3 world,uint sampleIndex) {
+    float radius=clamp(fogExtra.y,0,24)*.001;
+    if(radius<=0)return RayVisibility(world,sunDirectionIntensity.xyz,skyReserved.y,skyReserved.z,uint(fogExtra.w));
+    float3 sun=normalize(sunDirectionIntensity.xyz);
+    float3 tangent=normalize(cross(abs(sun.y)<.99?float3(0,1,0):float3(1,0,0),sun));
+    float3 bitangent=cross(sun,tangent);
+    float angle=float(sampleIndex%4)*.7853981634;
+    float3 offset=(tangent*cos(angle)+bitangent*sin(angle))*radius;
+    float left=RayVisibility(world,normalize(sun+offset),skyReserved.y,skyReserved.z,uint(fogExtra.w));
+    float right=RayVisibility(world,normalize(sun-offset),skyReserved.y,skyReserved.z,uint(fogExtra.w));
+    return .5*(left+right);
+}
 #endif
 float Phase(float cosine,float g) {
     g=clamp(g,-.8,.8);
@@ -144,7 +159,7 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
             uint stride=uint(clamp(skyReserved.w,1,16)),blockStart=0,blockEnd=0;
             float startVisibility=1,endVisibility=1;
             if(useRayShadow&&debug!=2&&scattering.y>0)
-                endVisibility=RayVisibility(cameraPositionAndAspect.xyz+ray*(a+.5*ds),sunDirectionIntensity.xyz,skyReserved.y,skyReserved.z,uint(fogExtra.w));
+                endVisibility=VolumeRayVisibility(cameraPositionAndAspect.xyz+ray*(a+.5*ds),segment*131);
 #endif
             for(uint step=0;step<steps;++step) {
                 float distance=a+(float(step)+.5)*ds;
@@ -154,7 +169,7 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
                 if(useRayShadow&&debug!=2&&scattering.y>0) {
                     if(step%stride==0) {
                         startVisibility=endVisibility;blockStart=step;blockEnd=min(step+stride,steps-1);
-                        endVisibility=blockEnd>step?RayVisibility(cameraPositionAndAspect.xyz+ray*(a+(float(blockEnd)+.5)*ds),sunDirectionIntensity.xyz,skyReserved.y,skyReserved.z,uint(fogExtra.w)):startVisibility;
+                        endVisibility=blockEnd>step?VolumeRayVisibility(cameraPositionAndAspect.xyz+ray*(a+(float(blockEnd)+.5)*ds),segment*131+blockEnd/stride):startVisibility;
                     }
                     visibility=lerp(startVisibility,endVisibility,float(step-blockStart)/max(1.f,float(blockEnd-blockStart)));
                 } else

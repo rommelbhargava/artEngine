@@ -48,6 +48,19 @@ def main(root):
     roi = [i for y in range(h//4, h*3//4) for x in range(w//4,w*3//4) for i in [(y*w+x)*3]]
     energies = [sum(data[i] for i in roi)/len(roi) for data in (solid, mask, clear)]
     assert energies[0]+1 < energies[1] < energies[2]-1, ('Alpha mask not respected by rays', energies)
+    soft = read('fog-soft-mask')[2]
+    assert soft == read('fog-soft-tint')[2], 'Material RGB leaked into softened ray fog'
+    soft_energy = sum(soft[i] for i in roi)/len(roi)
+    assert energies[0]+1 < soft_energy < energies[2]-1, ('Soft ray shadows missing', soft_energy)
+    assert soft != mask, 'Fog shadow softness did not affect ray visibility'
+    def variation(data):
+        total = 0
+        for y in range(h//4, h*3//4-1):
+            for x in range(w//4, w*3//4-1):
+                i = (y*w+x)*3
+                total += abs(data[i]-data[i+3]) + abs(data[i]-data[i+w*3])
+        return total
+    assert variation(soft) < variation(mask)*.9, 'Fog softness did not reduce high-frequency shadow detail'
     sparse = read('fog-stride2')[2]
     mae = sum(abs(mask[i]-sparse[i]) for i in roi)/len(roi)
     assert mae < 12, ('Sparse fog visibility error too large', mae)

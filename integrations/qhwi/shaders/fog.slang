@@ -117,7 +117,7 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
     float sceneZ=sceneDepth.Load(int3(clamp(int2(uv*viewport.xy),int2(0),int2(viewport.xy)-1),0));
     float end=sceneZ/viewRay.z;
     uint debug=uint(clamp(fogExtra.z,0,2));
-    float4 sky=debug==0?SkyLayer(ray,end,sceneZ>=19.999):float4(0);
+    float4 sky=debug==0&&viewport.w<1.5?SkyLayer(ray,end,sceneZ>=19.999):float4(0);
     float2 spans[3];float boundaries[6];
     for(uint i=0;i<3;++i) {
         spans[i]=0;

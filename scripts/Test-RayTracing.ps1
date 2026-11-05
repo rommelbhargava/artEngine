@@ -1,7 +1,7 @@
-param([string]$Python='python', [switch]$Downtown)
+param([string]$Python='python', [switch]$Downtown, [string]$Viewer='')
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
-$viewer=Join-Path $repo 'out\build\windows-gltf-qhwi\apps\viewer\Release\art_viewer.exe'
+$viewer=if($Viewer){$Viewer}else{Join-Path $repo 'out\build\windows-gltf-qhwi\apps\viewer\Release\art_viewer.exe'}
 $captures=Join-Path $repo 'out\captures\ray-tracing'
 New-Item -ItemType Directory -Force -Path $captures | Out-Null
 $mirror=Join-Path $repo 'out\tests\rt-mirror'

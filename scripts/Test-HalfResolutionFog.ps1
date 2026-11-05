@@ -1,7 +1,7 @@
-param([string]$Python='python')
+param([string]$Python='python', [string]$Viewer='')
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
-$viewer=Join-Path $repo 'out/build/windows-gltf-qhwi/apps/viewer/Release/art_viewer.exe'
+$viewer=if($Viewer){$Viewer}else{Join-Path $repo 'out/build/windows-gltf-qhwi/apps/viewer/Release/art_viewer.exe'}
 $fixture=Join-Path $repo 'out/tests/half-fog-fixture'
 $captures=Join-Path $repo 'out/captures/half-fog'
 New-Item -ItemType Directory -Force -Path $captures | Out-Null

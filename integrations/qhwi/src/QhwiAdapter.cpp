@@ -1681,7 +1681,7 @@ bool RunGeometry(std::span<const float> positions,
                 else {frameCommandList->bindGraphicsPipeline(fogPipeline.Get());frameCommandList->bindGraphicsDescriptorSet(fogSets[frameSlot].Get());}
                 std::array<float,20> constants{};
                 std::copy(cameraConstants.begin(),cameraConstants.end(),constants.begin());
-                constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=lighting.fog.enabled?float(lighting.fog.count):0.f;constants[19]=halfResolution?1.f:0.f;
+                constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=lighting.fog.enabled?float(lighting.fog.count):0.f;constants[19]=halfResolution?2.f:0.f;
                 std::array<float,128> volume{};
                 static_assert(sizeof(volume)==512);
                 for(unsigned i=0;i<lighting.fog.count;++i) {
@@ -1720,6 +1720,15 @@ bool RunGeometry(std::span<const float> positions,
                     frameCommandList->beginRenderPass(1,&frameAttachment,&frameDepthAttachment);
                     frameCommandList->setViewport({.w=float(pendingWidth),.h=float(pendingHeight)});
                     frameCommandList->setScissor({.w=pendingWidth,.h=pendingHeight});
+                    // Keep the procedural sky at display resolution; only the
+                    // volumetric scattering/transmittance is reconstructed.
+                    if(lighting.sky.enabled) {
+                        frameCommandList->bindGraphicsPipeline(fogPipeline.Get());
+                        frameCommandList->bindGraphicsDescriptorSet(fogSets[frameSlot].Get());
+                        auto skyConstants=constants;skyConstants[18]=0;skyConstants[19]=0;
+                        frameCommandList->pushGraphicsConstants(fogLayout.Get(),skyConstants.data());
+                        frameCommandList->draw(3);
+                    }
                     frameCommandList->bindGraphicsPipeline(fogReconstructPipeline.Get());
                     frameCommandList->bindGraphicsDescriptorSet(fogReconstructSet.Get());
                     const std::array<float,4> dimensions{float(pendingWidth),float(pendingHeight),float((pendingWidth+1)/2),float((pendingHeight+1)/2)};

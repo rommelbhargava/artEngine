@@ -11,15 +11,18 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
     int2 fullPixel=clamp(int2(pixel.xy),int2(0),fullSize-1);
     float center=fullDepth.Load(int3(fullPixel,0));
     float2 pos=(pixel.xy/dimensions.xy)*dimensions.zw-.5;
-    int2 base=int2(floor(pos));float2 f=frac(pos);
+    int2 base=int2(floor(pos*.5))*2;
     float4 result=0;float sum=0;float bestError=1e30;float4 nearest=0;
-    for(int y=0;y<2;++y)for(int x=0;x<2;++x) {
-        int2 q=clamp(base+int2(x,y),int2(0),lowSize-1);
+    // Broad bilateral kernel suppresses high-frequency foliage stamping in
+    // volumetric illumination while avoiding leakage across surface depths.
+    for(int y=-2;y<=2;++y)for(int x=-2;x<=2;++x) {
+        int2 q=clamp(base+int2(x,y)*2,int2(0),lowSize-1);
         int2 depthPixel=clamp(int2((float2(q)+.5)*dimensions.xy/dimensions.zw),int2(0),fullSize-1);
         float d=fullDepth.Load(int3(depthPixel,0));float error=abs(d-center);
         float4 v=fogImage.Load(int3(q,0));
         if(error<bestError){bestError=error;nearest=v;}
-        float w=(x!=0?f.x:1-f.x)*(y!=0?f.y:1-f.y);
+        float2 delta=float2(q)-pos;
+        float w=exp(-.125*dot(delta,delta));
         w*=exp(-error/max(center*.02,0.00005));result+=w*v;sum+=w;
     }
     return sum>1e-5?result/sum:nearest;

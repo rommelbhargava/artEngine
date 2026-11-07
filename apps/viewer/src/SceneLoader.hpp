@@ -1,4 +1,5 @@
 #pragma once
+#include "TreeWindSelection.hpp"
 #include <art/asset-importers/GltfImporter.hpp>
 #include <art/qhwi-adapter/QhwiAdapter.hpp>
 #include <algorithm>
@@ -75,6 +76,7 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
         if(!imported)return fail(files[file].string()+": "+imported.GetError().message);
         materialMatches.insert(imported.Value().material_override_matches.begin(),imported.Value().material_override_matches.end());
         auto& report=imported.Value();
+        const auto windRoots=TreeWindRoots(report);
         std::vector<std::vector<Matrix>> worlds(report.primitives.size());
         for(const auto& instance:report.instances) {
             if(instance.primitive>=worlds.size())return fail("Invalid imported instance primitive");
@@ -98,7 +100,12 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
                     return fail("Primitive index escapes its vertex range");
                 local.push_back(report.indices[i]-source.first_vertex);
             }
-            const auto hash=GeometryHash(packed,local);
+            auto hash=GeometryHash(packed,local);
+            // Static geometry must never share a writable wind vertex range.
+            if(windRoots[primitive][1]>0) {
+                hash^=0x77696e6474726565ull;
+                for(float value:windRoots[primitive]) {unsigned bits;std::memcpy(&bits,&value,4);hash=(hash^bits)*1099511628211ull;}
+            }
             std::size_t geometry=geometries.size();
             const auto candidates=hashes.equal_range(hash);
             for(auto candidate=candidates.first;candidate!=candidates.second;++candidate) {
@@ -123,6 +130,7 @@ inline Result<MultipartScene> LoadMultipartScene(const std::filesystem::path& di
             draw.first_index=static_cast<std::uint32_t>(g.first_index);draw.index_count=static_cast<std::uint32_t>(g.indices);
             draw.images=source.images;draw.alpha_blend=source.alpha_mode==2;draw.double_sided=source.double_sided;
             draw.sky_geometry=IsSkyMesh(source.mesh_name);
+            draw.wind_root_height=windRoots[primitive];
             draw.thin_surface=ThinTransport(source.thin_surface);
             draw.thin_images=source.thin_surface.images;
             draw.material={source.metallic,source.roughness,source.normal_scale,source.occlusion_strength,

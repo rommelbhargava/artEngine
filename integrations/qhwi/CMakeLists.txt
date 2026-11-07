@@ -295,3 +295,16 @@ foreach(stage IN ITEMS vs ps)
 endforeach()
 add_custom_target(art_qhwi_fog_reconstruct_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/fog_reconstruct_vs.dxil" "${ART_QHWI_SHADER_DIR}/fog_reconstruct_ps.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_fog_reconstruct_shaders)
+
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/tree_wind.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/tree_wind.slang"
+        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/tree_wind.dxil"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/tree_wind.slang")
+add_custom_target(art_qhwi_tree_wind_shader DEPENDS "${ART_QHWI_SHADER_DIR}/tree_wind.dxil")
+add_dependencies(art_qhwi_adapter art_qhwi_tree_wind_shader)
+
+add_executable(art_tree_wind_gpu_check EXCLUDE_FROM_ALL ../../tests/tree_wind_gpu_check.cpp)
+target_include_directories(art_tree_wind_gpu_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(art_tree_wind_gpu_check PRIVATE art_qhwi_adapter qhwi)
+target_compile_definitions(art_tree_wind_gpu_check PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
+set_target_properties(art_tree_wind_gpu_check PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/apps/viewer")

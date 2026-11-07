@@ -78,6 +78,8 @@ struct PbrDraw {
     std::array<float,3> center{};
     // App-authored classification from imported mesh names, not all unlit materials.
     bool sky_geometry=false;
+    // Mesh-local Y root and full tree height; zero height means static.
+    std::array<float,2> wind_root_height{};
     // RGB/factor, attenuation RGB/thickness, attenuation distance/reserved.
     std::array<std::filesystem::path,2> thin_images;
     std::array<float,12> thin_surface{1,1,1,0,1,1,1,0,0,0,0,0};

@@ -47,6 +47,7 @@ try {
         $json | ConvertTo-Json -Depth 30 | Set-Content $file
         $x=.4*[Math]::Sin($r);$z=.4*[Math]::Cos($r)
         Run-Fixture "rotation-$angle" @{ART_SCENE_PATH=$folder;ART_VIEWER_CAMERA="$x,0,$z,$(-$angle),0";ART_SUN_AZIMUTH="$(((35+$angle+180)%360)-180)";ART_FOG='1';ART_FOG_DEBUG='1';ART_RT_VOLUME_SHADOWS='1';ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0';ART_RT_VOLUME_STRIDE='1';ART_FOG_SHADOW_SOFTNESS='0'}
+        Run-Fixture "soft-rotation-$angle" @{ART_SCENE_PATH=$folder;ART_VIEWER_CAMERA="$x,0,$z,$(-$angle),0";ART_SUN_AZIMUTH="$(((35+$angle+180)%360)-180)";ART_FOG='1';ART_FOG_DEBUG='1';ART_RT_VOLUME_SHADOWS='1';ART_RT_SHADOWS='0';ART_RT_REFLECTIONS='0';ART_RT_VOLUME_STRIDE='1';ART_FOG_SHADOW_SOFTNESS='12'}
     }
     & $Python (Join-Path $repo 'tests/fog_orientation_capture_check.py') $captures
     if($LASTEXITCODE){throw 'Orientation image comparison failed'}

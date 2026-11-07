@@ -17,7 +17,7 @@ struct FogControls {
     int steps=64;
     float ambient=.08f,sun_gain=2.f,anisotropy=.3f;
     bool sun_shadows=true;
-    float shadow_softness=4.f; // shadow-atlas texels; 0 preserves legacy sampling
+    float shadow_softness=4.f; // atlas texels or RT volume filter strength; 0 uses hard shadows
     int debug_view=0; // composite, scattering only, transmittance
 };
 // Unit-length world ray; clamp the segment to visible opaque depth.

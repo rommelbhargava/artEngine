@@ -26,20 +26,22 @@ cbuffer VolumeLighting : register(b4) {
 FogBoxData GetBox(uint i) {return boxes[i];}
 #ifdef ART_RAY_QUERY
 #include "ray_query.slang"
-// Approximate a finite sun disk with two symmetric samples. Rotate the pair
-// between marching blocks so integration softens high-frequency leaf shadows.
-// The sequence depends only on the march index, never on frame time.
-float VolumeRayVisibility(float3 world,uint sampleIndex) {
-    float radius=clamp(fogExtra.y,0,24)*.001;
-    if(radius<=0)return RayVisibility(world,sunDirectionIntensity.xyz,skyReserved.y,skyReserved.z,uint(fogExtra.w));
+// Integrate visibility over a volume footprint, rather than projecting sharp
+// leaf alpha masks through every march sample. The symmetric world-space kernel
+// is deterministic and does not rotate with the camera or frame counter.
+float VolumeRayVisibility(float3 world,float footprint) {
+    float radius=clamp(fogExtra.y,0,24)*footprint;
     float3 sun=normalize(sunDirectionIntensity.xyz);
+    if(radius<=0)return RayVisibility(world,sun,skyReserved.y,skyReserved.z,uint(fogExtra.w));
     float3 tangent=normalize(cross(abs(sun.y)<.99?float3(0,1,0):float3(1,0,0),sun));
     float3 bitangent=cross(sun,tangent);
-    float angle=float(sampleIndex%4)*.7853981634;
-    float3 offset=(tangent*cos(angle)+bitangent*sin(angle))*radius;
-    float left=RayVisibility(world,normalize(sun+offset),skyReserved.y,skyReserved.z,uint(fogExtra.w));
-    float right=RayVisibility(world,normalize(sun-offset),skyReserved.y,skyReserved.z,uint(fogExtra.w));
-    return .5*(left+right);
+    float visibility=0;
+    for(int y=-1;y<=1;y+=2)for(int x=-1;x<=1;x+=2) {
+        float weight=.25;
+        visibility+=weight*RayVisibility(world+(tangent*float(x)+bitangent*float(y))*(radius*.70710678),
+            sun,skyReserved.y,skyReserved.z,uint(fogExtra.w));
+    }
+    return visibility;
 }
 #endif
 float Phase(float cosine,float g) {
@@ -71,8 +73,8 @@ float ShadowTap(uint cascade,float3 world) {
     // Gaussian-weighted bilinear comparisons avoid leaf-mask/grid stamping
     // without blurring density, scene color, or across atlas tile boundaries.
     float visibility=0;
-    for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x) {
-        float weight=(x==0?2:1)*(y==0?2:1)/16.f;
+    for(int y=-1;y<=1;y+=2)for(int x=-1;x<=1;x+=2) {
+        float weight=.25;
         visibility+=BilinearShadow(texel+float2(x,y)*radius,tile,depth)*weight;
     }
     return visibility;
@@ -142,11 +144,12 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
     float transmittance=1;float3 source=0;
     for(uint segment=1;segment<6;++segment) {
         float a=boundaries[segment-1],b=boundaries[segment],mid=(a+b)*.5;
-        float extinction=0;float3 weightedColor=0;
+        float extinction=0;float3 weightedColor=0;float filterExtent=0;
         for(uint i=0;i<3;++i)if(mid>spans[i].x&&mid<spans[i].y) {
             FogBoxData box=GetBox(i);
             float density=box.centerDensity.w;
             extinction+=density;weightedColor+=box.color.rgb*density;
+            filterExtent+=min(box.halfSizeEnabled.x,min(box.halfSizeEnabled.y,box.halfSizeEnabled.z))*density;
         }
         if(extinction>0) {
             // Allocate work only to occupied intervals, keeping thin boxes and
@@ -157,9 +160,12 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
 #ifdef ART_RAY_QUERY
             bool useRayShadow=skyReserved.x>.5;
             uint stride=uint(clamp(skyReserved.w,1,16)),blockStart=0,blockEnd=0;
+            // Use box dimensions, not camera-dependent ray segment length, for
+            // the world-space filter width. Overlaps mix by extinction.
+            float footprint=(filterExtent/extinction)*float(stride)/max(scattering.w,1);
             float startVisibility=1,endVisibility=1;
             if(useRayShadow&&debug!=2&&scattering.y>0)
-                endVisibility=VolumeRayVisibility(cameraPositionAndAspect.xyz+ray*(a+.5*ds),segment*131);
+                endVisibility=VolumeRayVisibility(cameraPositionAndAspect.xyz+ray*(a+.5*ds),footprint);
 #endif
             for(uint step=0;step<steps;++step) {
                 float distance=a+(float(step)+.5)*ds;
@@ -169,7 +175,7 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
                 if(useRayShadow&&debug!=2&&scattering.y>0) {
                     if(step%stride==0) {
                         startVisibility=endVisibility;blockStart=step;blockEnd=min(step+stride,steps-1);
-                        endVisibility=blockEnd>step?VolumeRayVisibility(cameraPositionAndAspect.xyz+ray*(a+(float(blockEnd)+.5)*ds),segment*131+blockEnd/stride):startVisibility;
+                        endVisibility=blockEnd>step?VolumeRayVisibility(cameraPositionAndAspect.xyz+ray*(a+(float(blockEnd)+.5)*ds),footprint):startVisibility;
                     }
                     visibility=lerp(startVisibility,endVisibility,float(step-blockStart)/max(1.f,float(blockEnd-blockStart)));
                 } else

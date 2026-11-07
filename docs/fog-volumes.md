@@ -191,6 +191,15 @@ foreground clipping, fog composition, cloud motion, resize and camera rotation.
 
 ### Ray-traced volume shadows
 
-With ray-traced volume shadows enabled, Fog shadow softness controls an approximate finite sun disk rather than the atlas filter. Zero retains the original single hard shadow ray; positive settings trace two symmetric directions per visibility sample, with their orientation rotating deterministically along the march. The UI currently labels the control in texels because it is shared with the atlas path; for rays, its value sets angular radius at 0.001 radians per unit. This softens fine foliage patterns without using material RGB as fog illumination, while retaining shadowing and shafts from geometry. It does not remove all leaf silhouettes, and can introduce sampling noise or alter penumbrae. Positive softness requires twice as many volume visibility rays as the hard setting, so expect a GPU cost; surface shadows and reflections are unchanged.
+With ray-traced volume shadows enabled, positive softness uses four symmetric world-space visibility samples. Its width comes from fog box dimensions and march quality, not camera-ray intersection length. Zero retains one hard alpha-tested ray. The RT control is dimensionless and is now editable in the UI; atlas mode retains texel units. This reduces projected foliage detail at increased GPU cost without changing surface shadows or reflections. Residual mottling remains: this is an improvement, not closure of the reported visual defect.
 
 The ray-tracing fixture checks that softness changes the image, reduces high-frequency shadow variation, preserves occlusion, and does not leak leaf texture RGB. The existing hard path remains covered at softness zero.
+
+
+Verification: hard and softened 0/90/180/270-degree covariance captures pass;
+independent analytic blocker tests pass; ray image regressions pass. The broader
+9x9 reconstruction has maximum channel MAE 2.511/255 against the full-resolution
+fixture (limit 5). A 20-second city spin completed 903 frames with clean D3D12
+validation. At the actual constrained viewport 644x461, static fog/sky rose from
+5.79 ms to 10.36 ms. These are debug-run observations, not native-resolution
+performance claims. Full visual closure remains pending.

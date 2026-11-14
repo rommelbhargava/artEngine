@@ -76,3 +76,5 @@ GGX scene reflections, volume visibility, controls and validation.
 
 [GPU profiling and cascade demand](gpu-profiling.md) records complete GPU timing,
 consumer-based shadow scheduling and the Downtown performance comparison.
+
+[Compute tree wind](tree-wind.md) documents tree selection, anchored deformation, controls, ray/shadow integration and GPU validation.

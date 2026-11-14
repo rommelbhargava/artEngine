@@ -987,3 +987,16 @@ Evidence: 49 persistence checks, 15 focused CTests and four D3D12 real-viewer ru
 Milestone: M4. Priority: P1. Status: Done. Dependencies: FOG-001 and APP-003. Owner: renderer/viewer.
 
 Acceptance: volume-only configurable shadow filtering; preserve cascade tile boundaries, surface shading, fog extinction and large-scale god rays; provide scattering/transmittance diagnostic views; persist controls. Evidence: nine W7800/D3D12 foliage fixtures with clean validation; changing leaf RGB produces identical scattering, and changing softness leaves transmittance and fog-disabled surfaces identical. Fine-detail variation falls about 60 percent at the default filter setting. All 17 fog and 21 sky GPU regressions and 15 focused CTests pass. This reduces fine shadow detail, not legitimate geometry visible through translucent fog. See docs/fog-volumes.md and scripts/Test-FogShadows.ps1.
+
+
+### WIND-001
+
+**Compute-driven sway for registered Downtown West trees**
+
+Milestone: M6. Priority: P1. Status: Done (bounded viewer feature). Owner: QHWI integration/viewer.
+
+Dependencies: instanced glTF viewer, shared depth, QHWI ray-query geometry, APP-003 settings.
+
+Acceptance: anchored roots; common bend across material primitives; updated normals and conservative bounds; consistent raster shadows and ray shadows/reflections; persisted enable/pause/strength/speed/direction controls; exact rest-pose restoration; clean city rotation validation. Generic skeletal animation and independent per-instance wind remain separate.
+
+Evidence: GPU readback covers roots, static geometry, normals, disable restoration and a 2D dispatch boundary. Image tests show 288 raster-shadow, 221 ray-shadow and 1398 reflection receiver pixels changed. W7800/D3D12 city spin: 574 frames in 20.049 seconds at 640x360, all ray features active, no validation warnings/errors. Wind + AS averaged 12.03 ms. See docs/tree-wind.md and tests/tree_wind_city_check.py. Seven exact mesh variants are registered; shared instances have common phase and tree-local direction. AS rebuild cost remains an optimization opportunity.

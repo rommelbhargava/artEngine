@@ -91,6 +91,7 @@ void DrawGpuTaskBar(const ViewerMetrics& m,float rayMs,float dpi) {
     if(!m.gpu_ready||m.gpu_ms<=0){ImGui::TextDisabled("GPU task breakdown: waiting for timestamps");return;}
     struct Task {const char* name;float ms;ImU32 color;};
     Task tasks[]{
+        {"Wind + AS",m.wind_ms,IM_COL32(100,175,125,255)},
         {"Depth",m.depth_ms,IM_COL32(65,145,235,255)},
         {"AO",m.ao_ms,IM_COL32(170,110,230,255)},
         {"Clusters",m.cluster_ms,IM_COL32(65,200,180,255)},
@@ -101,7 +102,7 @@ void DrawGpuTaskBar(const ViewerMetrics& m,float rayMs,float dpi) {
         {"Fog / sky / UI",m.composition_ms,IM_COL32(220,140,85,255)},
         {"Other",0,IM_COL32(105,115,130,255)}};
     float sum=0;for(auto& t:tasks){if(!std::isfinite(t.ms)||t.ms<0)t.ms=0;sum+=t.ms;}
-    tasks[8].ms=std::max(0.f,m.gpu_ms-sum);
+    tasks[std::size(tasks)-1].ms=std::max(0.f,m.gpu_ms-sum);
     const float total=std::max(sum,m.gpu_ms);
     ImGui::Text("GPU tasks  %.2f ms",m.gpu_ms);
     const ImVec2 start=ImGui::GetCursorScreenPos();
@@ -245,6 +246,17 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
                 }
                 if(ImGui::BeginTabItem("Atmosphere")) {
                     ImGui::BeginChild("AtmosphereContent",ImVec2(0,-72*dpi_));
+        if(ImGui::CollapsingHeader("Tree wind")) {
+            ImGui::Text("Animated tree vertices: %zu",lighting.wind.vertices);
+            ImGui::BeginDisabled(lighting.wind.vertices==0);
+            ImGui::Checkbox("Enable tree wind",&lighting.wind.enabled);
+            ImGui::Checkbox("Pause wind",&lighting.wind.paused);
+            ImGui::SliderFloat("Sway strength",&lighting.wind.strength,0,.08f,"%.3f");
+            ImGui::SliderFloat("Wind speed",&lighting.wind.speed,0,5,"%.2f");
+            ImGui::SliderFloat("Tree-local direction",&lighting.wind.direction,-180,180,"%.0f deg");
+            ImGui::EndDisabled();
+            ImGui::TextWrapped("Roots stay fixed. Shared tree meshes sway together; shadows and reflections use the deformed geometry.");
+        }
                     ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x*.52f);
     if(ImGui::CollapsingHeader("Fog volumes",ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& fog=lighting.fog;

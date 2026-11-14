@@ -8,8 +8,9 @@ cbuffer Wind : register(b0) {float4 motion;uint4 layout;}; // time,strength,dir.
 [shader("compute")]
 [numthreads(64,1,1)]
 void computeMain(uint3 thread:SV_DispatchThreadID) {
-    if(thread.x>=layout.x)return;
-    RestVertex v=restVertices[thread.x];float3 p=v.position.xyz,n=v.normal.xyz;
+    uint index=thread.x+thread.y*layout.z;
+    if(index>=layout.x)return;
+    RestVertex v=restVertices[index];float3 p=v.position.xyz,n=v.normal.xyz;
     if(motion.y>0) {
         float h=max(v.normal.w,1e-8),q=saturate((p.y-v.position.w)/h);
         float phase=motion.x+asfloat(v.address.y);

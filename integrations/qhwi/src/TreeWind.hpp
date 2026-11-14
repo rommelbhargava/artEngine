@@ -65,11 +65,12 @@ public:
         std::array<float,4> motion{time,control.enabled?std::clamp(control.strength,0.f,.08f):0.f,std::cos(angle),std::sin(angle)};
         if(motion[1]==0)motion[0]=0;
         if(recorded_&&motion==previous_)return false;
-        struct Constants {std::array<float,4> motion;std::array<unsigned,4> layout;} data{motion,{count_,stride_,0,0}};
+        const unsigned groups=(count_+63)/64,x=std::min(groups,1024u),y=(groups+x-1)/x;
+        struct Constants {std::array<float,4> motion;std::array<unsigned,4> layout;} data{motion,{count_,stride_,x*64,0}};
         commands->setState(rest_.Get(),qhwi::BufferState_ComputeShader_StorageRead);
         commands->setState(vertices_.Get(),qhwi::BufferState_ComputeShader_StorageWrite);
         commands->beginComputePass();commands->bindComputePipeline(pipeline_.Get());commands->bindComputeDescriptorSet(set_.Get());
-        commands->pushComputeConstants(layout_.Get(),&data);commands->dispatch((count_+63)/64,1,1,64,1,1);commands->endComputePass();
+        commands->pushComputeConstants(layout_.Get(),&data);commands->dispatch(x,y,1,64,1,1);commands->endComputePass();
         commands->addGlobalBarrier({.srcStages=qhwi::PipelineStage_AllCommands,.srcAccess=qhwi::AccessMode_MemoryReadWrite,
             .dstStages=qhwi::PipelineStage_AllCommands,.dstAccess=qhwi::AccessMode_MemoryReadWrite});
         previous_=motion;recorded_=true;return true;

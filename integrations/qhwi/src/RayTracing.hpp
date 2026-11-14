@@ -16,6 +16,7 @@ public:
     bool Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,qhwi::Buffer* vertices,qhwi::Buffer* indices,qhwi::Buffer* instances,
         unsigned stride,unsigned vertexCount,std::span<const std::uint32_t> sourceIndices,std::span<const PbrDraw> draws,std::span<const PbrInstance> transforms,
         std::span<const std::uint8_t> active,std::span<const std::array<qhwi::Texture*,5>> maps,std::span<const std::array<qhwi::Texture*,2>> thinMaps,std::uint64_t budget);
+    void RecordWindRebuild(qhwi::CommandList* commands);
     bool Rebuild(std::span<const PbrInstance> transforms,std::span<const std::uint8_t> active);
     bool InitializeLighting(qhwi::Sampler* sampler,std::array<qhwi::Texture*,3> environment,
         std::array<qhwi::Buffer*,2> fogConstants,qhwi::Texture* depth,qhwi::Texture* output,qhwi::Texture* shadow);
@@ -34,6 +35,10 @@ private:
     qre::RefCountPtr<qhwi::AccelerationStructure> tlas_;
     std::vector<qre::RefCountPtr<qhwi::AccelerationStructure>> blas_;
     std::vector<qhwi::TopLevelDescriptor> top_;
+    std::vector<qhwi::BottomLevelDescriptor> windBottoms_;
+    std::vector<unsigned> windBlasIds_;
+    qre::RefCountPtr<qhwi::Buffer> windBuildScratch_,windBuildIndices_;
+    std::vector<std::max_align_t> windCpuScratch_;
     std::vector<qhwi::Texture*> textures_;
     std::string error_;
     std::uint64_t bytes_=0;

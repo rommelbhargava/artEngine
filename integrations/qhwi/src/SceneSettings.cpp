@@ -49,6 +49,9 @@ template<class L,class F> void Fields(L& l,bool& culling,F&& f) {
     V("fog","anisotropy",fog.anisotropy,-.8,.8);V("fog","sun_shadows",fog.sun_shadows,0,1);
     V("fog","shadow_softness",fog.shadow_softness,0,24);V("fog","debug_view",fog.debug_view,0,2);
     V("viewer","frustum_culling",culling,0,1);
+    V("wind","enabled",l.wind.enabled,0,1);V("wind","paused",l.wind.paused,0,1);
+    V("wind","strength",l.wind.strength,0,.08);V("wind","speed",l.wind.speed,0,5);
+    V("wind","direction",l.wind.direction,-180,180);
     auto& rt=l.ray;
     V("ray_tracing","shadows",rt.shadows,0,1);V("ray_tracing","reflections",rt.reflections,0,1);
     V("ray_tracing","volume_shadows",rt.volume_shadows,0,1);V("ray_tracing","reflection_samples",rt.reflection_samples,1,8);

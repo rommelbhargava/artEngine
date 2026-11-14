@@ -35,6 +35,7 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
         device_=device;queue_=queue;vertices_=vertices;indices_=indices;instances_=instances;
         std::map<std::pair<unsigned,unsigned>,unsigned> geometry;
         std::vector<qhwi::BottomLevelDescriptor> bottoms;
+        std::set<unsigned> windGeometry;
         std::vector<std::uint32_t> buildIndices;
         std::vector<RtMaterial> materials;std::vector<std::array<unsigned,2>> mapping;
         std::map<qhwi::Texture*,unsigned> textureIds;
@@ -70,6 +71,7 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
                 for(auto index:range)buildIndices.push_back(index-*lo);
                 b.triangles.indexFormat=qhwi::IndexFormat::eUint32;bottoms.push_back(b);
             }
+            if(source.wind_root_height[1]>0)windGeometry.insert(it->second);
             for(unsigned i=0;i<source.instance_count;++i) {
                 const auto instance=std::size_t(source.first_instance)+i;
                 if(instance>=transforms.size()||instance>=0xffffff||mapping.size()>=0xffffff)throw std::runtime_error("Ray instance range exceeds supported scene limits");
@@ -118,12 +120,32 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
         }
         commands->endAccelerationStructurePass();commands->end();
         qhwi::CommandList* list[]{commands.Get()};queue->executeCommandLists(1,list);queue->waitForIdle();
+        if(!windGeometry.empty()) {
+            windBuildScratch_=buildScratch;windBuildIndices_=buildIndexBuffer;
+            windCpuScratch_=scratch;
+            for(unsigned id:windGeometry){windBlasIds_.push_back(id);windBottoms_.push_back(bottoms[id]);}
+        }
         // Stash the CPU mapping for TLAS updates using stable draw/instance order.
         for(unsigned i=0;i<top_.size();++i)top_[i].instanceContributionToHitGroupIndex=mapping[i][1];
         if(!Rebuild(transforms,active))return false;
         std::cout<<"Ray scene: "<<blas_.size()<<" BLAS, "<<top_.size()<<" instances, "<<bytes_<<" allocated/peak bytes\n";
         return true;
     } catch(const std::exception& e){error_=e.what();return false;}
+}
+void RayTracingScene::RecordWindRebuild(qhwi::CommandList* commands) {
+    if(windBlasIds_.empty())return;
+    commands->setState(vertices_.Get(),qhwi::BufferState_ComputeShader_StorageRead);
+    commands->setState(windBuildIndices_.Get(),qhwi::BufferState_ComputeShader_StorageRead);
+    auto barrier=[&]{commands->addGlobalBarrier({.srcStages=qhwi::PipelineStage_AllCommands,.srcAccess=qhwi::AccessMode_MemoryReadWrite,
+        .dstStages=qhwi::PipelineStage_AllCommands,.dstAccess=qhwi::AccessMode_MemoryReadWrite});};
+    barrier();commands->beginAccelerationStructurePass();
+    for(unsigned i=0;i<windBlasIds_.size();++i) {
+        commands->buildBottomLevelAccelerationStructure(blas_[windBlasIds_[i]].Get(),windBuildScratch_.Get(),&windBottoms_[i],1,windCpuScratch_.data());
+        barrier();
+    }
+    std::vector<qhwi::AccelerationStructure*> pointers;for(auto& b:blas_)pointers.push_back(b.Get());
+    commands->buildTopLevelAccelerationStructure(tlas_.Get(),nativeInstances_.Get(),tlasScratch_.Get(),top_.size(),pointers.data(),pointers.size());
+    commands->endAccelerationStructurePass();barrier();
 }
 bool RayTracingScene::Rebuild(std::span<const PbrInstance> transforms,std::span<const std::uint8_t> active) {
     try {

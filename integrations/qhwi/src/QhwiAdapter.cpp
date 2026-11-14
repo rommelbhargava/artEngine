@@ -13,6 +13,7 @@
 #include "Win32CameraInput.hpp"
 #include "SceneSettings.hpp"
 #include "RayTracing.hpp"
+#include "TreeWind.hpp"
 #ifdef ART_VIEWER_UI
 #include "PerformanceOverlay.hpp"
 #endif
@@ -478,7 +479,7 @@ bool RunGeometry(std::span<const float> positions,
         if(!depthPipeline||!depthCulledPipeline)return false;
     }
     auto vertexBuffer = device->createBuffer(qhwi::BufferDesc().setName("gltf_positions")
-        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer|qhwi::BufferUsage_ByteAddressBuffer|qhwi::BufferUsage_AccelerationStructureBuildSource).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
+        .setHeapType(qhwi::HeapType::eDefault).setUsage(qhwi::BufferUsage_VertexBuffer|qhwi::BufferUsage_ByteAddressBuffer|qhwi::BufferUsage_StorageBuffer|qhwi::BufferUsage_AccelerationStructureBuildSource).setSize(positions.size() / floatsPerVertex * gpuStride).setAutomaticBarriers(true));
     const bool lodEnabled=pbr&&setting("ART_MESH_LOD",1,0,1)>0;
     const float lodPixels=setting("ART_LOD_PIXELS",1.f,.1f,8.f);
     std::vector<unsigned> lodIndices;
@@ -822,6 +823,18 @@ bool RunGeometry(std::span<const float> positions,
     upload=nullptr;
     queue->reclaimResources();
 
+    TreeWind treeWind;
+    if(pbr&&!treeWind.Initialize(device.Get(),queue.Get(),vertexBuffer.Get(),positions,unsigned(floatsPerVertex),indices,pbrDraws)) {
+        std::cerr<<"Tree wind initialization failed\n";return false;
+    }
+    lighting.wind.vertices=treeWind.Count();
+    lighting.wind.enabled=setting("ART_TREE_WIND",1,0,1)>0;
+    lighting.wind.strength=setting("ART_WIND_STRENGTH",.025f,0,.08f);
+    lighting.wind.speed=setting("ART_WIND_SPEED",1,0,5);
+    lighting.wind.direction=setting("ART_WIND_DIRECTION",0,-180,180);
+    float windTime=0;const float fixedWindTime=setting("ART_WIND_TIME",-1,-1,100000);
+    std::uint64_t windDispatches=0;
+    std::cout<<"Tree wind: "<<treeWind.Count()<<" unique vertices\n";
     const auto ensureRayScene=[&](std::uint64_t revision) {
         auto& rt=lighting.ray;
         if(!depthPrepassActive){rt.status="Raster fallback: shared depth prepass disabled";return;}
@@ -924,6 +937,9 @@ bool RunGeometry(std::span<const float> positions,
     std::array<unsigned,8> taskGpuCount{};
     std::array<float,4> taskGpuLast{};
     for(auto& slot:taskQueries)for(auto& q:slot)q=device->createTimerQuery();
+    std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> windQueries;
+    std::array<bool,2> windSubmitted{};double windGpuSum=0;unsigned windGpuCount=0;
+    for(auto& query:windQueries)query=device->createTimerQuery();
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> gpuQueries;
     std::array<bool,2> querySubmitted{},shadowSubmitted{};
     std::array<qre::RefCountPtr<qhwi::TimerQuery>,2> clusterQueries;
@@ -983,6 +999,10 @@ bool RunGeometry(std::span<const float> positions,
                 }
             VisibilityBounds bounds;
             for(unsigned d=0;d<3;++d){bounds.center[d]=(lo[d]+hi[d])*0.5f;bounds.extent[d]=(hi[d]-lo[d])*0.5f;}
+            if(draw.wind_root_height[1]>0) {
+                // Maximum allowed bend is 8% of full tree height, in local XZ.
+                bounds.extent[0]+=.08f*draw.wind_root_height[1];bounds.extent[2]+=.08f*draw.wind_root_height[1];
+            }
             found=localBoundsCache.emplace(key,bounds).first;
         }
         visibilityBatches.push_back({draw.first_instance,draw.instance_count,instanceBounds.size()});
@@ -1186,6 +1206,14 @@ bool RunGeometry(std::span<const float> positions,
                 memorySession.backend.SlotWaitSucceeded(frameSlot);
             }
             metrics.fence_ms=std::chrono::duration<float,std::milli>(std::chrono::steady_clock::now()-fenceStart).count();
+            metrics.wind_ms=0;
+            if(windSubmitted[frameSlot]) {
+                float seconds=0;
+                if(device->getTimerQueryTimeInSec(windQueries[frameSlot].Get(),queue.Get(),false,seconds)) {
+                    metrics.wind_ms=seconds*1000;windGpuSum+=metrics.wind_ms;++windGpuCount;
+                }
+                windSubmitted[frameSlot]=false;
+            }
             for(unsigned i=0;i<4;++i) {
                 float seconds=0;
                 taskGpuLast[i]=0;
@@ -1335,6 +1363,11 @@ bool RunGeometry(std::span<const float> positions,
             const bool replacingSky=lighting.sky.enabled&&lighting.sky.replace_imported;
             if(replacingSky!=previousSkyReplacement){++casterRevision;previousSkyReplacement=replacingSky;updateCasterBounds();}
             ensureRayScene(casterRevision);
+            if(lighting.wind.enabled&&!lighting.wind.paused)windTime+=std::min(step,.1f)*lighting.wind.speed;
+            if(treeWind.Count()&&windQueries[frameSlot]) {frameCommandList->resetTimerQueryPool(windQueries[frameSlot].Get());frameCommandList->beginTimerQuery(windQueries[frameSlot].Get());}
+            const bool windChanged=treeWind.Record(frameCommandList.Get(),lighting.wind,fixedWindTime>=0?fixedWindTime:windTime);
+            if(windChanged) {++windDispatches;if(lighting.ray.ready)rayScene->RecordWindRebuild(frameCommandList.Get());}
+            if(treeWind.Count()&&windQueries[frameSlot]) {frameCommandList->endTimerQuery(windQueries[frameSlot].Get());frameCommandList->resolveTimerQueryData(windQueries[frameSlot].Get());windSubmitted[frameSlot]=true;}
             const bool raySun=lighting.ray.ready&&lighting.ray.shadows;
             bool rasterReceiver=false;
             rasterReceiverBounds.clear();
@@ -1366,7 +1399,7 @@ bool RunGeometry(std::span<const float> positions,
             std::array<FrustumPlanes,4> receiverPlanes{};
             if(atlasRequired&&shadowPlanner)for(unsigned c=0;c<4;++c)
                 receiverPlanes[c]=ReceiverCasterPlanes(cascadePlan.rows[c],restrictReceivers?std::span<const VisibilityBounds>(rasterReceiverBounds):std::span<const VisibilityBounds>{});
-            const bool reuseShadow=receiverPlanes==cachedReceiverPlanes&&atlasRequired&&shadowPlanner&&lighting.shadow_cache&&shadowCache.Reusable(cascadePlan,sun,casterRevision);
+            const bool reuseShadow=!windChanged&&receiverPlanes==cachedReceiverPlanes&&atlasRequired&&shadowPlanner&&lighting.shadow_cache&&shadowCache.Reusable(cascadePlan,sun,casterRevision);
             if(casterMoved&&!reuseShadow&&shadowCache.Reusable(cascadePlan,sun,casterRevision-1))++casterOnlyInvalidations;
             bool atlasRendered=false;
             lighting.shadow_cache_hit=lighting.shadows&&reuseShadow;
@@ -1926,6 +1959,8 @@ bool RunGeometry(std::span<const float> positions,
         std::cout<<"Cascade demand transition test passed\n";
     }
     std::cout<<"Cascade demand: required="<<atlasRequiredFrames<<", skipped="<<atlasSkippedFrames<<"\n";
+    std::cout<<"GPU task average: wind_and_as="<<windGpuSum/std::max(1u,windGpuCount)<<"ms samples="<<windGpuCount<<"\n";
+    std::cout<<"Tree wind dispatches: "<<windDispatches<<"; phase="<<windTime<<"\n";
     if(shadowPlanner)std::cout<<"Cascade atlas: 4x2048, updates="<<shadowUpdates<<", cache hits="<<shadowHits<<", caster selections="<<shadowSelected<<"/"<<shadowPotential<<", moving revision="<<casterRevision<<", caster-only invalidations="<<casterOnlyInvalidations<<"\n";
     if(cascadeSelfTest&&(casterRevision!=2||shadowUpdates<(shadowSelfTest?3u:4u)||shadowHits<1||(instanceData.size()>1&&casterOnlyInvalidations!=1))){std::cerr<<"Cascade invalidation self-test failed\n";return false;}
     if(shadowSelfTest) {

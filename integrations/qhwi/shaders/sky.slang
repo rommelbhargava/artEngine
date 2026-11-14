@@ -11,15 +11,16 @@ float3 SkyDisplay(float3 radiance) {
 }
 float3 SkyAtmosphere(float3 ray) {
     const float ground=6360,outer=6440;
-    float altitude=max(.001,skyView.y+cameraPositionAndAspect.y*skyView.z);
+    bool neural=neuralSkyParameters.x>.5;
+    float altitude=neural?.1:max(.001,skyView.y+cameraPositionAndAspect.y*skyView.z);
     float3 origin=float3(0,ground+altitude,0);
     float2 shell=SkySphere(origin,ray,outer),earth=SkySphere(origin,ray,ground);
     float begin=max(shell.x,0),end=shell.y;
     bool groundHit=earth.x>0;
     if(groundHit)end=min(end,earth.x);
     if(end<=begin)return 0;
-    float3 betaR=float3(.0058,.0135,.0331)*skyAir.z;
-    float3 betaM=float3(.021)*skyAir.w;
+    float3 betaR=float3(.0058,.0135,.0331)*(neural?1:skyAir.z);
+    float3 betaM=float3(.021)*(neural?neuralSkyParameters.y*.5:skyAir.w);
     float mu=dot(ray,sunDirectionIntensity.xyz);
     float phaseR=3*(1+mu*mu)/(16*3.14159265),phaseM=Phase(mu,.76);
     float2 optical=0;float3 source=0;float ds=(end-begin)/16;
@@ -104,9 +105,15 @@ float4 SkyClouds(float3 ray,float sceneDistance) {
     float opacity=1-transmittance;
     return float4(SkyDisplay(source/max(opacity,1e-6))*opacity,opacity);
 }
+#include "neural_sky.slang"
 float4 SkyLayer(float3 ray,float sceneDistance,bool background) {
     if(skyAir.x<.5)return 0;
     float4 clouds=SkyClouds(ray,background?cloudQuality.y/skyView.z:sceneDistance);
-    if(background)return float4(clouds.rgb+(1-clouds.a)*SkyAtmosphere(ray),1);
+    if(background) {
+        float3 sky=neuralSkyParameters.x>.5 && ray.y>=0 && sunDirectionIntensity.y>=0
+            ? SkyDisplay(NeuralSkyRadiance(ray,sunDirectionIntensity.xyz,neuralSkyParameters.y)*sunDirectionIntensity.w)
+            : SkyAtmosphere(ray);
+        return float4(clouds.rgb+(1-clouds.a)*sky,1);
+    }
     return clouds;
 }

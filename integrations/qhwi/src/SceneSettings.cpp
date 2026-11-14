@@ -34,6 +34,7 @@ template<class L,class F> void Fields(L& l,bool& culling,F&& f) {
     V("ao","radius",l.ao_radius,.0001,.5);V("ao","strength",l.ao_strength,0,4);
     V("ao","bias",l.ao_bias,.00001,.01);V("ao","debug",l.ao_debug,0,1);
     auto& s=l.sky;
+    V("sky","model",s.model,0,1);V("sky","turbidity",s.turbidity,1,6);
     V("sky","enabled",s.enabled,0,1);V("sky","clouds",s.clouds,0,1);
     V("sky","cloud_shadows",s.cloud_shadows,0,1);V("sky","replace_imported",s.replace_imported,0,1);
     V("sky","exposure",s.exposure,.1,5);V("sky","rayleigh",s.rayleigh,0,3);V("sky","mie",s.mie,0,4);

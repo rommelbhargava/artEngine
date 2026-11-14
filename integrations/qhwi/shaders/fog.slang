@@ -22,6 +22,7 @@ cbuffer VolumeLighting : register(b4) {
     float4 skyView; // cloud steps, observer altitude km, km/scene unit, time
     float4 cloudQuality; // wind km/sec, max distance km, self shadows, anisotropy
     float4 skyReserved;
+    float4 neuralSkyParameters; // model, turbidity, reserved, reserved
 };
 FogBoxData GetBox(uint i) {return boxes[i];}
 #ifdef ART_RAY_QUERY

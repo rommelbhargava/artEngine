@@ -8,6 +8,8 @@ struct SkyControls {
     float scale=.8f,wind_speed=15,wind_angle=0;
     float observer_height=100,meters_per_unit=1000;
     int steps=32;
+    int model=0; // 0: single scattering, 1: trained MLDSM clear-sky dome
+    float turbidity=2;
     float fixed_time=-1;
 };
 }

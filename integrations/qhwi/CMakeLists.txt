@@ -211,7 +211,7 @@ foreach(stage IN ITEMS vs ps)
         COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fog.slang"
             -target dxil -profile sm_6_6 -entry ${entry} -stage ${shader_stage}
             -o "${ART_QHWI_SHADER_DIR}/fog_${stage}.dxil"
-        DEPENDS shaders/fog.slang shaders/sky.slang)
+        DEPENDS shaders/fog.slang shaders/sky.slang shaders/neural_sky.slang shaders/neural_sky_weights.slang)
 endforeach()
 add_custom_target(art_qhwi_fog_shaders DEPENDS "${ART_QHWI_SHADER_DIR}/fog_vs.dxil" "${ART_QHWI_SHADER_DIR}/fog_ps.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_fog_shaders)
@@ -226,7 +226,7 @@ add_dependencies(art_qhwi_adapter art_qhwi_ray_shaders)
 add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil"
     COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fog.slang"
         -DART_RAY_QUERY=1 -target dxil -profile sm_6_6 -entry fragmentMain -stage pixel -o "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil"
-    DEPENDS shaders/fog.slang shaders/sky.slang shaders/ray_query.slang shaders/thin_material.slang)
+    DEPENDS shaders/fog.slang shaders/sky.slang shaders/neural_sky.slang shaders/neural_sky_weights.slang shaders/ray_query.slang shaders/thin_material.slang)
 add_custom_target(art_qhwi_ray_fog_shader DEPENDS "${ART_QHWI_SHADER_DIR}/fog_rt_ps.dxil")
 add_dependencies(art_qhwi_adapter art_qhwi_ray_fog_shader)
 add_executable(art_scene_settings_check EXCLUDE_FROM_ALL ../../tests/scene_settings_check.cpp)
@@ -308,3 +308,14 @@ target_include_directories(art_tree_wind_gpu_check PRIVATE "${CMAKE_CURRENT_SOUR
 target_link_libraries(art_tree_wind_gpu_check PRIVATE art_qhwi_adapter qhwi)
 target_compile_definitions(art_tree_wind_gpu_check PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
 set_target_properties(art_tree_wind_gpu_check PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/apps/viewer")
+
+add_custom_command(OUTPUT "${ART_QHWI_SHADER_DIR}/neural_sky_check.dxil"
+    COMMAND "${ART_SLANGC_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/neural_sky_check.slang"
+        -target dxil -profile sm_6_6 -entry computeMain -stage compute -o "${ART_QHWI_SHADER_DIR}/neural_sky_check.dxil"
+    DEPENDS shaders/neural_sky_check.slang shaders/neural_sky.slang shaders/neural_sky_weights.slang)
+add_custom_target(art_qhwi_neural_sky_check_shader DEPENDS "${ART_QHWI_SHADER_DIR}/neural_sky_check.dxil")
+add_executable(art_neural_sky_gpu_check EXCLUDE_FROM_ALL tests/neural_sky_gpu_check.cpp)
+target_link_libraries(art_neural_sky_gpu_check PRIVATE art_qhwi_adapter qhwi)
+target_compile_definitions(art_neural_sky_gpu_check PRIVATE ART_QHWI_SHADER_DIR="${ART_QHWI_SHADER_DIR}")
+add_dependencies(art_neural_sky_gpu_check art_qhwi_neural_sky_check_shader)
+set_target_properties(art_neural_sky_gpu_check PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/apps/viewer")

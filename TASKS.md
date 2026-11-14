@@ -1000,3 +1000,10 @@ Dependencies: instanced glTF viewer, shared depth, QHWI ray-query geometry, APP-
 Acceptance: anchored roots; common bend across material primitives; updated normals and conservative bounds; consistent raster shadows and ray shadows/reflections; persisted enable/pause/strength/speed/direction controls; exact rest-pose restoration; clean city rotation validation. Generic skeletal animation and independent per-instance wind remain separate.
 
 Evidence: GPU readback covers roots, static geometry, normals, disable restoration and a 2D dispatch boundary. Image tests show 288 raster-shadow, 221 ray-shadow and 1398 reflection receiver pixels changed. W7800/D3D12 city spin: 574 frames in 20.049 seconds at 640x360, all ray features active, no validation warnings/errors. Wind + AS averaged 12.03 ms. See docs/tree-wind.md and tests/tree_wind_city_check.py. Seven exact mesh variants are registered; shared instances have common phase and tree-local direction. AS rebuild cost remains an optimization opportunity.
+
+
+### SKY-002 - MLDSM neural clear-sky option
+- Priority: P1 | Status: Done | Dependencies: atmospheric sky, scene settings
+- Implement the paper's 6-12-3 network with real trained weights and sun-relative rotation.
+- Acceptance: selectable UI model/haze saved per scene; bounded daytime domain documented; independent reference accuracy and real GPU inference tested; Downtown West camera rotation with clouds/fog/rays remains stable.
+- Completed: trained artEngine-reference model, Slang inference, ImGui choice and persistence; 20k held-out samples, 5k GPU samples, viewer A/B captures and clean 20-second city rotation. See docs/neural-sky.md for measurements and interactive UI automation limitation.

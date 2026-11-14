@@ -308,8 +308,16 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::Checkbox("Replace imported sky meshes",&sky.replace_imported);
         if(!lighting.sampled_depth_available)ImGui::TextWrapped("Sky requires the shared depth prepass.");
         ImGui::SliderFloat("Sky exposure",&sky.exposure,.1f,5.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        const char* skyModels[]{"Single-scattering atmosphere","Neural sky (MLDSM)"};
+        ImGui::Combo("Sky model",&sky.model,skyModels,2);
+        if(sky.model==1) {
+            ImGui::SliderFloat("Neural haze (turbidity)",&sky.turbidity,1,6,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::TextWrapped("Trained clear-sky dome at 100 m altitude. Sun direction and exposure stay live. Clouds remain ray marched; environment lighting is separate.");
+        }
+        ImGui::BeginDisabled(sky.model==1);
         ImGui::SliderFloat("Rayleigh scattering",&sky.rayleigh,0,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Mie haze",&sky.mie,0,4,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::EndDisabled();
         ImGui::Checkbox("Volumetric clouds",&sky.clouds);
         ImGui::Checkbox("Cloud self shadows",&sky.cloud_shadows);
         ImGui::SliderFloat("Cloud coverage",&sky.coverage,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
@@ -320,7 +328,7 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::SliderInt("Cloud march steps",&sky.steps,16,96,"%d",ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Cloud wind (m/s)",&sky.wind_speed,0,60,"%.1f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Cloud wind direction",&sky.wind_angle,-180,180,"%.0f deg",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::DragFloat("Sky observer altitude (m)",&sky.observer_height,10,1,20000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat(sky.model==1?"Cloud observer altitude (m)":"Sky observer altitude (m)",&sky.observer_height,10,1,20000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::DragFloat("Sky meters per scene unit",&sky.meters_per_unit,10,1,100000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::TextWrapped("Sun direction comes from Lighting. Environment illumination is adjusted separately.");
     }

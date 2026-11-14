@@ -587,7 +587,7 @@ bool RunGeometry(std::span<const float> positions,
     if(pbr) {
         for(auto& buffer:fogConstants) {
             buffer=device->createBuffer(qhwi::BufferDesc().setName("fog_constants").setHeapType(qhwi::HeapType::eUpload)
-                .setUsage(qhwi::BufferUsage_ConstantBuffer).setSize(512).setAutomaticBarriers(true));
+                .setUsage(qhwi::BufferUsage_ConstantBuffer).setSize(528).setAutomaticBarriers(true));
             if(!buffer)return false;
         }
         fogBindings=device->createDescriptorSetLayout(qhwi::DescriptorSetLayoutDesc().addTexture(0,qhwi::ShaderStage_Pixel)
@@ -607,6 +607,7 @@ bool RunGeometry(std::span<const float> positions,
         sky.replace_imported=!std::getenv("ART_SKY_REPLACE_IMPORTED")||EnvironmentEnabled("ART_SKY_REPLACE_IMPORTED");
         sky.clouds=!std::getenv("ART_CLOUDS")||EnvironmentEnabled("ART_CLOUDS");
         sky.cloud_shadows=!std::getenv("ART_CLOUD_SHADOWS")||EnvironmentEnabled("ART_CLOUD_SHADOWS");
+        sky.model=int(setting("ART_SKY_MODEL",0,0,1));sky.turbidity=setting("ART_SKY_TURBIDITY",2,1,6);
         sky.exposure=setting("ART_SKY_EXPOSURE",1,.1f,5);
         sky.rayleigh=setting("ART_SKY_RAYLEIGH",1,0,3);sky.mie=setting("ART_SKY_MIE",1,0,4);
         sky.coverage=setting("ART_CLOUD_COVERAGE",.55f,0,1);sky.density=setting("ART_CLOUD_DENSITY",3,0,10);
@@ -1715,8 +1716,8 @@ bool RunGeometry(std::span<const float> positions,
                 std::array<float,20> constants{};
                 std::copy(cameraConstants.begin(),cameraConstants.end(),constants.begin());
                 constants[16]=float(pendingWidth);constants[17]=float(pendingHeight);constants[18]=lighting.fog.enabled?float(lighting.fog.count):0.f;constants[19]=halfResolution?2.f:0.f;
-                std::array<float,128> volume{};
-                static_assert(sizeof(volume)==512);
+                std::array<float,132> volume{};
+                static_assert(sizeof(volume)==528);
                 for(unsigned i=0;i<lighting.fog.count;++i) {
                     const auto& box=lighting.fog.boxes[i];const unsigned offset=i*12;
                     for(unsigned a=0;a<3;++a){volume[offset+a]=box.position[a];volume[offset+4+a]=box.size[a]*.5f;volume[offset+8+a]=box.color[a];}
@@ -1740,6 +1741,7 @@ bool RunGeometry(std::span<const float> positions,
                 volume[116]=float(sky.steps);volume[117]=sky.observer_height*.001f;volume[118]=sky.meters_per_unit*.001f;
                 volume[119]=sky.fixed_time>=0?sky.fixed_time:std::chrono::duration<float>(now-measurementStart).count();
                 volume[120]=sky.wind_speed*.001f;volume[121]=100;volume[122]=sky.cloud_shadows?1.f:0.f;volume[123]=.4f;
+                volume[128]=float(sky.model);volume[129]=sky.turbidity;
                 volume[124]=rayVolume?1.f:0.f;volume[125]=lighting.ray.bias;volume[126]=lighting.ray.distance;volume[127]=float(lighting.ray.volume_stride);
                 // Each upload slot is written only after its own frame fence.
                 auto* mapped=fogConstants[frameSlot]->map(0,sizeof(volume));
@@ -1987,6 +1989,7 @@ bool RunGeometry(std::span<const float> positions,
     std::cout<<"Final camera: "<<camera.position[0]<<","<<camera.position[1]<<","<<camera.position[2]<<","<<camera.yaw<<","<<camera.pitch<<" (angles in radians), locked="<<lockCamera<<"\n";
     std::cout<<"Shared graph executor: "<<graphFrames<<" recorded frames\n";
     std::cout<<"Clusters: "<<lighting.clustered<<", assignment="<<metrics.cluster_ms<<"ms, scene="<<metrics.scene_ms<<"ms, list bytes per slot="<<clusterBytes<<"\n";
+    std::cout<<"Sky model: "<<(lighting.sky.model==1?"MLDSM neural":"single scattering")<<", enabled="<<lighting.sky.enabled<<", turbidity="<<lighting.sky.turbidity<<"\n";
     std::cout<<"Ray lighting: ready="<<lighting.ray.ready<<", shadows="<<lighting.ray.shadows<<", reflections="<<lighting.ray.reflections
         <<", volume="<<lighting.ray.volume_shadows<<", surface GPU="<<lighting.ray.lighting_ms<<"ms, volume stride="<<lighting.ray.volume_stride<<"\n";
     std::cout<<"Local lights: "<<localLights.size()<<", points="<<lighting.local_points<<", spots="<<lighting.local_spots<<", gain="<<lighting.local_gain<<", rectangles="<<lighting.area_count<<", areas="<<lighting.local_areas<<"\n";

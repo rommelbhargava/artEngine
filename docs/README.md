@@ -78,3 +78,5 @@ GGX scene reflections, volume visibility, controls and validation.
 consumer-based shadow scheduling and the Downtown performance comparison.
 
 [Compute tree wind](tree-wind.md) documents tree selection, anchored deformation, controls, ray/shadow integration and GPU validation.
+
+[Neural sky](neural-sky.md) documents the trained MLDSM sky option, its domain, UI controls, provenance and validation.

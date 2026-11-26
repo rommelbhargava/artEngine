@@ -32,6 +32,8 @@ struct LightingControls {
     std::size_t area_count=0;
     float local_gain=1;
     float azimuth=35, elevation=55, intensity=3, ambient=0.08f, bias=0.001f;
+    bool sun_animation=false;
+    float sun_day_seconds=120, sun_phase=0;
     // Shared AO output is neutral white when Off or when depth is unavailable.
     AmbientOcclusionRequest ambient_occlusion=AmbientOcclusionRequest::Off;
     bool sampled_depth_available=false;

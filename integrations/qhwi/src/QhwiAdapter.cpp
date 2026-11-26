@@ -1154,6 +1154,11 @@ bool RunGeometry(std::span<const float> positions,
             const auto now = std::chrono::steady_clock::now();
             const float step = std::chrono::duration<float>(now - previousTick).count();
             previousTick = now;
+            if(lighting.sun_animation) {
+                lighting.sun_phase=std::fmod(lighting.sun_phase+step*6.28318530718f/std::max(30.f,lighting.sun_day_seconds),6.28318530718f);
+                lighting.azimuth=lighting.sun_phase*57.2957795131f-180.f;
+                lighting.elevation=std::max(-12.f,78.f*std::sin(lighting.sun_phase));
+            }
             CameraFrameInput input{};
             if (fly) {
                 input=cameraInput.Consume();

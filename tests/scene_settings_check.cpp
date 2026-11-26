@@ -20,6 +20,7 @@ int main() {
     const auto scene=root/"scene";fs::create_directory(scene);
     const auto file=scene/"artEngine.settings.json";
     LightingControls controls;bool culling=false;FlyCamera camera;
+    controls.sun_animation=true;controls.sun_day_seconds=180;controls.sun_phase=1.2f;
     controls.sky.model=1;controls.sky.turbidity=3.75f;controls.sky.steps=192;controls.sky.cloud_blue_noise=false;
     controls.sky.coverage=.37f;controls.intensity=7;controls.ambient_occlusion=AmbientOcclusionRequest::Ssao;
     controls.fog.count=2;controls.fog.boxes[1].position={1,2,3};controls.fog.boxes[1].enabled=false;
@@ -53,6 +54,7 @@ int main() {
         LightingControls restored;bool restoredCulling=true;FlyCamera restoredCamera;
         SceneSettingsSession session;session.Open(scene,{},restored,restoredCulling,restoredCamera);
         check(session.Loaded()&&!session.Status().failed);
+        check(restored.sun_animation&&restored.sun_day_seconds==180&&std::abs(restored.sun_phase-1.2f)<1e-6f);
         check(restored.sky.model==1&&restored.sky.turbidity==3.75f&&restored.sky.steps==192&&!restored.sky.cloud_blue_noise);
         check(restored.sky.coverage==.72f&&restored.sky.wind_speed==31&&restored.intensity==7);
         check(restored.fog.count==2&&restored.fog.boxes[1].position==std::array<float,3>{4,5,6}&&!restored.fog.boxes[1].enabled);

@@ -19,6 +19,7 @@ std::string Utf8(const std::filesystem::path& path) {
 template<class L,class F> void Fields(L& l,bool& culling,F&& f) {
 #define V(g,n,x,lo,hi) f(g,n,x,double(lo),double(hi))
     V("sun","azimuth",l.azimuth,-180,180);V("sun","elevation",l.elevation,5,90);
+    V("sun","animation",l.sun_animation,0,1);V("sun","day_seconds",l.sun_day_seconds,30,600);V("sun","phase",l.sun_phase,0,6.28318530718);
     V("sun","intensity",l.intensity,0,10);V("sun","ambient",l.ambient,0,.4);
     V("sun","shadows",l.shadows,0,1);V("sun","bias",l.bias,.00005,.005);
     V("sun","distance",l.shadow_distance,.02,20);V("sun","split_lambda",l.split_lambda,0,1);

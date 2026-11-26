@@ -189,8 +189,14 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
             ImGui::Text("Shadow casters: %zu in %zu batches; cache %s",lighting.shadow_casters,lighting.shadow_batches,lighting.shadow_cache_hit?"hit":"miss");
             ImGui::TreePop();
         }
+        if(ImGui::Checkbox(lighting.sun_animation?"Pause sun trajectory":"Play sun trajectory",&lighting.sun_animation)&&lighting.sun_animation) {
+            lighting.sun_phase=(lighting.azimuth+180.f)*.01745329252f;
+        }
+        ImGui::SliderFloat("Sun cycle (seconds)",&lighting.sun_day_seconds,30,600,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::BeginDisabled(lighting.sun_animation);
         ImGui::SliderFloat("Sun azimuth",&lighting.azimuth,-180,180,"%.1f deg");
         ImGui::SliderFloat("Sun elevation",&lighting.elevation,5,90,"%.1f deg");
+        ImGui::EndDisabled();
         ImGui::SliderFloat("Sun intensity",&lighting.intensity,0,10);
         if(!lighting.ibl)ImGui::SliderFloat("Ambient preview",&lighting.ambient,0,0.4f);
         ImGui::SliderFloat("Shadow bias",&lighting.bias,0.00005f,0.005f,"%.5f");

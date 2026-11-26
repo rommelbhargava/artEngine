@@ -20,7 +20,7 @@ int main() {
     const auto scene=root/"scene";fs::create_directory(scene);
     const auto file=scene/"artEngine.settings.json";
     LightingControls controls;bool culling=false;FlyCamera camera;
-    controls.sky.model=1;controls.sky.turbidity=3.75f;
+    controls.sky.model=1;controls.sky.turbidity=3.75f;controls.sky.steps=192;controls.sky.cloud_blue_noise=false;
     controls.sky.coverage=.37f;controls.intensity=7;controls.ambient_occlusion=AmbientOcclusionRequest::Ssao;
     controls.fog.count=2;controls.fog.boxes[1].position={1,2,3};controls.fog.boxes[1].enabled=false;
     controls.fog.shadow_softness=8;controls.fog.debug_view=1;
@@ -53,7 +53,7 @@ int main() {
         LightingControls restored;bool restoredCulling=true;FlyCamera restoredCamera;
         SceneSettingsSession session;session.Open(scene,{},restored,restoredCulling,restoredCamera);
         check(session.Loaded()&&!session.Status().failed);
-        check(restored.sky.model==1&&restored.sky.turbidity==3.75f);
+        check(restored.sky.model==1&&restored.sky.turbidity==3.75f&&restored.sky.steps==192&&!restored.sky.cloud_blue_noise);
         check(restored.sky.coverage==.72f&&restored.sky.wind_speed==31&&restored.intensity==7);
         check(restored.fog.count==2&&restored.fog.boxes[1].position==std::array<float,3>{4,5,6}&&!restored.fog.boxes[1].enabled);
         check(restored.fog.shadow_softness==8&&restored.fog.debug_view==1);
@@ -107,7 +107,7 @@ int main() {
         const auto clampFile=root/"clamp.json";write(clampFile,values);
         LightingControls restored;bool visible=true;FlyCamera pose;SceneSettingsSession session;
         session.Open(scene,clampFile,restored,visible,pose);check(session.Loaded());
-        check(restored.sky.coverage==1&&restored.sky.steps==96);
+        check(restored.sky.coverage==1&&restored.sky.steps==192);
     }
     {
         const auto blocked=root/"not-a-directory";std::ofstream(blocked)<<"unchanged";

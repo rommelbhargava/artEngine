@@ -20,7 +20,7 @@ cbuffer VolumeLighting : register(b4) {
     float4 cloudShape; // enable, coverage, density / km, base altitude km
     float4 cloudLayer; // thickness km, frequency / km, wind direction xz
     float4 skyView; // cloud steps, observer altitude km, km/scene unit, time
-    float4 cloudQuality; // wind km/sec, max distance km, self shadows, anisotropy
+    float4 cloudQuality; // wind km/sec, max distance km, self shadows, blue-noise jitter
     float4 skyReserved;
     float4 neuralSkyParameters; // model, turbidity, reserved, reserved
 };
@@ -120,7 +120,7 @@ float4 fragmentMain(float4 pixel:SV_Position):SV_Target {
     float sceneZ=sceneDepth.Load(int3(clamp(int2(uv*viewport.xy),int2(0),int2(viewport.xy)-1),0));
     float end=sceneZ/viewRay.z;
     uint debug=uint(clamp(fogExtra.z,0,2));
-    float4 sky=debug==0&&viewport.w<1.5?SkyLayer(ray,end,sceneZ>=19.999):float4(0);
+    float4 sky=debug==0&&viewport.w<1.5?SkyLayer(ray,end,sceneZ>=19.999,pixel.xy):float4(0);
     float2 spans[3];float boundaries[6];
     for(uint i=0;i<3;++i) {
         spans[i]=0;

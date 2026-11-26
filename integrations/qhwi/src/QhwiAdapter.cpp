@@ -612,7 +612,7 @@ bool RunGeometry(std::span<const float> positions,
         sky.rayleigh=setting("ART_SKY_RAYLEIGH",1,0,3);sky.mie=setting("ART_SKY_MIE",1,0,4);
         sky.coverage=setting("ART_CLOUD_COVERAGE",.55f,0,1);sky.density=setting("ART_CLOUD_DENSITY",3,0,10);
         sky.base_height=setting("ART_CLOUD_BASE",2000,100,12000);sky.thickness=setting("ART_CLOUD_THICKNESS",1000,100,6000);
-        sky.scale=setting("ART_CLOUD_SCALE",.8f,.1f,3);sky.steps=int(setting("ART_CLOUD_STEPS",32,16,96));
+        sky.scale=setting("ART_CLOUD_SCALE",.8f,.1f,3);sky.steps=int(setting("ART_CLOUD_STEPS",64,16,192));
         sky.wind_speed=setting("ART_CLOUD_WIND_SPEED",15,0,60);sky.wind_angle=setting("ART_CLOUD_WIND_ANGLE",0,-180,180);
         sky.observer_height=setting("ART_SKY_ALTITUDE",100,1,20000);sky.meters_per_unit=setting("ART_SKY_METERS_PER_UNIT",1000,1,100000);
         sky.fixed_time=setting("ART_SKY_TIME",-1,-1,86400);
@@ -1740,7 +1740,7 @@ bool RunGeometry(std::span<const float> positions,
                 volume[114]=std::cos(sky.wind_angle*.01745329252f);volume[115]=std::sin(sky.wind_angle*.01745329252f);
                 volume[116]=float(sky.steps);volume[117]=sky.observer_height*.001f;volume[118]=sky.meters_per_unit*.001f;
                 volume[119]=sky.fixed_time>=0?sky.fixed_time:std::chrono::duration<float>(now-measurementStart).count();
-                volume[120]=sky.wind_speed*.001f;volume[121]=100;volume[122]=sky.cloud_shadows?1.f:0.f;volume[123]=.4f;
+                volume[120]=sky.wind_speed*.001f;volume[121]=100;volume[122]=sky.cloud_shadows?1.f:0.f;volume[123]=sky.cloud_blue_noise?1.f:0.f;
                 volume[128]=float(sky.model);volume[129]=sky.turbidity;
                 volume[124]=rayVolume?1.f:0.f;volume[125]=lighting.ray.bias;volume[126]=lighting.ray.distance;volume[127]=float(lighting.ray.volume_stride);
                 // Each upload slot is written only after its own frame fence.

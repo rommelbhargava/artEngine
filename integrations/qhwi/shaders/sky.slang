@@ -48,6 +48,22 @@ float3 SkyAtmosphere(float3 ray) {
     else color+=viewT*smoothstep(cos(.0055),cos(.0043),mu)*20*sunDirectionIntensity.w;
     return SkyDisplay(color);
 }
+// 8x8 progressive toroidal farthest-point rank tile. Each prefix is spatially
+// dispersed; use the rank as a per-pixel stratified march offset.
+static const uint CloudBlueNoiseRanks[64]={
+  17,42,5,56,23,36,11,48,
+  60,9,30,19,52,1,46,27,
+  13,54,21,38,7,44,25,58,
+  34,3,50,15,40,29,62,8,
+  22,47,10,59,18,33,4,53,
+  2,39,24,45,14,57,20,35,
+  51,16,61,6,31,41,12,49,
+  28,63,32,0,55,26,43,37
+};
+float CloudBlueNoise(float2 pixel) {
+    uint2 p=uint2(pixel)&7;
+    return (CloudBlueNoiseRanks[p.y*8+p.x]+.5)/64.0;
+}
 float CloudHash(float3 p) {
     p=frac(p*.1031);p+=dot(p,p.yzx+33.33);
     return frac((p.x+p.y)*p.z);
@@ -67,7 +83,7 @@ float CloudDensity(float3 world) {
     float n=.65*CloudNoise(p)+.35*CloudNoise(p*2.03+float3(11,7,19));
     return saturate((n-(1-cloudShape.y))*3)*smoothstep(0,.15,h)*(1-smoothstep(.65,1,h))*cloudShape.z;
 }
-float4 SkyClouds(float3 ray,float sceneDistance) {
+float4 SkyClouds(float3 ray,float sceneDistance,float2 pixel) {
     if(cloudShape.x<.5||cloudShape.y<=0||cloudShape.z<=0)return 0;
     float3 origin=cameraPositionAndAspect.xyz*skyView.z;origin.y+=skyView.y;
     float lo=0,hi=min(sceneDistance*skyView.z,cloudQuality.y);
@@ -78,11 +94,12 @@ float4 SkyClouds(float3 ray,float sceneDistance) {
         lo=max(lo,min(a,b));hi=min(hi,max(a,b));
     }
     if(hi<=lo)return 0;
-    uint steps=uint(clamp(skyView.x,16,96));float ds=(hi-lo)/steps;
+    uint steps=uint(clamp(skyView.x,16,192));float ds=(hi-lo)/steps;
+    float jitter=cloudQuality.w>.5?CloudBlueNoise(pixel):.5;
     float transmittance=1;float3 source=0;
-    float phase=Phase(dot(ray,sunDirectionIntensity.xyz),cloudQuality.w);
+    float phase=Phase(dot(ray,sunDirectionIntensity.xyz),.4);
     for(uint i=0;i<steps;++i) {
-        float3 world=origin+ray*(lo+(float(i)+.5)*ds);
+        float3 world=origin+ray*(lo+(float(i)+jitter)*ds);
         float density=CloudDensity(world);
         if(density<=0)continue;
         float sunT=0;
@@ -97,7 +114,11 @@ float4 SkyClouds(float3 ray,float sceneDistance) {
         }
         float stepT=exp(-density*ds);
         float3 sunlight=lerp(float3(1,.4,.15),float3(1,.98,.94),saturate(sunDirectionIntensity.y*4));
-        float3 illumination=float3(.18,.25,.38)+sunlight*sunDirectionIntensity.w*phase*4*sunT;
+        // Broad white direct illumination keeps sunlit cloud bodies bright from
+        // every viewing angle. The phase term adds a softer forward-scattering
+        // accent; self-shadow transmittance still darkens occluded cloud layers.
+        float direct=sunDirectionIntensity.y>0?sunDirectionIntensity.w*sunT:0;
+        float3 illumination=float3(.42,.46,.52)+sunlight*direct*(.38+phase*1.4);
         source+=transmittance*(1-stepT)*illumination;
         transmittance*=stepT;
         if(transmittance<.005)break;
@@ -106,9 +127,9 @@ float4 SkyClouds(float3 ray,float sceneDistance) {
     return float4(SkyDisplay(source/max(opacity,1e-6))*opacity,opacity);
 }
 #include "neural_sky.slang"
-float4 SkyLayer(float3 ray,float sceneDistance,bool background) {
+float4 SkyLayer(float3 ray,float sceneDistance,bool background,float2 pixel) {
     if(skyAir.x<.5)return 0;
-    float4 clouds=SkyClouds(ray,background?cloudQuality.y/skyView.z:sceneDistance);
+    float4 clouds=SkyClouds(ray,background?cloudQuality.y/skyView.z:sceneDistance,pixel);
     if(background) {
         float3 sky=neuralSkyParameters.x>.5 && ray.y>=0 && sunDirectionIntensity.y>=0
             ? SkyDisplay(NeuralSkyRadiance(ray,sunDirectionIntensity.xyz,neuralSkyParameters.y)*sunDirectionIntensity.w)

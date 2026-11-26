@@ -325,7 +325,8 @@ void PerformanceOverlay::NewFrame(const ViewerMetrics& m,bool mouseLook,Lighting
         ImGui::DragFloat("Cloud base (m)",&sky.base_height,10,100,12000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::DragFloat("Cloud thickness (m)",&sky.thickness,10,100,6000,"%.0f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Cloud frequency",&sky.scale,.1f,3,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SliderInt("Cloud march steps",&sky.steps,16,96,"%d",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SliderInt("Cloud march steps",&sky.steps,16,192,"%d",ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Checkbox("Blue-noise cloud sampling",&sky.cloud_blue_noise);
         ImGui::SliderFloat("Cloud wind (m/s)",&sky.wind_speed,0,60,"%.1f",ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Cloud wind direction",&sky.wind_angle,-180,180,"%.0f deg",ImGuiSliderFlags_AlwaysClamp);
         ImGui::DragFloat(sky.model==1?"Cloud observer altitude (m)":"Sky observer altitude (m)",&sky.observer_height,10,1,20000,"%.0f",ImGuiSliderFlags_AlwaysClamp);

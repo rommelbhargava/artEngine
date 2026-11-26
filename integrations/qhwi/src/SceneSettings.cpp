@@ -42,7 +42,8 @@ template<class L,class F> void Fields(L& l,bool& culling,F&& f) {
     V("sky","base_height",s.base_height,100,12000);V("sky","thickness",s.thickness,100,6000);
     V("sky","scale",s.scale,.1,3);V("sky","wind_speed",s.wind_speed,0,60);
     V("sky","wind_angle",s.wind_angle,-180,180);V("sky","observer_height",s.observer_height,1,20000);
-    V("sky","meters_per_unit",s.meters_per_unit,1,100000);V("sky","steps",s.steps,16,96);
+    V("sky","meters_per_unit",s.meters_per_unit,1,100000);V("sky","steps",s.steps,16,192);
+    V("sky","cloud_blue_noise",s.cloud_blue_noise,0,1);
     auto& fog=l.fog;
     V("fog","enabled",fog.enabled,0,1);V("fog","show_bounds",fog.show_bounds,0,1);
     V("fog","placement_distance",fog.placement_distance,.0001,20);V("fog","steps",fog.steps,16,128);

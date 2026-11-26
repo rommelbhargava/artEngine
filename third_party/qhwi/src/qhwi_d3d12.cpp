@@ -1077,7 +1077,9 @@ void qhwi::D3dCommandList::buildBottomLevelAccelerationStructure(AccelerationStr
     buildInputs.pGeometryDescs = descriptors;
 
     buildDesc.DestAccelerationStructureData = static_cast<D3dAccelerationStructure*>(accelerationStructure)->getDeviceAddress();
-    buildDesc.SourceAccelerationStructureData = NULL;
+    // In-place updates must reference the existing structure (DXR update contract).
+    buildDesc.SourceAccelerationStructureData = buildMode == AccelerationStructureBuildMode::eUpdate
+        ? buildDesc.DestAccelerationStructureData : 0;
     buildDesc.ScratchAccelerationStructureData = static_cast<D3dBuffer*>(scratchBuffer)->getDeviceAddress();
 
     m_commandList->BuildRaytracingAccelerationStructure(&buildDesc, 0, nullptr);
@@ -1118,7 +1120,9 @@ void qhwi::D3dCommandList::buildTopLevelAccelerationStructure(AccelerationStruct
     D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC buildDesc{};
     buildDesc.DestAccelerationStructureData = static_cast<D3dAccelerationStructure*>(accelerationStructure)->getDeviceAddress();
     buildDesc.Inputs = buildInputs;
-    buildDesc.SourceAccelerationStructureData = NULL;
+    // In-place updates must reference the existing structure (DXR update contract).
+    buildDesc.SourceAccelerationStructureData = buildMode == AccelerationStructureBuildMode::eUpdate
+        ? buildDesc.DestAccelerationStructureData : 0;
     buildDesc.ScratchAccelerationStructureData = static_cast<D3dBuffer*>(scratchBuffer)->getDeviceAddress();
 
     m_commandList->BuildRaytracingAccelerationStructure(&buildDesc, 0, nullptr);

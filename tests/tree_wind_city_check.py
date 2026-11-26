@@ -13,6 +13,7 @@ settings.setdefault('fog',dict(enabled=True,ambient=0,sun_gain=1.263,anisotropy=
 settings.setdefault('sun',dict(azimuth=-47.5,elevation=42.4,intensity=7.297,shadows=True))
 file=out/'test-settings.json';file.write_text(json.dumps(settings))
 env={k:v for k,v in os.environ.items() if not k.startswith('ART_')}
+if os.environ.get('ART_WIND_AS_REBUILD'):env['ART_WIND_AS_REBUILD']='1'
 env.update(ART_SCENE_PATH=str(scene),ART_SETTINGS_FILE=str(file),ART_MATERIAL_OVERRIDES=str(root/'config/materials/downtownwest.materials.gltf'),ART_VIEWER_WIDTH='640',ART_VIEWER_HEIGHT='360',ART_VIEWER_DURATION_MS=str(args.duration),ART_VIEWER_SPIN_TEST='1',ART_VIEWER_LOCK_VIEWPORT='1',ART_VIEWER_HIDE_UI='1',ART_GPU_DEBUG='1',ART_VSYNC='0',ART_VIEWER_CAPTURE=str(out/'spin.ppm'))
 log=out/'spin.log'
 with log.open('w') as output:subprocess.run([str(viewer)],cwd=root,env=env,stdout=output,stderr=subprocess.STDOUT,check=True)

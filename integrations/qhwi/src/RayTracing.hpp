@@ -42,6 +42,7 @@ private:
     std::vector<qhwi::Texture*> textures_;
     std::string error_;
     std::uint64_t bytes_=0;
+    bool windRefit_=true;
     qre::RefCountPtr<qhwi::Sampler> sampler_;
     std::array<qhwi::Texture*,3> environment_{};
     std::array<qhwi::Buffer*,2> fogConstants_{};

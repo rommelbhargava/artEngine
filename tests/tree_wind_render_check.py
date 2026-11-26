@@ -15,6 +15,7 @@ for kind in ('reflection','shadow','raster'):
     for time in (0,3):
         tag=kind+str(time)
         env={k:v for k,v in os.environ.items() if not k.startswith('ART_')}
+        if os.environ.get('ART_WIND_AS_REBUILD'):env['ART_WIND_AS_REBUILD']='1'
         env.update(ART_SCENE_PATH=str(folder),ART_SCENE_SETTINGS='0',ART_VIEWER_CAMERA='0,0.04,0.4,0,-12',ART_VIEWER_WIDTH='640',ART_VIEWER_HEIGHT='360',ART_VIEWER_DURATION_MS='600',ART_VIEWER_HIDE_UI='1',ART_VIEWER_LOCK_CAMERA='1',ART_VIEWER_LOCK_VIEWPORT='1',ART_GPU_DEBUG='1',ART_VSYNC='0',ART_DEPTH_PREPASS='1',ART_AO='off',ART_SKY='0',ART_FOG='0',ART_SHADOWS='1',ART_RT_SHADOWS='0' if kind=='raster' else '1',ART_RT_REFLECTIONS='0' if matte else '1',ART_RT_VOLUME_SHADOWS='0',ART_RT_REFLECTION_SAMPLES='1',ART_RT_DISTANCE='2',ART_TREE_WIND='1',ART_WIND_STRENGTH='.08',ART_WIND_TIME=str(time),ART_VIEWER_CAPTURE=str(out/(tag+'.ppm')))
         log=out/(tag+'.log')
         with log.open('w') as f:subprocess.run([str(viewer)],cwd=root,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)

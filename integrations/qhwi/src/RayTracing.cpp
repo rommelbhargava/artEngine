@@ -1,4 +1,5 @@
 #include <bit>
+#include <cstdlib>
 #include "RayTracing.hpp"
 #include <algorithm>
 #include <cstring>
@@ -32,6 +33,7 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
     std::span<const std::uint8_t> active,std::span<const std::array<qhwi::Texture*,5>> maps,std::span<const std::array<qhwi::Texture*,2>> thinMaps,std::uint64_t budget) {
     try {
         if(!device->supportsRayQuery()){error_="Hardware ray queries unavailable";return false;}
+        windRefit_=!std::getenv("ART_WIND_AS_REBUILD");
         device_=device;queue_=queue;vertices_=vertices;indices_=indices;instances_=instances;
         std::map<std::pair<unsigned,unsigned>,unsigned> geometry;
         std::vector<qhwi::BottomLevelDescriptor> bottoms;
@@ -87,19 +89,21 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
         std::vector<std::max_align_t> scratch((device->getBottomLevelScratchSize(1)+sizeof(std::max_align_t)-1)/sizeof(std::max_align_t));
         std::vector<qhwi::AccelerationStructureBuildInfo> sizes;
         std::uint64_t maxScratch=0;
-        for(auto& b:bottoms) {
-            auto info=device->getAccelerationStructureBuildInfo(&b,1,scratch.data());
-            bytes_+=info.accelerationStructureSize;maxScratch=std::max(maxScratch,info.buildScratchSize);sizes.push_back(info);
+        for(unsigned id=0;id<bottoms.size();++id) {
+            auto& b=bottoms[id];
+            auto flags=windGeometry.contains(id)?qhwi::AccelerationStructureBuildFlag_AllowUpdate:qhwi::AccelerationStructureBuildFlag_None;
+            auto info=device->getAccelerationStructureBuildInfo(&b,1,scratch.data(),qhwi::AccelerationStructureBuildMode::eBuild,flags);
+            bytes_+=info.accelerationStructureSize;maxScratch=std::max(maxScratch,std::max(info.buildScratchSize,info.updateScratchSize));sizes.push_back(info);
         }
-        const auto topSize=device->getAccelerationStructureBuildInfo(top_.size());
-        bytes_+=topSize.accelerationStructureSize+topSize.buildScratchSize+maxScratch+mapping.size()*8+materials.size()*sizeof(RtMaterial)+top_.size()*64+buildIndices.size()*4;
+        const auto topSize=device->getAccelerationStructureBuildInfo(top_.size(),qhwi::AccelerationStructureBuildMode::eBuild,qhwi::AccelerationStructureBuildFlag_AllowUpdate);
+        bytes_+=topSize.accelerationStructureSize+std::max(topSize.buildScratchSize,topSize.updateScratchSize)+maxScratch+mapping.size()*8+materials.size()*sizeof(RtMaterial)+top_.size()*64+buildIndices.size()*4;
         if(bytes_>budget)throw std::runtime_error("Ray acceleration structures require "+std::to_string(bytes_)+" bytes; budget="+std::to_string(budget));
         auto buffer=[&](std::size_t size,qhwi::BufferUsageMask usage){return device->createBuffer(qhwi::BufferDesc().setSize(size).setUsage(usage).setAutomaticBarriers(true));};
         materials_=buffer(materials.size()*sizeof(RtMaterial),qhwi::BufferUsage_StructuredBuffer);
         mapping_=buffer(mapping.size()*8,qhwi::BufferUsage_StructuredBuffer);
         auto buildScratch=buffer(maxScratch,qhwi::BufferUsage_StorageBuffer);
         auto buildIndexBuffer=buffer(buildIndices.size()*4,qhwi::BufferUsage_AccelerationStructureBuildSource);
-        tlasScratch_=buffer(topSize.buildScratchSize,qhwi::BufferUsage_StorageBuffer);
+        tlasScratch_=buffer(std::max(topSize.buildScratchSize,topSize.updateScratchSize),qhwi::BufferUsage_StorageBuffer);
         tlas_=device->createAccelerationStructure(qhwi::AccelerationStructureDesc().setIsTopLevel(true).setAllocationSize(topSize.accelerationStructureSize));
         if(!materials_||!mapping_||!buildScratch||!buildIndexBuffer||!tlasScratch_||!tlas_)throw std::runtime_error("Ray allocation failed");
         auto commands=device->createCommandList(queue,{.name="ray_scene_initial_build",.supportsAutomaticBarriers=true});
@@ -114,7 +118,8 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
             bottoms[i].triangles.indexBuffer=buildIndexBuffer.Get();
             auto as=device->createAccelerationStructure(qhwi::AccelerationStructureDesc().setAllocationSize(sizes[i].accelerationStructureSize));
             if(!as)throw std::runtime_error("BLAS allocation failed");
-            commands->buildBottomLevelAccelerationStructure(as.Get(),buildScratch.Get(),&bottoms[i],1,scratch.data());
+            commands->buildBottomLevelAccelerationStructure(as.Get(),buildScratch.Get(),&bottoms[i],1,scratch.data(),
+                qhwi::AccelerationStructureBuildMode::eBuild,windGeometry.contains(i)?qhwi::AccelerationStructureBuildFlag_AllowUpdate:qhwi::AccelerationStructureBuildFlag_None);
             commands->addGlobalBarrier({.srcStages=qhwi::PipelineStage_AllCommands,.srcAccess=qhwi::AccessMode_MemoryReadWrite,
                 .dstStages=qhwi::PipelineStage_AllCommands,.dstAccess=qhwi::AccessMode_MemoryReadWrite});blas_.push_back(as);
         }
@@ -128,6 +133,7 @@ bool RayTracingScene::Initialize(qhwi::Device* device,qhwi::CommandQueue* queue,
         // Stash the CPU mapping for TLAS updates using stable draw/instance order.
         for(unsigned i=0;i<top_.size();++i)top_[i].instanceContributionToHitGroupIndex=mapping[i][1];
         if(!Rebuild(transforms,active))return false;
+        std::cout<<"Wind acceleration mode: "<<(windRefit_?"refit":"rebuild")<<"\n";
         std::cout<<"Ray scene: "<<blas_.size()<<" BLAS, "<<top_.size()<<" instances, "<<bytes_<<" allocated/peak bytes\n";
         return true;
     } catch(const std::exception& e){error_=e.what();return false;}
@@ -140,11 +146,13 @@ void RayTracingScene::RecordWindRebuild(qhwi::CommandList* commands) {
         .dstStages=qhwi::PipelineStage_AllCommands,.dstAccess=qhwi::AccessMode_MemoryReadWrite});};
     barrier();commands->beginAccelerationStructurePass();
     for(unsigned i=0;i<windBlasIds_.size();++i) {
-        commands->buildBottomLevelAccelerationStructure(blas_[windBlasIds_[i]].Get(),windBuildScratch_.Get(),&windBottoms_[i],1,windCpuScratch_.data());
+        commands->buildBottomLevelAccelerationStructure(blas_[windBlasIds_[i]].Get(),windBuildScratch_.Get(),&windBottoms_[i],1,windCpuScratch_.data(),
+            windRefit_?qhwi::AccelerationStructureBuildMode::eUpdate:qhwi::AccelerationStructureBuildMode::eBuild,qhwi::AccelerationStructureBuildFlag_AllowUpdate);
         barrier();
     }
     std::vector<qhwi::AccelerationStructure*> pointers;for(auto& b:blas_)pointers.push_back(b.Get());
-    commands->buildTopLevelAccelerationStructure(tlas_.Get(),nativeInstances_.Get(),tlasScratch_.Get(),top_.size(),pointers.data(),pointers.size());
+    commands->buildTopLevelAccelerationStructure(tlas_.Get(),nativeInstances_.Get(),tlasScratch_.Get(),top_.size(),pointers.data(),pointers.size(),
+        windRefit_?qhwi::AccelerationStructureBuildMode::eUpdate:qhwi::AccelerationStructureBuildMode::eBuild,qhwi::AccelerationStructureBuildFlag_AllowUpdate);
     commands->endAccelerationStructurePass();barrier();
 }
 bool RayTracingScene::Rebuild(std::span<const PbrInstance> transforms,std::span<const std::uint8_t> active) {
@@ -161,7 +169,7 @@ bool RayTracingScene::Rebuild(std::span<const PbrInstance> transforms,std::span<
         if(!nativeInstances_)throw std::runtime_error("Ray instance upload failed");
         auto commands=device_->createCommandList(queue_,{.name="ray_scene_tlas_build",.supportsAutomaticBarriers=true});
         commands->begin();commands->beginAccelerationStructurePass();
-        commands->buildTopLevelAccelerationStructure(tlas_.Get(),nativeInstances_.Get(),tlasScratch_.Get(),entries.size(),pointers.data(),pointers.size());
+        commands->buildTopLevelAccelerationStructure(tlas_.Get(),nativeInstances_.Get(),tlasScratch_.Get(),entries.size(),pointers.data(),pointers.size(),qhwi::AccelerationStructureBuildMode::eBuild,qhwi::AccelerationStructureBuildFlag_AllowUpdate);
         commands->endAccelerationStructurePass();commands->addGlobalBarrier({.srcStages=qhwi::PipelineStage_AllCommands,.srcAccess=qhwi::AccessMode_MemoryReadWrite,
             .dstStages=qhwi::PipelineStage_AllCommands,.dstAccess=qhwi::AccessMode_MemoryReadWrite});commands->end();
         qhwi::CommandList* list[]{commands.Get()};queue_->executeCommandLists(1,list);queue_->waitForIdle();return true;
